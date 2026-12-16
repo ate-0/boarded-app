@@ -85,12 +85,35 @@ flutter:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
         - asset: assets/fonts/NotoSansArabic-Bold.ttf
           weight: 700
-    # Slides: drawn in place of Calibri (the same widths, so lines wrap as in
-    # PowerPoint).
+    # Slides: drawn in place of PowerPoint's fonts when the device does not
+    # have them, each made to the same widths so lines wrap as in PowerPoint
+    # (lib/slides/slide_text.dart FontChoice): Carlito for Calibri (and any
+    # font without a look-alike), Liberation Sans/Serif/Mono for Arial, Times
+    # New Roman, Courier New, Caladea for Cambria.
     - family: Carlito
       fonts:
         - asset: assets/fonts/Carlito-Regular.ttf
         - asset: assets/fonts/Carlito-Bold.ttf
+          weight: 700
+    - family: Liberation Sans
+      fonts:
+        - asset: assets/fonts/LiberationSans-Regular.ttf
+        - asset: assets/fonts/LiberationSans-Bold.ttf
+          weight: 700
+    - family: Liberation Serif
+      fonts:
+        - asset: assets/fonts/LiberationSerif-Regular.ttf
+        - asset: assets/fonts/LiberationSerif-Bold.ttf
+          weight: 700
+    - family: Liberation Mono
+      fonts:
+        - asset: assets/fonts/LiberationMono-Regular.ttf
+        - asset: assets/fonts/LiberationMono-Bold.ttf
+          weight: 700
+    - family: Caladea
+      fonts:
+        - asset: assets/fonts/Caladea-Regular.ttf
+        - asset: assets/fonts/Caladea-Bold.ttf
           weight: 700
 
   # To add assets to your application, add an assets section, like this:

@@ -2,8 +2,10 @@
 # Draws every test deck with LibreOffice, one PNG per slide (96 dpi), for
 # tool/slides/fidelity_test.dart to compare Boarded's slides with.
 #   bash tool/slides/references.sh [out-dir]
-# Needs LibreOffice Impress, poppler-utils (pdftoppm) and Carlito (the font
-# made to Calibri's widths). Used in CI only; never shipped with the app.
+# Needs LibreOffice Impress, poppler-utils (pdftoppm) and the look-alike fonts
+# the app bundles (Carlito, Caladea, Liberation: made to the widths of Calibri,
+# Cambria, Arial/Times New Roman/Courier New). Used in CI only; never shipped
+# with the app.
 set -euo pipefail
 out="${1:-build/slides-reference}"
 mkdir -p "$out/pdf"

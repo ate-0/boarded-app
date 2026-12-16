@@ -1,27 +1,91 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
+
 import 'slide_model.dart';
 
 /// EMU in a point.
 const double _emuPerPt = 12700;
 
-/// Which bundled font draws a PowerPoint font: Calibri (the usual body font)
-/// gets [calibri], everything else Inter; Arabic, which neither has, falls back
-/// to Noto Sans Arabic.
+/// Which fonts draw a PowerPoint font. Text must take the room it takes in
+/// PowerPoint, or lines wrap elsewhere and run into each other, so, in order:
+///
+/// 1. The deck's own font, where the device has it (Arial, Calibri... on
+///    Windows, Linux, macOS and iOS when installed).
+/// 2. The bundled font made to that font's widths ([lookAlike]): Carlito for
+///    Calibri, Liberation Sans for Arial and Helvetica, Liberation Serif for
+///    Times New Roman, Liberation Mono for Courier New, Caladea for Cambria.
+/// 3. Carlito for any other font: Calibri's widths, PowerPoint's usual font.
+/// 4. For Arabic, which those do not have: the deck's complex-script font
+///    where the device has it, then Noto Sans Arabic.
+///
+/// Never the app's own Inter: it is wider than PowerPoint's fonts.
+/// Android skips 1: it hands "Arial", "Times New Roman"... to its own fonts
+/// (Roboto, Noto Serif), which have other widths.
 class FontChoice {
-  const FontChoice({this.calibri = 'Carlito'});
+  const FontChoice({this.deviceFonts});
 
-  /// The family drawn for Calibri: Carlito, bundled with the app, is made to
-  /// the same widths, so lines wrap as in PowerPoint.
-  final String calibri;
+  /// Whether the deck's own fonts are asked for first; null: on every
+  /// platform but Android (and Fuchsia), and so not in tests.
+  final bool? deviceFonts;
 
-  String family(String font) => switch (font.toLowerCase()) {
-    'calibri' || 'calibri light' => calibri,
-    _ => 'Inter',
+  bool get _device =>
+      deviceFonts ??
+      switch (defaultTargetPlatform) {
+        TargetPlatform.android || TargetPlatform.fuchsia => false,
+        _ => true,
+      };
+
+  /// The family asked for first for [font].
+  String family(String font) => _device ? font : lookAlike(font);
+
+  /// The families tried after [family], in order, when it is missing or has
+  /// no glyph for a character ([complexFont]: the run's font for Arabic).
+  List<String> fallback(String font, [String? complexFont]) {
+    final out = <String>[family(font)];
+    void add(String? f) {
+      if (f != null && f.isNotEmpty && !out.contains(f)) out.add(f);
+    }
+
+    if (_device) {
+      add(lookAlike(font));
+      add(complexFont);
+    }
+    add(carlito);
+    add(arabic);
+    return out.sublist(1);
+  }
+
+  static const carlito = 'Carlito', arabic = 'Noto Sans Arabic';
+
+  /// The bundled font made to [font]'s widths; Carlito when there is none.
+  static String lookAlike(String font) =>
+      _lookAlikes[font.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ')] ??
+      carlito;
+
+  static const _lookAlikes = {
+    'calibri': carlito,
+    'calibri light': carlito,
+    'carlito': carlito,
+    'arial': 'Liberation Sans',
+    'arial mt': 'Liberation Sans',
+    'helvetica': 'Liberation Sans',
+    'arimo': 'Liberation Sans',
+    'liberation sans': 'Liberation Sans',
+    'times new roman': 'Liberation Serif',
+    'times': 'Liberation Serif',
+    'tinos': 'Liberation Serif',
+    'liberation serif': 'Liberation Serif',
+    'courier new': 'Liberation Mono',
+    'courier': 'Liberation Mono',
+    'cousine': 'Liberation Mono',
+    'liberation mono': 'Liberation Mono',
+    'cambria': 'Caladea',
+    'cambria math': 'Caladea',
+    'caladea': 'Caladea',
   };
-
-  static const fallback = ['Noto Sans Arabic'];
 }
 
 /// Draws [body] in [box] (slide units), where one unit is [px] device pixels.
@@ -271,7 +335,7 @@ TextStyle _style(
   fontSize: math.max(0.5, sizePx),
   height: lineHeight,
   fontFamily: fonts.family(run.font),
-  fontFamilyFallback: FontChoice.fallback,
+  fontFamilyFallback: fonts.fallback(run.font, run.complexFont),
   fontWeight: run.bold ? FontWeight.bold : FontWeight.normal,
   fontStyle: run.italic ? FontStyle.italic : FontStyle.normal,
   decoration: TextDecoration.combine([

@@ -31,6 +31,19 @@ Future<void> _loadFonts() async {
       'NotoSansArabic-Bold.ttf',
     ],
     'Carlito': ['Carlito-Regular.ttf', 'Carlito-Bold.ttf'],
+    'Liberation Sans': [
+      'LiberationSans-Regular.ttf',
+      'LiberationSans-Bold.ttf',
+    ],
+    'Liberation Serif': [
+      'LiberationSerif-Regular.ttf',
+      'LiberationSerif-Bold.ttf',
+    ],
+    'Liberation Mono': [
+      'LiberationMono-Regular.ttf',
+      'LiberationMono-Bold.ttf',
+    ],
+    'Caladea': ['Caladea-Regular.ttf', 'Caladea-Bold.ttf'],
   };
   for (final MapEntry(key: family, value: files) in families.entries) {
     final loader = FontLoader(family);
@@ -99,8 +112,9 @@ void main() {
   ) async {
     await tester.runAsync(() async {
       await _loadFonts();
-      final carlito = File('assets/fonts/Carlito-Regular.ttf').existsSync();
-      final fonts = FontChoice(calibri: carlito ? 'Carlito' : 'Inter');
+      // The bundled look-alikes, as on Android (LibreOffice draws the
+      // references with the same fonts).
+      const fonts = FontChoice(deviceFonts: false);
       final low = <String>[];
       final rows = <String>[];
       final decks =

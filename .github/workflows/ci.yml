@@ -48,7 +48,7 @@ jobs:
       - name: LibreOffice (reference pictures only; never part of the app)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-impress fonts-crosextra-carlito poppler-utils
+          sudo apt-get install -y --no-install-recommends libreoffice-impress fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation poppler-utils
       - run: bash tool/slides/references.sh build/slides-reference
       - run: flutter test tool/slides/fidelity_test.dart --reporter expanded
         env:

@@ -51,6 +51,19 @@ Future<void> _loadRoboto() async {
       ['NotoSansArabic-Regular.ttf', 'NotoSansArabic-Bold.ttf'],
     ),
     ('Carlito', ['Carlito-Regular.ttf', 'Carlito-Bold.ttf']),
+    (
+      'Liberation Sans',
+      ['LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf'],
+    ),
+    (
+      'Liberation Serif',
+      ['LiberationSerif-Regular.ttf', 'LiberationSerif-Bold.ttf'],
+    ),
+    (
+      'Liberation Mono',
+      ['LiberationMono-Regular.ttf', 'LiberationMono-Bold.ttf'],
+    ),
+    ('Caladea', ['Caladea-Regular.ttf', 'Caladea-Bold.ttf']),
   ]) {
     final bundled = FontLoader(family);
     for (final file in files) {

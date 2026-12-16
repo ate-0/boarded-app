@@ -172,8 +172,10 @@ See [design/README.md](design/README.md) for what each step does and how it was 
 Icons: [Material Symbols](https://fonts.google.com/icons) by Google, Apache License 2.0.
 PDF rendering: [pdfrx](https://pub.dev/packages/pdfrx) (PDFium). SVG: [flutter_svg](https://pub.dev/packages/flutter_svg).
 PowerPoint shapes: the ECMA-376 preset shape definitions as shipped by [Apache POI](https://poi.apache.org/)
-(Apache License 2.0). [Carlito](https://github.com/googlefonts/carlito) (SIL Open Font License) stands in for
-Calibri. Reading `.pptx`: [archive](https://pub.dev/packages/archive) and [xml](https://pub.dev/packages/xml).
+(Apache License 2.0). Slide fonts the device does not have are drawn with free fonts made to the same widths
+(SIL Open Font License): [Carlito](https://github.com/googlefonts/carlito) for Calibri,
+[Liberation](https://github.com/liberationfonts/liberation-fonts) Sans, Serif and Mono for Arial, Times New Roman and
+Courier New, [Caladea](https://github.com/huertatipografica/Caladea) for Cambria. Reading `.pptx`: [archive](https://pub.dev/packages/archive) and [xml](https://pub.dev/packages/xml).
 
 ## Virus total
 
