@@ -99,6 +99,113 @@ void main() {
     expect(topOnScreen(tester, 0), closeTo(32, 1));
   });
 
+  group('let go while moving, the pages', () {
+    /// One finger with the hand, [dy] in 100 ms.
+    Future<void> fling(WidgetTester tester, double dy) async {
+      final from = Offset(640, dy < 0 ? 600 : 200);
+      final g = await tester.createGesture(pointer: 50);
+      await g.down(from, timeStamp: Duration.zero);
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(
+          from + Offset(0, dy * i / 10),
+          timeStamp: Duration(milliseconds: 10 * i),
+        );
+      }
+      await g.up(timeStamp: const Duration(milliseconds: 100));
+      await tester.pump();
+    }
+
+    Future<double> y(WidgetTester tester, [int ms = 0]) async {
+      if (ms > 0) await tester.pump(Duration(milliseconds: ms));
+      return pane(tester).widget.session.viewport.offset.dy;
+    }
+
+    Future<void> open(WidgetTester tester) async {
+      await pumpApp(tester);
+      await openPdf(tester);
+      await tester.tap(find.byKey(const ValueKey('tool-hand')));
+      await tester.pump();
+    }
+
+    testWidgets('glide on, slower and slower, until a touch', (tester) async {
+      await open(tester);
+      await fling(tester, -200);
+      final y0 = await y(tester);
+      final y1 = await y(tester, 100), y2 = await y(tester, 100);
+      expect(y1, lessThan(y0 - 50));
+      expect(y2, lessThan(y1));
+      expect(y1 - y2, lessThan(y0 - y1), reason: 'slowing down');
+      final g = await tester.startGesture(const Offset(640, 400));
+      final held = await y(tester);
+      expect(await y(tester, 200), held);
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(await y(tester), held);
+    });
+
+    testWidgets('stop at the first and the last page', (tester) async {
+      await open(tester);
+      final top = await y(tester);
+      await fling(tester, -100);
+      await tester.pump(const Duration(milliseconds: 50));
+      await fling(tester, 350);
+      await tester.pumpAndSettle();
+      expect(await y(tester), greaterThanOrEqualTo(top));
+      pane(tester).showPage(11);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await fling(tester, -350);
+        await tester.pumpAndSettle();
+      }
+      final session = pane(tester).widget.session;
+      final end =
+          session.layout.bounds.height * session.viewport.scale +
+          session.viewport.offset.dy;
+      expect(end, greaterThan(-800), reason: 'only as far as it was dragged');
+      final rest = await y(tester);
+      await fling(tester, 100);
+      await tester.pumpAndSettle();
+      expect(await y(tester), greaterThan(rest + 150), reason: 'back again');
+    });
+
+    testWidgets('stay where they are when held still first, and on a board', (
+      tester,
+    ) async {
+      await open(tester);
+      final g = await tester.createGesture(pointer: 51);
+      await g.down(const Offset(640, 600), timeStamp: Duration.zero);
+      await g.moveTo(
+        const Offset(640, 400),
+        timeStamp: const Duration(milliseconds: 100),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await g.up(timeStamp: const Duration(milliseconds: 400));
+      final still = await y(tester);
+      expect(await y(tester, 100), still);
+    });
+
+    testWidgets('glide after two fingers moved them', (tester) async {
+      await pumpApp(tester);
+      await openPdf(tester); // the pen: one finger writes, two move
+      final a = await tester.createGesture(pointer: 60);
+      final b = await tester.createGesture(pointer: 61);
+      await a.down(const Offset(600, 600));
+      await b.down(const Offset(700, 600));
+      for (var i = 1; i <= 10; i++) {
+        final t = Duration(milliseconds: 10 * i);
+        await a.moveTo(Offset(600, 600 - 20.0 * i), timeStamp: t);
+        await b.moveTo(Offset(700, 600 - 20.0 * i), timeStamp: t);
+      }
+      const end = Duration(milliseconds: 100);
+      await a.up(timeStamp: end);
+      await b.up(timeStamp: end);
+      await tester.pump();
+      final y0 = await y(tester);
+      expect(await y(tester, 100), lessThan(y0 - 50));
+      await tester.pumpAndSettle();
+    });
+  });
+
   testWidgets('Go to page', (tester) async {
     await pumpApp(tester);
     await openPdf(tester);

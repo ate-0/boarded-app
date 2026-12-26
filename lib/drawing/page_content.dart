@@ -2,6 +2,13 @@ import 'package:flutter/foundation.dart';
 
 import 'items.dart';
 
+typedef PageMoment = ({
+  int steps,
+  List<BoardItem> items,
+  List<List<BoardItem>> undo,
+  List<List<BoardItem>> redo,
+});
+
 /// What is drawn on one page, with its undo and redo history.
 ///
 /// History stores whole item lists. Items are immutable and shared between
@@ -16,6 +23,7 @@ class PageContent extends ChangeNotifier {
   final List<List<BoardItem>> _undo = [];
   final List<List<BoardItem>> _redo = [];
   int _revision = 0;
+  int _steps = 0;
 
   List<BoardItem> get items => _items;
 
@@ -64,6 +72,23 @@ class PageContent extends ChangeNotifier {
     _set(_redo.removeLast());
   }
 
+  /// The page and its history as they are now, for [takeBack].
+  PageMoment get moment =>
+      (steps: _steps, items: _items, undo: [..._undo], redo: [..._redo]);
+
+  /// Back to [moment], as if what was recorded since never happened (undo and
+  /// redo know nothing of it). Nothing when no step was recorded since.
+  void takeBack(PageMoment moment) {
+    if (moment.steps == _steps) return;
+    _undo
+      ..clear()
+      ..addAll(moment.undo);
+    _redo
+      ..clear()
+      ..addAll(moment.redo);
+    _set(moment.items);
+  }
+
   void _set(List<BoardItem> items) {
     _items = List.unmodifiable(items);
     _revision++;
@@ -71,6 +96,7 @@ class PageContent extends ChangeNotifier {
   }
 
   void _record(List<BoardItem> before) {
+    _steps++;
     _undo.add(before);
     if (_undo.length > historyLimit) _undo.removeAt(0);
     _redo.clear();

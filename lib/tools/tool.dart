@@ -375,9 +375,16 @@ class ToolController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The tool a double tap on the page brings back from the hand.
+  Tool _beforeHand = Tool.pen;
+
+  /// To the hand, or from the hand back to the tool before it.
+  void toggleHand() => choose(_tool == Tool.hand ? _beforeHand : Tool.hand);
+
   void choose(Tool tool) {
     if (tool == _tool) return;
     _set(() {
+      if (tool == Tool.hand) _beforeHand = _tool;
       _tool = tool;
       _eyedropper = null;
     });

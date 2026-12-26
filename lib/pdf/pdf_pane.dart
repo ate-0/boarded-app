@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../geometry/geometry_tools.dart';
@@ -12,7 +15,8 @@ import 'pdf_scroll_bar.dart';
 import 'pdf_session.dart';
 
 /// A PDF with notes on it: the same drawing surface and tools as the board, with
-/// the pages underneath. Two fingers (or the mouse wheel) scroll the pages.
+/// the pages underneath. Two fingers (or the mouse wheel) scroll the pages;
+/// let go while moving, they glide on.
 class PdfPane extends StatefulWidget {
   const PdfPane({
     super.key,
@@ -72,6 +76,7 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
     if (oldWidget.session != widget.session) {
       _background.dispose();
       _background = PdfBackground(widget.session);
+      _stop();
     }
   }
 
@@ -83,10 +88,54 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
   }
 
   Size _size = Size.zero;
-  late final AnimationController _move = AnimationController(
+  late final AnimationController _move = AnimationController.unbounded(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
-  );
+  )..addListener(() => _step?.call());
+
+  /// What each frame of [_move] does.
+  VoidCallback? _step;
+
+  void _stop() {
+    _step = null;
+    _move
+      ..stop()
+      ..value = 0;
+  }
+
+  /// A touch stops the pages where they are.
+  bool _touched() {
+    _stop();
+    return widget.onTouched?.call() ?? false;
+  }
+
+  /// Let go at [velocity]: glides on, slower and slower, no further than the
+  /// first and the last page.
+  void _glide(Offset velocity) {
+    _stop();
+    final speed = velocity.distance;
+    if (speed == 0) return;
+    final view = widget.session.viewport;
+    final height = widget.session.layout.bounds.height;
+    var gone = 0.0;
+    _step = () {
+      final by = velocity / speed * (_move.value - gone);
+      gone = _move.value;
+      final y = view.offset.dy;
+      final top = PdfPane.marginFor(_size.width);
+      final bottom = math.min(top, _size.height - top - height * view.scale);
+      // Dragged out past an end already: not further.
+      final to = (y + by.dy).clamp(math.min(bottom, y), math.max(top, y));
+      view.panBy(Offset(by.dx, to - y));
+    };
+    _move.animateWith(
+      FrictionSimulation(
+        0.135,
+        0,
+        speed,
+        tolerance: const Tolerance(velocity: 10),
+      ),
+    );
+  }
 
   /// The page in the middle of the pane, from 0.
   int get currentPage {
@@ -107,16 +156,13 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
       from.dx,
       PdfPane.marginFor(_size.width) - top * view.scale,
     );
-    void step() {
-      final t = Curves.easeOutCubic.transform(_move.value);
-      view.setView(view.scale, Offset.lerp(from, to, t)!);
-    }
-
-    _move
-      ..stop()
-      ..reset();
-    _move.addListener(step);
-    _move.forward().whenCompleteOrCancel(() => _move.removeListener(step));
+    _stop();
+    _step = () => view.setView(view.scale, Offset.lerp(from, to, _move.value)!);
+    _move.animateTo(
+      1,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   /// The page [by] pages on (back when negative).
@@ -139,7 +185,8 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
                 viewport: session.viewport,
                 tools: widget.tools,
                 images: widget.images,
-                onTouched: widget.onTouched,
+                onTouched: _touched,
+                onFling: _glide,
                 selection: widget.selection,
                 edits: widget.edits,
                 background: _background,
@@ -157,7 +204,7 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
               session: session,
               paneHeight: _size.height,
               margin: PdfPane.marginFor(_size.width),
-              onTouched: widget.onTouched,
+              onTouched: _touched,
             ),
           ),
           Positioned(

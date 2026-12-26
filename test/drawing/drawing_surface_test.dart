@@ -31,11 +31,13 @@ Future<Rig> pumpSurface(
       home: Stack(
         children: [
           Positioned.fill(
-            child: DrawingSurface(
-              content: r.content,
-              viewport: r.viewport,
-              tools: r.tools,
-              background: background,
+            child: Material(
+              child: DrawingSurface(
+                content: r.content,
+                viewport: r.viewport,
+                tools: r.tools,
+                background: background,
+              ),
             ),
           ),
         ],
@@ -45,6 +47,8 @@ Future<Rig> pumpSurface(
   return r;
 }
 
+int _clock = 0;
+
 Future<void> drag(
   WidgetTester tester,
   List<Offset> path, {
@@ -52,16 +56,18 @@ Future<void> drag(
   int buttons = kPrimaryButton,
   int pointer = 1,
 }) async {
-  final g = await tester.startGesture(
-    path.first,
+  final g = await tester.createGesture(
     kind: kind,
     buttons: buttons,
     pointer: pointer,
   );
+  // A second after the one before: two taps are not a double tap.
+  final at = Duration(seconds: ++_clock);
+  await g.down(path.first, timeStamp: at);
   for (final p in path.skip(1)) {
-    await g.moveTo(p);
+    await g.moveTo(p, timeStamp: at);
   }
-  await g.up();
+  await g.up(timeStamp: at);
   await tester.pump();
 }
 

@@ -48,6 +48,20 @@ void main() {
     expect(page.items, hasLength(2));
   });
 
+  test('taken back: what was undone before can be redone again', () {
+    final page = PageContent()
+      ..add(line(1))
+      ..add(line(2))
+      ..undo();
+    final moment = page.moment;
+    page.add(line(3));
+    expect(page.canRedo, isFalse);
+    page.takeBack(moment);
+    expect(page.items, hasLength(1));
+    page.redo();
+    expect((page.items.last as Stroke).points.first.dy, 2);
+  });
+
   test('a gesture that changed nothing adds no undo step', () {
     final page = PageContent()..add(line(1));
     page.commit(page.items);

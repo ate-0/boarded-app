@@ -40,6 +40,8 @@ import 'zoom_pan.dart';
 ///  * once a stylus has been used, fingers only move and zoom (palm rejection),
 ///    and touches are ignored while the stylus is down;
 ///  * the back of a stylus erases whole strokes;
+///  * two quick taps on one spot switch to the hand, and from the hand back to
+///    the tool before it (what the first tap drew goes);
 ///  * right or middle mouse button, the mouse wheel and trackpads move; Ctrl or
 ///    Cmd + wheel zooms. Over a geometry tool the right button and the wheel
 ///    turn it.
@@ -56,6 +58,7 @@ class DrawingSurface extends StatefulWidget {
     this.background,
     this.geometry,
     this.onTap,
+    this.onFling,
   });
 
   final PageContent content;
@@ -85,6 +88,10 @@ class DrawingSurface extends StatefulWidget {
   /// the page may use it (turn a slide, follow a link). True when it did; the
   /// tool then does nothing with it (no dot from the pen).
   final bool Function(Offset screen)? onTap;
+
+  /// The page was let go while still moving: how fast, in screen pixels a
+  /// second. Zero when a wheel or a trackpad takes over: a glide should stop.
+  final ValueChanged<Offset>? onFling;
 
   /// Longer than this, a touch is not a tap.
   static const Duration tapTime = Duration(milliseconds: 400);
@@ -401,17 +408,71 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   Offset _tapStart = Offset.zero;
   Duration _tapStamp = Duration.zero;
 
+  /// The tool and the page before the present tap.
+  late (Tool, PageMoment) _tapBefore;
+
+  /// The quick tap just before, until another pointer goes down; then
+  /// [_second] is that tap if the new pointer may make it a double tap.
+  _Tap? _lastTap, _second;
+
+  void _watchForSecond(PointerDownEvent e) {
+    final last = _lastTap;
+    _lastTap = null;
+    _second =
+        last != null &&
+            e.timeStamp - last.lifted <= kDoubleTapTimeout &&
+            // Close together: two dots written side by side are not a double
+            // tap (a pen hits its spot better than a finger).
+            (e.localPosition - last.at).distance <= (_isTouch(e.kind) ? 12 : 6)
+        ? last
+        : null;
+  }
+
+  /// While typing, the text box may lie where the first tap was.
+  void _editorDown(PointerDownEvent e) {
+    _watchForSecond(e);
+    if (_second == null) return;
+    _tapPointer = e.pointer;
+    _tapStart = e.localPosition;
+    _tapStamp = e.timeStamp;
+  }
+
+  /// A quick tap was used for something else: what the tool began goes.
+  void _dropTap(PointerEvent e) {
+    _touches.remove(e.pointer);
+    if (e.pointer == _actionPointer) _cancelAction();
+    if (_touches.isEmpty) _waitForAllUp = false;
+  }
+
+  /// How fast the page is being moved, while it is.
+  VelocityTracker? _speed;
+
+  void _trackSpeed(PointerEvent e, Offset at) =>
+      (_speed ??= VelocityTracker.withKind(
+        e.kind,
+      )).addPosition(e.timeStamp, at);
+
+  /// The page is let go: it may glide on.
+  void _letGo() {
+    final speed = _speed?.getVelocity().clampMagnitude(0, kMaxFlingVelocity);
+    _speed = null;
+    if (speed != null && speed.pixelsPerSecond.distance >= kMinFlingVelocity) {
+      widget.onFling?.call(speed.pixelsPerSecond);
+    }
+  }
+
   void _down(PointerDownEvent e) {
     final closedPanel = widget.onTouched?.call() ?? false;
+    _speed = null;
+    _watchForSecond(e);
     // Only a pointer that goes down alone can be a tap; a second one down
     // (a pinch) means the first was not one either.
     _tapPointer =
         !closedPanel &&
-            widget.onTap != null &&
             _touches.isEmpty &&
             _actionPointer == null &&
             _hold == null &&
-            _editing == null &&
+            (_editing == null || _second != null) &&
             widget.tools.eyedropper == null &&
             e.kind != PointerDeviceKind.invertedStylus &&
             (e.kind != PointerDeviceKind.mouse ||
@@ -420,6 +481,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         : null;
     _tapStart = e.localPosition;
     _tapStamp = e.timeStamp;
+    _tapBefore = (widget.tools.tool, widget.content.moment);
     final eyedropper = widget.tools.eyedropper;
     if (eyedropper != null) {
       _pickColour(e.localPosition, eyedropper);
@@ -761,9 +823,11 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     final pinch = _pinch;
     if (pinch != null && pinch.ids.contains(e.pointer)) {
       pinch.update(_touches, _view);
+      _trackSpeed(e, pinch.centre);
       return;
     }
     if (e.pointer == _actionPointer) {
+      if (_action!.pans) _trackSpeed(e, e.localPosition);
       _action!.move(e.localPosition, _pressure(e));
     }
   }
@@ -772,14 +836,22 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     if (e.pointer == _stylusDown) _stylusDown = null;
     if (e.pointer == _tapPointer) {
       _tapPointer = null;
-      if (!cancelled &&
-          e.timeStamp - _tapStamp <= DrawingSurface.tapTime &&
-          widget.onTap!(e.localPosition)) {
-        // The page used the tap: what the tool began goes.
-        _touches.remove(e.pointer);
-        if (e.pointer == _actionPointer) _cancelAction();
-        if (_touches.isEmpty) _waitForAllUp = false;
-        return;
+      if (!cancelled && e.timeStamp - _tapStamp <= DrawingSurface.tapTime) {
+        if (widget.onTap?.call(e.localPosition) ?? false) {
+          _dropTap(e);
+          return;
+        }
+        if (_second case final first?) {
+          _dropTap(e);
+          _finishEditing();
+          widget.content.takeBack(first.before);
+          widget.tools
+            ..choose(first.tool)
+            ..toggleHand();
+          return;
+        }
+        final (tool, before) = _tapBefore;
+        _lastTap = _Tap(e.localPosition, e.timeStamp, tool, before);
       }
     }
     final hold = _hold;
@@ -792,11 +864,13 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     }
     final wasTouch = _touches.remove(e.pointer) != null;
     if (_pinch != null && wasTouch) {
+      if (!cancelled && !_pinch!.zoomed) _letGo();
       _endPinch();
     } else if (e.pointer == _actionPointer) {
       cancelled ? _action!.cancel() : _action!.end();
       _action = null;
       _actionPointer = null;
+      if (!cancelled) _letGo();
     }
     if (_touches.isEmpty) _waitForAllUp = false;
   }
@@ -814,6 +888,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   }
 
   void _signal(PointerSignalEvent e) {
+    widget.onFling?.call(Offset.zero);
     if (e is PointerScrollEvent) {
       final keys = HardwareKeyboard.instance;
       if (keys.isControlPressed || keys.isMetaPressed) {
@@ -857,7 +932,14 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     children: [
       _surface(),
       _selectionOverlay(),
-      if (_editing != null) _textEditor(),
+      if (_editing != null)
+        Listener(
+          onPointerDown: _editorDown,
+          onPointerMove: _move,
+          onPointerUp: (e) => _up(e, cancelled: false),
+          onPointerCancel: (e) => _up(e, cancelled: true),
+          child: _textEditor(),
+        ),
     ],
   );
 
@@ -1159,8 +1241,14 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     onPointerUp: (e) => _up(e, cancelled: false),
     onPointerCancel: (e) => _up(e, cancelled: true),
     onPointerSignal: _signal,
-    onPointerPanZoomStart: (_) => _panZoomScale = 1,
+    onPointerPanZoomStart: (_) {
+      widget.onFling?.call(Offset.zero);
+      _panZoomScale = 1;
+      _speed = null;
+    },
+    onPointerPanZoomEnd: (_) => _letGo(),
     onPointerPanZoomUpdate: (e) {
+      if (e.scale == 1) _trackSpeed(e, e.localPan);
       _view.panBy(e.localPanDelta);
       _view.zoomAt(e.localPosition, e.scale / _panZoomScale);
       _panZoomScale = e.scale;
@@ -1217,7 +1305,19 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
 /// The selection frame's parts a pointer can take hold of.
 enum _SelectionPart { frame, resize }
 
+/// A quick tap: where and when it was lifted, and the tool and page before it.
+class _Tap {
+  const _Tap(this.at, this.lifted, this.tool, this.before);
+
+  final Offset at;
+  final Duration lifted;
+  final Tool tool;
+  final PageMoment before;
+}
+
 abstract class _Action {
+  /// Is it moving the page?
+  bool get pans => false;
   void start(Offset screen, double pressure) {}
   void move(Offset screen, double pressure);
   void end();
@@ -1528,6 +1628,9 @@ class _TextTapAction extends _Action {
   bool _panning = false;
 
   @override
+  bool get pans => _panning;
+
+  @override
   void move(Offset screen, double pressure) {
     if (!_panning && (screen - _first).distance < 8) return;
     _panning = true;
@@ -1577,6 +1680,9 @@ class _PanAction extends _Action {
   Offset _last;
 
   @override
+  bool get pans => true;
+
+  @override
   void move(Offset screen, double pressure) {
     s._view.panBy(screen - _last);
     _last = screen;
@@ -1592,11 +1698,19 @@ class _PanAction extends _Action {
 class _Pinch {
   _Pinch(this.ids, Map<int, Offset> touches) {
     _remember(touches);
+    _first = _distance;
   }
 
   final List<int> ids;
   late Offset _centre;
   late double _distance;
+  late final double _first;
+
+  /// Between the fingers.
+  Offset get centre => _centre;
+
+  /// The fingers spread or closed, rather than moved along together.
+  bool get zoomed => (_distance - _first).abs() > 0.25 * _first;
 
   void _remember(Map<int, Offset> t) {
     final a = t[ids[0]]!, b = t[ids[1]]!;
