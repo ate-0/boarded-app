@@ -62,7 +62,7 @@ icon. The groups go into the code when something reads them (shortcuts).
 **Touch.** One finger, a pen or the left mouse button uses the chosen tool. Two fingers move and zoom. Once a stylus was
 used, fingers only move the board, and touches are ignored while the stylus is down. The back of a stylus erases. The right
 mouse button and the wheel move the board, or turn a geometry tool under them. A touch that closes an open panel does
-nothing else. Two quick taps on one spot (0.3 s, 12 px for a finger, 6 px for a pen) switch to the hand, and from the hand
+nothing else. Two quick taps on one spot (0.6 s, 12 px for a finger, 6 px for a pen) switch to the hand, and from the hand
 back to the tool before it; what the first tap did is taken back.
 
 **Pen and marker.** The line grows while you draw and becomes one thing on the page when you let go. Pressure makes it

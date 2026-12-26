@@ -96,6 +96,9 @@ class DrawingSurface extends StatefulWidget {
   /// Longer than this, a touch is not a tap.
   static const Duration tapTime = Duration(milliseconds: 400);
 
+  /// Two taps on one spot, at most this long between them, switch to the hand.
+  static const Duration doubleTapTime = Duration(milliseconds: 600);
+
   @override
   State<DrawingSurface> createState() => _DrawingSurfaceState();
 }
@@ -423,7 +426,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     _lastTap = null;
     _second =
         last != null &&
-            e.timeStamp - last.lifted <= kDoubleTapTimeout &&
+            e.timeStamp - last.lifted <= DrawingSurface.doubleTapTime &&
             // Close together: two dots written side by side are not a double
             // tap (a pen hits its spot better than a finger).
             (e.localPosition - last.at).distance <= (_isTouch(e.kind) ? 12 : 6)

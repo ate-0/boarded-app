@@ -69,7 +69,7 @@ void main() {
       expect(find.byKey(const ValueKey('text-editor')), findsNothing);
 
       await tap(tester, spot, 5000);
-      await tap(tester, spot, 5150);
+      await tap(tester, spot, 5650); // 590 ms after the lift
       expect(r.tools.tool, tool);
       expect(r.content.items, before);
       await tester.pumpAndSettle();
@@ -81,7 +81,7 @@ void main() {
   ) async {
     final r = await pumpSurface(tester);
     await tap(tester, spot, 1000);
-    await tap(tester, spot, 1400); // 340 ms after the lift
+    await tap(tester, spot, 1700); // 640 ms after the lift
     expect(r.content.items, hasLength(2));
     // The dots of a letter, side by side.
     await tap(tester, spot, 3000);
