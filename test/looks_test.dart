@@ -432,7 +432,8 @@ void main() {
     final fixed = RegExp(r'Color\(0x|(?<!Boarded)Colors\.(?!transparent)');
     for (final file in Directory('lib').listSync(recursive: true)) {
       final path = file.path.replaceAll(r'\', '/');
-      if (file is! File || !path.endsWith('.dart')) continue;
+      // Not the copies a folder sync leaves ("theme (conflict ...).dart").
+      if (file is! File || !RegExp(r'^[\w/]+\.dart$').hasMatch(path)) continue;
       if (allowed.any(path.startsWith)) continue;
       expect(fixed.hasMatch(file.readAsStringSync()), isFalse, reason: path);
     }
