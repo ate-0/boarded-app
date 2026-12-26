@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 /// place in all of them.
 enum AppLook {
   android('Android'),
-  windows('Windows');
+  windows('Windows'),
+  mac('macOS');
 
   const AppLook(this.label);
 
@@ -61,9 +62,21 @@ class Look extends ThemeExtension<Look> {
     swatch: 4,
   );
 
+  static const mac = Look(
+    kind: AppLook.mac,
+    bar: 14,
+    pill: 14,
+    panel: 14,
+    window: 16,
+    button: 8,
+    choice: 8,
+    swatch: _round,
+  );
+
   static Look of(AppLook kind) => switch (kind) {
     AppLook.android => android,
     AppLook.windows => windows,
+    AppLook.mac => mac,
   };
 
   final AppLook kind;

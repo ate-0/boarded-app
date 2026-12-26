@@ -51,8 +51,12 @@ ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: windows ? colors.onSurface : colors.secondary,
-        backgroundColor: windows ? colors.surfaceContainerHighest : null,
+        foregroundColor: look == AppLook.android
+            ? colors.secondary
+            : colors.onSurface,
+        backgroundColor: look == AppLook.android
+            ? null
+            : colors.surfaceContainerHighest,
         shape: buttonShape,
       ),
     ),
@@ -107,6 +111,32 @@ ColorScheme _colours(AppLook look, bool dark) {
       outline: const Color(0xFF868686),
       outlineVariant: const Color(0xFFD1D1D1),
     ),
+    (AppLook.mac, true) => android.copyWith(
+      surface: const Color(0xFF1C1C1E),
+      surfaceDim: const Color(0xFF161618),
+      surfaceContainerLowest: const Color(0xFF1C1C1E),
+      surfaceContainer: const Color(0xFF2C2C2E),
+      surfaceContainerHighest: const Color(0xFF3A3A3C),
+      secondaryContainer: const Color(0xFF48484A),
+      onSecondaryContainer: Colors.white,
+      onSurface: Colors.white,
+      onSurfaceVariant: const Color(0xFFC7C7CC),
+      outline: const Color(0xFF8E8E93),
+      outlineVariant: const Color(0xFF48484A),
+    ),
+    (AppLook.mac, false) => android.copyWith(
+      surface: const Color(0xFFF2F2F7),
+      surfaceDim: const Color(0xFFE5E5EA),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainer: const Color(0xFFF8F8FA),
+      surfaceContainerHighest: const Color(0xFFE5E5EA),
+      secondaryContainer: const Color(0xFFD1D1D6),
+      onSecondaryContainer: const Color(0xFF1C1C1E),
+      onSurface: const Color(0xFF1C1C1E),
+      onSurfaceVariant: const Color(0xFF5C5C60),
+      outline: const Color(0xFF8E8E93),
+      outlineVariant: const Color(0xFFD1D1D6),
+    ),
   };
 }
 
@@ -131,6 +161,13 @@ SliderThemeData _slider(AppLook look, ColorScheme colors) => switch (look) {
       edge: colors.outlineVariant,
       dot: colors.primary,
     ),
+    overlayShape: SliderComponentShape.noOverlay,
+  ),
+  AppLook.mac => SliderThemeData(
+    trackHeight: 4,
+    activeTrackColor: colors.primary,
+    inactiveTrackColor: colors.outlineVariant,
+    thumbShape: SliderDot(colour: Colors.white, edge: colors.outline),
     overlayShape: SliderComponentShape.noOverlay,
   ),
 };

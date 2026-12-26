@@ -35,6 +35,7 @@ class ChoiceBox extends StatelessWidget {
     final (fill, ink) = switch (kind) {
       AppLook.android => (colors.primaryContainer, colors.onPrimaryContainer),
       AppLook.windows => (colors.surfaceContainerHighest, colors.onSurface),
+      AppLook.mac => (colors.primary, colors.onPrimary),
     };
     final box = AnimatedContainer(
       duration: const Duration(milliseconds: 150),
@@ -152,6 +153,15 @@ class LookSwitch extends StatelessWidget {
       ),
     ),
     AppLook.windows => _WindowsSwitch(value, onChanged),
+    // Flutter draws Apple's own switch when the device is Apple's.
+    AppLook.mac => Theme(
+      data: Theme.of(context).copyWith(platform: TargetPlatform.macOS),
+      child: Switch.adaptive(
+        value: value,
+        onChanged: onChanged,
+        activeTrackColor: context.colors.primary,
+      ),
+    ),
   };
 }
 
@@ -283,21 +293,45 @@ class LookTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return TabBar(
+    final kind = context.look.kind;
+    final bar = TabBar(
       onTap: onTap,
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       labelColor: colors.onSurface,
       unselectedLabelColor: colors.onSurfaceVariant,
       indicatorColor: colors.secondary,
-      indicator: switch (context.look.kind) {
+      indicator: switch (kind) {
         AppLook.android => null,
         AppLook.windows => _ShortLine(colors.secondary),
+        AppLook.mac => BoxDecoration(
+          color: colors.brightness == Brightness.dark
+              ? const Color(0xFF636366)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(7),
+        ),
       },
+      indicatorSize: kind == AppLook.mac ? TabBarIndicatorSize.tab : null,
+      dividerHeight: kind == AppLook.mac ? 0 : null,
       dividerColor: colors.outlineVariant,
       tabs: [
         for (final (key, name) in tabs)
-          Tab(key: ValueKey(key), text: name, height: height),
+          Tab(
+            key: ValueKey(key),
+            text: name,
+            height: kind == AppLook.mac ? 28 : height,
+          ),
       ],
+    );
+    if (kind != AppLook.mac) return bar;
+    // Apple's: a gray strip, with the chosen tab raised on it.
+    return Container(
+      margin: height == null ? const EdgeInsets.fromLTRB(12, 12, 12, 0) : null,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: bar,
     );
   }
 }
@@ -320,6 +354,8 @@ class LookDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = title == null ? null : Text(title!);
     switch (context.look.kind) {
+      case AppLook.mac:
+        return _mac(context);
       case AppLook.android:
         return AlertDialog(title: words, content: content, actions: buttons);
       case AppLook.windows:
@@ -355,6 +391,24 @@ class LookDialog extends StatelessWidget {
         );
     }
   }
+
+  Widget _mac(BuildContext context) => AlertDialog(
+    constraints: const BoxConstraints(minWidth: 270, maxWidth: 340),
+    title: title == null ? null : Text(title!, textAlign: TextAlign.center),
+    titleTextStyle: TextStyle(
+      color: context.colors.onSurface,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    ),
+    titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+    content: DefaultTextStyle.merge(
+      textAlign: TextAlign.center,
+      child: content,
+    ),
+    contentPadding: EdgeInsets.fromLTRB(20, title == null ? 20 : 0, 20, 20),
+    actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+    actions: [if (buttons.isNotEmpty) _equal(10)],
+  );
 
   /// Buttons of the same width, side by side.
   Widget _equal(double space) => Row(
