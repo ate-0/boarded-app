@@ -23,7 +23,17 @@ defaults:
     shell: bash
 
 jobs:
+  # First, so a release with an old text stops before anything is built.
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: bash packaging/check-release-notes.sh "${GITHUB_REF_NAME#v}"
+
   android:
+    needs: notes
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -75,6 +85,7 @@ jobs:
           if-no-files-found: error
 
   linux:
+    needs: notes
     name: linux (${{ matrix.arch }})
     strategy:
       fail-fast: false
@@ -122,6 +133,7 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: notes
     name: windows (${{ matrix.arch }})
     strategy:
       fail-fast: false
@@ -208,6 +220,7 @@ jobs:
           if-no-files-found: error
 
   macos:
+    needs: notes
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -234,6 +247,7 @@ jobs:
           if-no-files-found: error
 
   ios:
+    needs: notes
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -261,8 +275,8 @@ jobs:
   release:
     # Publishes even if a job failed or a Mac job never got a machine (re-running that job and
     # then this one adds the missing files), but not when the run is cancelled on purpose.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
-    needs: [android, linux, windows, windows-installers, macos, ios]
+    if: ${{ !cancelled() && needs.notes.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
+    needs: [notes, android, linux, windows, windows-installers, macos, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write
