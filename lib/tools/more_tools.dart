@@ -1,5 +1,5 @@
-/// What the 3-dot menu puts on the board. Everything but the note and the
-/// picture opens a floating window.
+/// What the 3-dot menu puts on the board: a floating window ([tools]), a live
+/// text ([dateAndTime]), a note or a picture.
 enum MoreTool {
   calculator('Calculator', 'calculator'),
   timer('Timer', 'timer'),

@@ -14,6 +14,7 @@ import '../tools/panels/item_style_panel.dart';
 import '../tools/panels/panel_parts.dart';
 import '../tools/tool.dart';
 import '../widgets/controls.dart';
+import 'clock_text.dart';
 import 'colour_sampler.dart';
 import 'erasers.dart';
 import 'geometry.dart';
@@ -124,6 +125,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     widget.background?.addListener(_paper.changed);
     widget.tools.addListener(_toolsChanged);
     widget.edits?.addListener(_editRequested);
+    _watchClocks();
   }
 
   void _editRequested() {
@@ -150,6 +152,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
       old.content.removeListener(_contentChanged);
       widget.content.addListener(_contentChanged);
       _snapshot.contentChanged(widget.content.items);
+      _watchClocks();
     }
     if (old.viewport != widget.viewport) {
       old.viewport.removeListener(_snapshot.viewChanged);
@@ -180,6 +183,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     // length or angle label must not stay behind on that page's tools.
     _hold?.cancel();
     _hold = null;
+    _clockTick?.cancel();
     if (_wheelLabel?.isActive ?? false) {
       _wheelLabel!.cancel();
       widget.geometry?.feedback = null;
@@ -214,6 +218,62 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   void _contentChanged() {
     _snapshot.contentChanged(widget.content.items);
     if (_action is! _TransformAction) _selection.keepOnly(widget.content.items);
+    _watchClocks();
+  }
+
+  // --- Time, date and day texts -------------------------------------------------
+
+  Timer? _clockTick;
+
+  static bool _isClock(BoardItem item) =>
+      item is TextItem && item.clock != null;
+
+  /// Ticks while such a text is on the page.
+  void _watchClocks() {
+    if (!widget.content.items.any(_isClock)) {
+      _clockTick?.cancel();
+      _clockTick = null;
+    } else if (_clockTick == null) {
+      _clockTick = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _refreshClocks(),
+      );
+      // A board opened again shows an old time: not for a second.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refreshClocks());
+    }
+  }
+
+  /// Writes the present time, date and day (no undo step). Not in the middle of
+  /// a change, which goes on from the items it started with: the next tick will.
+  void _refreshClocks() {
+    if (!mounted ||
+        _action != null ||
+        _editing != null ||
+        _styleBefore != null ||
+        _selection.cutBefore(widget.content) != null) {
+      return;
+    }
+    final chosen = _selection.items;
+    final nowChosen = <BoardItem>[];
+    var changed = false;
+    final next = [
+      for (final i in widget.content.items)
+        () {
+          var item = i;
+          if (i case TextItem(:final clock?)) {
+            final text = clockText(context, clock);
+            if (text != i.text) {
+              item = i.copyWith(text: text);
+              changed = true;
+            }
+          }
+          if (chosen.contains(i)) nowChosen.add(item);
+          return item;
+        }(),
+    ];
+    if (!changed) return;
+    if (nowChosen.isNotEmpty) _selection.set(nowChosen);
+    widget.content.preview(next);
   }
 
   /// The tool when the tool settings last changed.
@@ -1016,6 +1076,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
                     ),
                   ),
                   if (_selection.items.length == 1 &&
+                      !_isClock(_selection.items.single) &&
                       (_selection.items.single is TextItem ||
                           _selection.items.single is NoteItem))
                     PillButton(
@@ -1479,6 +1540,12 @@ class _TextTapAction extends _Action {
     if (_panning) return;
     final page = s._view.toPage(_first);
     final existing = s._textAt(page);
+    if (existing != null && _DrawingSurfaceState._isClock(existing)) {
+      // It writes itself: chosen instead, to move, resize or recolour it.
+      s.widget.tools.choose(Tool.select);
+      s._selection.set([existing]);
+      return;
+    }
     s._startEditing(page: existing == null ? page : null, item: existing);
   }
 

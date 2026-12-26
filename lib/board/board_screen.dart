@@ -7,12 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../drawing/clock_text.dart';
 import '../drawing/drawing_surface.dart';
 import '../drawing/edit_requests.dart';
 import '../drawing/image_library.dart';
 import '../drawing/items.dart';
 import '../more/calculator_window.dart';
-import '../more/clock_window.dart';
 import '../more/dice_window.dart';
 import '../more/floating_window.dart';
 import '../more/insert_image.dart';
@@ -694,6 +694,12 @@ class _BoardScreenState extends State<BoardScreen> {
         _addNote();
       case MoreTool.image:
         _insertImage();
+      case MoreTool.time:
+        _addClock(ClockKind.time);
+      case MoreTool.date:
+        _addClock(ClockKind.date);
+      case MoreTool.day:
+        _addClock(ClockKind.day);
       default:
         // Opening an open window brings it to the front.
         setState(() => _windows[tool] = _windows.remove(tool) ?? _windowSpot());
@@ -731,9 +737,40 @@ class _BoardScreenState extends State<BoardScreen> {
       random: widget.random,
     ),
     MoreTool.dice => DiceWindow(random: widget.random),
-    MoreTool.time || MoreTool.date || MoreTool.day => ClockWindow(show: tool),
-    MoreTool.note || MoreTool.image => const SizedBox.shrink(),
+    _ => const SizedBox.shrink(), // the rest lie on the page
   };
+
+  /// The time, date or day as text in the middle of what is on screen (below
+  /// the ones already there), selected: ready to move, resize and recolour.
+  void _addClock(ClockKind kind) {
+    final content = _content, view = _viewport, selection = _activeSelection;
+    var style = _tools.textStyle.copyWith(size: 72 / view.scale);
+    // Black on a blackboard would not be seen.
+    if (!_onPdf &&
+        _document.currentPage.background.value.isDark &&
+        style.color.computeLuminance() < 0.3) {
+      style = style.copyWith(color: const Color(0xFFFFFFFF));
+    }
+    var item = TextItem(
+      position: Offset.zero,
+      text: clockText(context, kind),
+      style: style,
+      clock: kind,
+    );
+    item = item.transformed(
+      delta:
+          view.toPage(_activeRect.size.center(Offset.zero)) -
+          item.bounds.center,
+    );
+    bool taken(BoardItem i) =>
+        i is TextItem && i.clock != null && i.bounds.overlaps(item.bounds);
+    while (content.items.any(taken)) {
+      item = item.transformed(delta: Offset(0, item.bounds.height));
+    }
+    content.add(item);
+    _tools.choose(Tool.select);
+    selection.set([item]);
+  }
 
   /// A sticky note in the middle of what is on screen, ready to type in.
   void _addNote() {

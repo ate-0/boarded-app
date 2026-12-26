@@ -74,6 +74,13 @@ class _MorePanelState extends State<MorePanel> {
               for (final kind in GeometryKind.values)
                 _Entry(
                   key: ValueKey('geometry-${kind.name}'),
+                  icon: switch (kind) {
+                    GeometryKind.ruler => 'ruler',
+                    GeometryKind.protractor => 'protractor',
+                    GeometryKind.setSquare45 ||
+                    GeometryKind.setSquare60 => 'set_square',
+                    GeometryKind.compass => 'compass',
+                  },
                   label: kind.label,
                   ticked: widget.geometry.of(kind) != null,
                   onTap: () => widget.onToggleGeometry(kind),
@@ -88,7 +95,7 @@ class _MorePanelState extends State<MorePanel> {
   List<Widget> _menu() => [
     _swap(_List.tools, 'tools'),
     _swap(_List.dateAndTime, 'clock'),
-    _swap(_List.geometry, null),
+    _swap(_List.geometry, 'ruler'),
     _open(MoreTool.note),
     _open(MoreTool.image),
     if (widget.onBackground case final open?)
@@ -104,7 +111,7 @@ class _MorePanelState extends State<MorePanel> {
     ],
   ];
 
-  Widget _swap(_List list, String? icon) => _Entry(
+  Widget _swap(_List list, String icon) => _Entry(
     key: ValueKey('more-${list.name}'),
     icon: icon,
     label: list.label,
@@ -122,15 +129,14 @@ class _MorePanelState extends State<MorePanel> {
 class _Entry extends StatelessWidget {
   const _Entry({
     super.key,
-    this.icon,
+    required this.icon,
     required this.label,
     required this.onTap,
     this.ticked = false,
     this.bold = false,
   });
 
-  /// None: just text.
-  final String? icon;
+  final String icon;
   final String label;
   final VoidCallback onTap;
   final bool ticked, bold;
@@ -146,10 +152,8 @@ class _Entry extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         child: Row(
           children: [
-            if (icon case final icon?) ...[
-              SymbolIcon(icon, size: 22),
-              const SizedBox(width: 14),
-            ],
+            SymbolIcon(icon, size: 22),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,

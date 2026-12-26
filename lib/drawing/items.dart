@@ -1054,6 +1054,9 @@ TextDirection textDirectionOf(String text) {
   return TextDirection.ltr;
 }
 
+/// A text that always says the present time, date or day of the week.
+enum ClockKind { time, date, day }
+
 final Expando<TextPainter> _textLayouts = Expando('text layouts');
 
 /// Typed text; [position] is the top-left corner (top-right for right-to-left text).
@@ -1062,11 +1065,15 @@ final class TextItem extends BoardItem {
     required this.position,
     required this.text,
     required this.style,
+    this.clock,
   });
 
   final Offset position;
   final String text;
   final TextItemStyle style;
+
+  /// Not null: the page keeps [text] up to date (older versions show the text).
+  final ClockKind? clock;
 
   TextDirection get direction => textDirectionOf(text);
 
@@ -1097,12 +1104,14 @@ final class TextItem extends BoardItem {
     position: _map(position, delta, scale, origin),
     text: text,
     style: style.copyWith(size: style.size * scale),
+    clock: clock,
   );
 
   TextItem copyWith({String? text, TextItemStyle? style}) => TextItem(
     position: position,
     text: text ?? this.text,
     style: style ?? this.style,
+    clock: clock,
   );
 
   @override
@@ -1111,6 +1120,7 @@ final class TextItem extends BoardItem {
     'at': _offsetJson(position),
     'text': text,
     'style': style.toJson(),
+    'clock': ?clock?.name,
   };
 
   factory TextItem.fromJson(Map<String, dynamic> json) {
@@ -1122,6 +1132,7 @@ final class TextItem extends BoardItem {
       position: _offsetFrom(json['at']),
       text: text,
       style: TextItemStyle.fromJson(Map<String, dynamic>.from(style)),
+      clock: ClockKind.values.asNameMap()[json['clock']],
     );
   }
 }

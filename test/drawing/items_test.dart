@@ -68,6 +68,15 @@ void main() {
       (t.style.size, t.style.bold, t.style.underline, t.style.italic),
       (24.0, true, true, false),
     );
+    expect(t.clock, isNull);
+    final time = TextItem(
+      position: Offset.zero,
+      text: '9:05 PM',
+      style: text.style,
+      clock: ClockKind.time,
+    );
+    final moved = roundTrip(time.transformed(delta: const Offset(5, 5)));
+    expect((moved as TextItem).clock, ClockKind.time);
     final n = roundTrip(note) as NoteItem;
     expect((n.rect, n.text, n.color), (note.rect, 'Homework', note.color));
     final i = roundTrip(image) as ImageItem;

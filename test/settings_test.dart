@@ -1,6 +1,8 @@
 import 'package:boarded/app.dart';
+import 'package:boarded/drawing/clock_text.dart';
+import 'package:boarded/drawing/drawing_surface.dart';
+import 'package:boarded/drawing/items.dart';
 import 'package:boarded/drawing/zoom_pan.dart';
-import 'package:boarded/more/clock_window.dart';
 import 'package:boarded/pdf/pdf_layout.dart';
 import 'package:boarded/pdf/pdf_library.dart';
 import 'package:boarded/storage/board_store.dart';
@@ -14,13 +16,14 @@ Future<void> pumpApp(
   WidgetTester tester,
   SettingsStore settings, {
   Size size = const Size(1280, 800),
+  BoardStore? store,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     BoardedApp(
-      store: MemoryBoardStore(),
+      store: store ?? MemoryBoardStore(),
       settings: settings,
       pdfLibrary: MemoryPdfLibrary(),
     ),
@@ -158,27 +161,88 @@ void main() {
     expect(view.offset.dx, centred);
   });
 
-  testWidgets('time, date and day are live boxes', (tester) async {
+  testWidgets('time, date and day are live texts on the board', (tester) async {
     var now = DateTime(2096, 7, 6, 23, 59, 30); // a Friday
     await withClock(Clock(() => now), () async {
-      await pumpApp(tester, MemorySettingsStore());
+      final store = MemoryBoardStore();
+      await pumpApp(tester, MemorySettingsStore(), store: store);
       for (final name in ['time', 'date', 'day']) {
         await tap(tester, 'tool-more');
         await tap(tester, 'more-dateAndTime');
         await tap(tester, 'more-$name');
       }
-      String shown(String name) =>
-          tester.widget<Text>(find.byKey(ValueKey('clock-$name'))).data!;
-      expect(shown('time'), '11:59 PM');
-      expect(shown('date'), '7/6/2096'); // tests run as in the United States
-      expect(shown('day'), 'Friday');
+      DrawingSurface surface() =>
+          tester.widget<DrawingSurface>(find.byType(DrawingSurface));
+      List<TextItem> texts() =>
+          surface().content.items.cast<TextItem>().toList();
+      List<String> shown() => [for (final t in texts()) t.text];
+      expect(shown(), ['11:59 PM', '7/6/2096', 'Friday']); // as in the US
+      for (var i = 0; i < 3; i++) {
+        for (var j = 0; j < i; j++) {
+          expect(texts()[i].bounds.overlaps(texts()[j].bounds), isFalse);
+        }
+      }
+
+      // The last one is chosen: made bigger by its corner, and red.
+      final before = texts().last;
+      expect(surface().selection!.items.single, same(before));
+      expect(find.byKey(const ValueKey('select-edit')), findsNothing);
+      await tester.dragFrom(
+        tester.getCenter(find.byKey(const ValueKey('select-resize'))),
+        const Offset(120, 60),
+      );
+      await tester.pumpAndSettle();
+      expect(texts().last.style.size, greaterThan(before.style.size * 1.2));
+      await tap(tester, 'select-style');
+      await tap(tester, 'style-text-1');
+      final colour = texts().last.style.color;
+      expect(colour, isNot(before.style.color));
+
+      // Midnight: all three change, look and choice stay, nothing to undo.
       now = now.add(const Duration(seconds: 31));
       await tester.pump(const Duration(seconds: 1));
-      expect(shown('time'), '12:00 AM');
-      expect(shown('date'), '7/7/2096');
-      expect(shown('day'), 'Saturday');
+      expect(shown(), ['12:00 AM', '7/7/2096', 'Saturday']);
+      expect(texts().last.style.color, colour);
+      expect(surface().selection!.items.single, same(texts().last));
+      await tap(tester, 'undo'); // the colour, not the time
+      await tester.pump(const Duration(seconds: 1));
+      expect(texts().last.style.color, before.style.color);
+      expect(shown(), ['12:00 AM', '7/7/2096', 'Saturday']);
+
+      // The text tool does not type in it: it chooses it.
+      await tap(tester, 'tool-text');
+      final view = surface().viewport;
+      await tester.tapAt(view.toScreen(texts().first.bounds.center));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('text-editor')), findsNothing);
+      expect(surface().selection!.items.single, same(texts().first));
+
+      // Opened again an hour later: the present time straight away.
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pumpWidget(const SizedBox());
+      now = now.add(const Duration(hours: 1));
+      await pumpApp(tester, MemorySettingsStore(), store: store);
+      expect(shown(), ['1:00 AM', '7/7/2096', 'Saturday']);
       await tester.pumpWidget(const SizedBox());
     });
+  });
+
+  testWidgets('the time on a blackboard is white', (tester) async {
+    final store = MemoryBoardStore();
+    await pumpApp(tester, MemorySettingsStore(), store: store);
+    await tap(tester, 'tool-more');
+    await tap(tester, 'more-background');
+    await tap(tester, 'bg-colour-5');
+    await tester.tapAt(const Offset(1100, 700));
+    await tap(tester, 'tool-more');
+    await tap(tester, 'more-dateAndTime');
+    await tap(tester, 'more-time');
+    final page = tester.widget<DrawingSurface>(find.byType(DrawingSurface));
+    expect(
+      (page.content.items.single as TextItem).style.color,
+      const Color(0xFFFFFFFF),
+    );
+    await tester.pumpWidget(const SizedBox());
   });
 
   test('dates follow the country', () {
