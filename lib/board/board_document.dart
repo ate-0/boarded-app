@@ -108,7 +108,8 @@ class BoardDocument extends ChangeNotifier {
   /// 2: pages hold all kinds of items ("items"); 1: only ink ("strokes").
   /// 3: colours carry their opacity (highlighter ink too); new shapes and tips.
   /// 4: each page has a background (colour and paper style).
-  static const int version = 4;
+  /// 5: shapes, lines, texts, notes and pictures can be turned ("angle").
+  static const int version = 5;
 
   final List<BoardPage> _pages;
   int _index;

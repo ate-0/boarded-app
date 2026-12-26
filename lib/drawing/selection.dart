@@ -2,8 +2,11 @@ import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
 
+import 'geometry.dart';
 import 'items.dart';
 import 'page_content.dart';
+
+typedef SelectionFrame = ({Rect box, double angle});
 
 /// The items chosen with the select tool (by identity: items are immutable, so a
 /// moved item is a new object and the selection follows it).
@@ -74,13 +77,26 @@ class Selection extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The area covered by the selection, in page coordinates.
-  Rect? get bounds {
-    Rect? r;
-    for (final item in _items) {
-      r = r == null ? item.bounds : r.expandToInclude(item.bounds);
+  /// The frame around the selection, on the page: [box] turned by [angle]
+  /// around its middle. One thing's frame is turned as it is; several things
+  /// have an upright one around them all.
+  SelectionFrame? get frame {
+    if (_items.isEmpty) return null;
+    if (_items.length == 1) {
+      final item = _items.single, upright = item.frame;
+      return (
+        box: Rect.fromCenter(
+          center: turnAround(upright.center, item.pivot, item.angle),
+          width: upright.width,
+          height: upright.height,
+        ),
+        angle: item.angle,
+      );
     }
-    return r;
+    final box = _items
+        .map((i) => i.bounds)
+        .reduce((a, b) => a.expandToInclude(b));
+    return (box: box, angle: 0);
   }
 
   /// Removes the selection from [page] in one undo step.

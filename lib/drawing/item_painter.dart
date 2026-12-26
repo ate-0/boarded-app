@@ -10,6 +10,21 @@ import 'stroke_painter.dart';
 /// Paints any board item in page coordinates. Shape outlines are built once per
 /// item and cached, like stroke paths.
 void paintItem(Canvas canvas, BoardItem item, {ImageLibrary? images}) {
+  if (item.angle == 0) {
+    _paintUpright(canvas, item, images);
+    return;
+  }
+  final pivot = item.pivot;
+  canvas
+    ..save()
+    ..translate(pivot.dx, pivot.dy)
+    ..rotate(item.angle)
+    ..translate(-pivot.dx, -pivot.dy);
+  _paintUpright(canvas, item, images);
+  canvas.restore();
+}
+
+void _paintUpright(Canvas canvas, BoardItem item, ImageLibrary? images) {
   final (cuts, whole) = switch (item) {
     ShapeItem() => (item.cuts, item.wholeBounds),
     LineItem() => (item.cuts, item.wholeBounds),
@@ -67,7 +82,7 @@ void _paintWhole(Canvas canvas, BoardItem item, ImageLibrary? images) {
     case LineItem():
       _paintLine(canvas, item);
     case TextItem():
-      item.layout.paint(canvas, item.bounds.topLeft);
+      item.layout.paint(canvas, item.frame.topLeft);
     case NoteItem():
       _paintNote(canvas, item);
     case ImageItem():

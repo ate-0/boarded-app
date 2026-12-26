@@ -102,8 +102,8 @@ bool _sameItems(List<BoardItem> a, List<BoardItem> b) {
 /// a thick pen pressed hard, sharp corners of thick shapes, a note's shadow.
 Rect _reach(BoardItem item) => switch (item) {
   Stroke() => item.bounds.inflate(item.width * 0.4 + 1),
-  ShapeItem() => item.wholeBounds.inflate(item.width * 2 + 1),
-  LineItem() => item.wholeBounds.inflate(item.width + 1),
+  ShapeItem() => item.onPage(item.wholeBounds.inflate(item.width * 2 + 1)),
+  LineItem() => item.onPage(item.wholeBounds.inflate(item.width + 1)),
   NoteItem() => item.bounds.inflate(24),
   _ => item.bounds.inflate(4),
 };

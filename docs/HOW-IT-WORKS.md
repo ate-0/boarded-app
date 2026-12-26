@@ -72,7 +72,11 @@ thicker. The colour, size and opacity are kept by `ToolController` (`tools/tool.
 passes; text, notes and pictures stay whole.
 
 **Select.** Tap, drag a box, or draw a loop (the loop cuts lines that cross it). The selection can be moved, resized,
-recoloured, copied and deleted. Things keep an upright box: nothing can be rotated yet (step 4).
+recoloured, copied, deleted and turned (the round handle above the frame; it clicks into place every 45°).
+
+**Turned things.** Shapes, lines, texts, notes and pictures keep an upright box and an angle (`BoardItem.angle`). Whatever
+touches one asks it for its own upright view of the point (`own`, `ownLoop`), so erasing, cutting and choosing need no
+second version. Ink has no angle: its points are turned. While typing, a turned text or note is shown upright.
 
 **Shapes.** `ShapeTool` is what the panel offers, `ShapeKind` is what is saved. The circle is always round.
 
@@ -127,7 +131,7 @@ afterwards. *Safe graphics* uses Android's older graphics engine.
 | Rows of the 3-dot menu and of the side panel | | Two designs on purpose (owner, 26 Dec 2026) |
 | PowerPoint's page arrows (`SlideButtons`) | | Apart on purpose: no number, and a button for the clean show |
 | Main screen (about 1,450 lines) | | **Split during step 5:** windows, things put on the page, crash report |
-| Rotation | Only geometry tools turn | **Missing: one shared place in step 4** |
+| Rotation (`BoardItem.turned`, `own`, `onPage`) | Everything on a page | Good. Geometry tools turn in their own code |
 
 ## 5. Traps
 
@@ -135,6 +139,9 @@ afterwards. *Safe graphics* uses Android's older graphics engine.
   Renaming an entry breaks tests.
 - **`ShapeKind` and `ClockKind` are written in saved boards.** Never rename or delete one. To offer fewer shapes, remove
   them from `ShapeTool` only; a board with an unknown shape cannot be opened.
+- **`frame` is upright, `bounds` is on the page.** Use `bounds` to ask where a thing lies, `frame` only together with `own`.
+  A new kind of copy must keep `angle`.
+- **The board file is format 5** since things can be turned: old boards open, older versions refuse new boards.
 - **The layout of the main screen stays in one piece.** The sizes of both sides are worked out and used in the same step.
   As separate parts, one would draw with the sizes of the step before.
 - **Choosing a picture takes time.** The side it goes to is remembered before the gallery opens, or it could land on the

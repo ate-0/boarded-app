@@ -151,8 +151,8 @@ void main() {
   });
 
   group('pages and the board file', () {
-    test('format 4; a page saved without a background is white and plain', () {
-      expect(BoardDocument.version, 4);
+    test('format 5; a page saved without a background is white and plain', () {
+      expect(BoardDocument.version, 5);
       final doc = BoardDocument.fromJson(boardJson(3, [pageJson()]));
       expect(doc.currentPage.background.value, const PageBackground());
     });
@@ -180,7 +180,7 @@ void main() {
 
     test('a board from a newer format is refused (it is set aside, not overwritten)', () {
       expect(
-        () => BoardDocument.fromJson(boardJson(5, [pageJson()])),
+        () => BoardDocument.fromJson(boardJson(BoardDocument.version + 1, [pageJson()])),
         throwsFormatException,
       );
     });

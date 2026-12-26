@@ -44,7 +44,9 @@ import 'items.dart';
             LineItem() => item.visibleSamples,
             _ => const <Offset>[],
           };
-          final inside = samples.where((p) => pointInPolygon(p, loop)).length;
+          // The upright item, and the loop as it sees it.
+          final own = item.ownLoop(loop);
+          final inside = samples.where((p) => pointInPolygon(p, own)).length;
           if (inside == 0) {
             // all outside
           } else if (inside == samples.length) {
@@ -52,12 +54,12 @@ import 'items.dart';
           } else {
             final (inPart, outPart) = switch (item) {
               ShapeItem() => (
-                item.withCut(Cut.outside(loop)),
-                item.withCut(Cut.inside(loop)),
+                item.withCut(Cut.outside(own)),
+                item.withCut(Cut.inside(own)),
               ),
               LineItem() => (
-                item.withCut(Cut.outside(loop)),
-                item.withCut(Cut.inside(loop)),
+                item.withCut(Cut.outside(own)),
+                item.withCut(Cut.inside(own)),
               ),
               _ => (item, item),
             };

@@ -144,3 +144,9 @@ List<int> keptOfRun(List<bool> originals, int start, int end) => [
   for (var k = start; k < end; k++)
     if (k == start || k == end - 1 || originals[k]) k - start,
 ];
+
+/// [p] turned by [angle] (radians, clockwise on screen) around [centre].
+Offset turnAround(Offset p, Offset centre, double angle) {
+  final c = math.cos(angle), s = math.sin(angle), d = p - centre;
+  return centre + Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c);
+}

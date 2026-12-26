@@ -13,28 +13,63 @@ import 'shape_paths.dart';
 sealed class BoardItem {
   const BoardItem();
 
+  /// How far the item is turned around [pivot] (radians, clockwise; from -π to
+  /// π). Everything an item is made of (its corners, its cuts) is kept as if it
+  /// were upright; [own] and [onPage] go between that and the page.
+  double get angle => 0;
+  Offset get pivot => frame.center;
+
+  /// The area the item covers while upright.
+  Rect get frame;
+
   /// The area the item covers, in page coordinates.
-  Rect get bounds;
+  Rect get bounds => onPage(frame);
+
+  /// The page point [p] as the upright item sees it.
+  Offset own(Offset p) => angle == 0 ? p : turnAround(p, pivot, -angle);
+
+  /// The loop [points] as the upright item sees it.
+  List<Offset> ownLoop(List<Offset> points) =>
+      angle == 0 ? points : [for (final p in points) own(p)];
+
+  /// The area on the page of [box], a part of the upright item.
+  Rect onPage(Rect box) => angle == 0
+      ? box
+      : _boundsOf([
+          for (final corner in [
+            box.topLeft,
+            box.topRight,
+            box.bottomRight,
+            box.bottomLeft,
+          ])
+            turnAround(corner, pivot, angle),
+        ], 0);
 
   Map<String, dynamic> toJson();
 
-  /// Moved by [delta] after scaling by [scale] around [origin].
+  /// Moved by [delta] after scaling by [scale] around [origin], and turned by
+  /// [turn] around its own [pivot].
   BoardItem transformed({
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
+    double turn = 0,
   });
+
+  /// Turned by [by] (radians, clockwise) around [centre], a point on the page.
+  BoardItem turned(double by, Offset centre) =>
+      transformed(delta: turnAround(pivot, centre, by) - pivot, turn: by);
 
   /// Does an eraser of [radius] moving from [from] to [to] touch the item?
   bool touchedBy(Offset from, Offset to, double radius) =>
-      segmentTouchesRect(from, to, bounds.inflate(radius));
+      segmentTouchesRect(own(from), own(to), frame.inflate(radius));
 
   /// Is the item under a tap at [p] (within [radius])? The select tool uses this.
   bool hitBy(Offset p, double radius) => touchedBy(p, p, radius);
 
   /// How much of the item (0..1) lies inside the closed [loop].
   double shareInside(List<Offset> loop) {
-    final b = bounds;
+    final b = frame, mine = ownLoop(loop);
     var inside = 0;
     for (var i = 0; i < 5; i++) {
       for (var j = 0; j < 5; j++) {
@@ -42,7 +77,7 @@ sealed class BoardItem {
           b.left + b.width * (i + 0.5) / 5,
           b.top + b.height * (j + 0.5) / 5,
         );
-        if (pointInPolygon(p, loop)) inside++;
+        if (pointInPolygon(p, mine)) inside++;
       }
     }
     return inside / 25;
@@ -106,6 +141,21 @@ Rect _rectFrom(Object? v) {
   if (n[2] < 0 || n[3] < 0) throw FormatException('bad rectangle: $v');
   return Rect.fromLTWH(n[0], n[1], n[2], n[3]);
 }
+
+/// [angle] as a saved item has it, from -π to π (a full turn is none).
+double _wrap(double angle) {
+  final a = angle % (2 * math.pi);
+  if (a < 1e-9 || 2 * math.pi - a < 1e-9) return 0;
+  return a > math.pi ? a - 2 * math.pi : a;
+}
+
+/// Saved in degrees, and only when turned.
+Map<String, dynamic> _angleJson(double angle) => {
+  if (angle != 0) 'angle': _round(angle * 180 / math.pi, 100),
+};
+
+double _angleFrom(Map<String, dynamic> json) =>
+    json['angle'] == null ? 0 : _wrap(_num(json, 'angle') * math.pi / 180);
 
 Offset _map(Offset p, Offset delta, double scale, Offset origin) =>
     origin + (p - origin) * scale + delta;
@@ -173,6 +223,10 @@ final class Stroke extends BoardItem {
     return Rect.fromLTRB(l, t, r, b).inflate(width / 2);
   }();
 
+  /// Ink is never kept turned: turning it moves its points.
+  @override
+  Rect get frame => bounds;
+
   Stroke copyWith({Color? color}) => Stroke(
     kind: kind,
     color: color ?? this.color,
@@ -194,13 +248,21 @@ final class Stroke extends BoardItem {
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
-  }) => Stroke(
-    kind: kind,
-    color: color,
-    width: width * scale,
-    points: [for (final p in points) _map(p, delta, scale, origin)],
-    pressures: pressures,
-  );
+    double turn = 0,
+  }) {
+    Offset moved(Offset p) => _map(p, delta, scale, origin);
+    final centre = moved(pivot);
+    return Stroke(
+      kind: kind,
+      color: color,
+      width: width * scale,
+      points: [
+        for (final p in points)
+          turn == 0 ? moved(p) : turnAround(moved(p), centre, turn),
+      ],
+      pressures: pressures,
+    );
+  }
 
   @override
   bool touchedBy(Offset from, Offset to, double radius) {
@@ -533,10 +595,18 @@ final class ShapeItem extends BoardItem {
     this.fill,
     this.line = LineStyle.solid,
     this.cuts = const [],
+    this.angle = 0,
   });
 
   final ShapeKind kind;
   final Offset a, b;
+
+  @override
+  final double angle;
+
+  /// Of the whole shape: rubbing parts out does not move it.
+  @override
+  Offset get pivot => rect.center;
 
   /// The outline's colour.
   final Color color;
@@ -562,11 +632,11 @@ final class ShapeItem extends BoardItem {
   /// Lines drawn inside the outline (a database's rim, a table's grid), if any.
   Path? get inner => innerOfShape(this);
 
-  /// The area of the whole shape, cuts or not.
+  /// The area of the whole shape while upright, cuts or not.
   Rect get wholeBounds => rect.inflate(width / 2);
 
   @override
-  Rect get bounds {
+  Rect get frame {
     if (cuts.isEmpty) return wholeBounds;
     final v = _visible;
     final outline = _boundsOf(v.outline, width / 2);
@@ -615,7 +685,8 @@ final class ShapeItem extends BoardItem {
     }();
   }
 
-  /// Points on the shape (its lines, and its inside when filled) that are still there.
+  /// Points on the upright shape (its lines, and its inside when filled) that
+  /// are still there.
   List<Offset> get visibleSamples {
     final v = _visible;
     return v.fill.isEmpty ? v.outline : [...v.outline, ...v.fill];
@@ -632,6 +703,7 @@ final class ShapeItem extends BoardItem {
     fill: fill,
     line: line,
     cuts: cuts,
+    angle: angle,
   );
 
   /// A restyled copy; pass `fill: null` to take the fill away.
@@ -649,23 +721,25 @@ final class ShapeItem extends BoardItem {
     fill: identical(fill, _keep) ? this.fill : fill as Color?,
     line: line ?? this.line,
     cuts: cuts,
+    angle: angle,
   );
 
   /// Touched where it can be seen: on its lines, or inside it when filled.
   @override
   bool touchedBy(Offset from, Offset to, double radius) {
     final v = _visible, reach = radius + width / 2;
+    final start = own(from), end = own(to);
     if (!Rect.fromPoints(
-      from,
-      to,
+      start,
+      end,
     ).inflate(reach + v.cell).overlaps(wholeBounds)) {
       return false;
     }
     for (final p in v.outline) {
-      if (distanceToSegment(p, from, to) <= reach) return true;
+      if (distanceToSegment(p, start, end) <= reach) return true;
     }
     for (final p in v.fill) {
-      if (distanceToSegment(p, from, to) <= radius + v.cell) return true;
+      if (distanceToSegment(p, start, end) <= radius + v.cell) return true;
     }
     return false;
   }
@@ -674,13 +748,14 @@ final class ShapeItem extends BoardItem {
   @override
   bool hitBy(Offset p, double radius) =>
       touchedBy(p, p, radius) ||
-      (kind.fillable && path.contains(p) && !_removed(cuts, p));
+      (kind.fillable && path.contains(own(p)) && !_removed(cuts, own(p)));
 
   @override
   double shareInside(List<Offset> loop) {
     final samples = visibleSamples;
     if (samples.isEmpty) return 0;
-    return samples.where((p) => pointInPolygon(p, loop)).length /
+    final mine = ownLoop(loop);
+    return samples.where((p) => pointInPolygon(p, mine)).length /
         samples.length;
   }
 
@@ -689,6 +764,7 @@ final class ShapeItem extends BoardItem {
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
+    double turn = 0,
   }) => ShapeItem(
     kind: kind,
     a: _map(a, delta, scale, origin),
@@ -698,6 +774,7 @@ final class ShapeItem extends BoardItem {
     fill: fill,
     line: line,
     cuts: [for (final c in cuts) c.transformed(delta, scale, origin)],
+    angle: _wrap(angle + turn),
   );
 
   @override
@@ -711,6 +788,7 @@ final class ShapeItem extends BoardItem {
     if (fill != null) 'fill': colorToJson(fill!),
     if (line != LineStyle.solid) 'line': line.name,
     if (cuts.isNotEmpty) 'cuts': [for (final c in cuts) c.toJson()],
+    ..._angleJson(angle),
   };
 
   factory ShapeItem.fromJson(Map<String, dynamic> json) {
@@ -731,6 +809,7 @@ final class ShapeItem extends BoardItem {
           : (json['filled'] == true ? color.withValues(alpha: 0.22) : null),
       line: _enumFrom(LineStyle.values, json['line'], LineStyle.solid),
       cuts: _cutsFrom(json['cuts']),
+      angle: _angleFrom(json),
     );
   }
 }
@@ -757,9 +836,16 @@ final class LineItem extends BoardItem {
     this.elbow = false,
     this.line = LineStyle.solid,
     this.cuts = const [],
+    this.angle = 0,
   });
 
   final Offset a, b;
+
+  @override
+  final double angle;
+
+  @override
+  Offset get pivot => Offset.lerp(a, b, 0.5)!;
   final Color color;
   final double width;
 
@@ -824,7 +910,7 @@ final class LineItem extends BoardItem {
 
   double get _pad => width / 2 + (startTip || endTip ? tipLength * 0.6 : 0);
 
-  /// The area of the whole line with its tips, cuts or not.
+  /// The area of the whole line with its tips while upright, cuts or not.
   Rect get wholeBounds {
     var r = Rect.fromPoints(a, b);
     for (final p in samples()) {
@@ -834,13 +920,13 @@ final class LineItem extends BoardItem {
   }
 
   @override
-  Rect get bounds =>
+  Rect get frame =>
       cuts.isEmpty ? wholeBounds : _boundsOf(visibleSamples, _pad);
 
   List<Offset> get _allSamples =>
       _lineSamples[this] ??= densify(samples(), null, 2).$1;
 
-  /// Points along the line, every 2 units, that are still there.
+  /// Points along the upright line, every 2 units, that are still there.
   List<Offset> get visibleSamples => cuts.isEmpty
       ? _allSamples
       : _lineVisible[this] ??= [
@@ -861,6 +947,7 @@ final class LineItem extends BoardItem {
     elbow: elbow,
     line: line,
     cuts: cuts,
+    angle: angle,
   );
 
   /// A restyled copy.
@@ -881,20 +968,22 @@ final class LineItem extends BoardItem {
     elbow: elbow,
     line: line ?? this.line,
     cuts: cuts,
+    angle: angle,
   );
 
   @override
   bool touchedBy(Offset from, Offset to, double radius) {
     final reach = radius + width / 2;
+    final first = own(from), last = own(to);
     if (cuts.isNotEmpty) {
       for (final p in visibleSamples) {
-        if (distanceToSegment(p, from, to) <= reach) return true;
+        if (distanceToSegment(p, first, last) <= reach) return true;
       }
       return false;
     }
     final s = samples();
     for (var i = 1; i < s.length; i++) {
-      if (segmentDistance(s[i - 1], s[i], from, to) <= reach) return true;
+      if (segmentDistance(s[i - 1], s[i], first, last) <= reach) return true;
     }
     return false;
   }
@@ -903,7 +992,8 @@ final class LineItem extends BoardItem {
   double shareInside(List<Offset> loop) {
     final pts = visibleSamples;
     if (pts.isEmpty) return 0;
-    return pts.where((p) => pointInPolygon(p, loop)).length / pts.length;
+    final mine = ownLoop(loop);
+    return pts.where((p) => pointInPolygon(p, mine)).length / pts.length;
   }
 
   @override
@@ -911,6 +1001,7 @@ final class LineItem extends BoardItem {
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
+    double turn = 0,
   }) => LineItem(
     a: _map(a, delta, scale, origin),
     b: _map(b, delta, scale, origin),
@@ -922,6 +1013,7 @@ final class LineItem extends BoardItem {
     elbow: elbow,
     line: line,
     cuts: [for (final c in cuts) c.transformed(delta, scale, origin)],
+    angle: _wrap(angle + turn),
   );
 
   @override
@@ -937,6 +1029,7 @@ final class LineItem extends BoardItem {
     if (elbow) 'elbow': true,
     if (line != LineStyle.solid) 'line': line.name,
     if (cuts.isNotEmpty) 'cuts': [for (final c in cuts) c.toJson()],
+    ..._angleJson(angle),
   };
 
   factory LineItem.fromJson(Map<String, dynamic> json) {
@@ -955,6 +1048,7 @@ final class LineItem extends BoardItem {
       elbow: json['elbow'] == true,
       line: _enumFrom(LineStyle.values, json['line'], LineStyle.solid),
       cuts: _cutsFrom(json['cuts']),
+      angle: _angleFrom(json),
     );
   }
 }
@@ -1066,6 +1160,7 @@ final class TextItem extends BoardItem {
     required this.text,
     required this.style,
     this.clock,
+    this.angle = 0,
   });
 
   final Offset position;
@@ -1074,6 +1169,13 @@ final class TextItem extends BoardItem {
 
   /// Not null: the page keeps [text] up to date (older versions show the text).
   final ClockKind? clock;
+
+  @override
+  final double angle;
+
+  /// Where the writing starts: it stays there when the text gets longer.
+  @override
+  Offset get pivot => position;
 
   TextDirection get direction => textDirectionOf(text);
 
@@ -1087,7 +1189,7 @@ final class TextItem extends BoardItem {
   )..layout();
 
   @override
-  Rect get bounds {
+  Rect get frame {
     final size = layout.size;
     final left = direction == TextDirection.rtl
         ? position.dx - size.width
@@ -1100,11 +1202,13 @@ final class TextItem extends BoardItem {
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
+    double turn = 0,
   }) => TextItem(
     position: _map(position, delta, scale, origin),
     text: text,
     style: style.copyWith(size: style.size * scale),
     clock: clock,
+    angle: _wrap(angle + turn),
   );
 
   TextItem copyWith({String? text, TextItemStyle? style}) => TextItem(
@@ -1112,6 +1216,7 @@ final class TextItem extends BoardItem {
     text: text ?? this.text,
     style: style ?? this.style,
     clock: clock,
+    angle: angle,
   );
 
   @override
@@ -1121,6 +1226,7 @@ final class TextItem extends BoardItem {
     'text': text,
     'style': style.toJson(),
     'clock': ?clock?.name,
+    ..._angleJson(angle),
   };
 
   factory TextItem.fromJson(Map<String, dynamic> json) {
@@ -1133,6 +1239,7 @@ final class TextItem extends BoardItem {
       text: text,
       style: TextItemStyle.fromJson(Map<String, dynamic>.from(style)),
       clock: ClockKind.values.asNameMap()[json['clock']],
+      angle: _angleFrom(json),
     );
   }
 }
@@ -1140,7 +1247,12 @@ final class TextItem extends BoardItem {
 // --- Sticky notes -------------------------------------------------------------
 
 final class NoteItem extends BoardItem {
-  const NoteItem({required this.rect, required this.text, required this.color});
+  const NoteItem({
+    required this.rect,
+    required this.text,
+    required this.color,
+    this.angle = 0,
+  });
 
   /// Sticky-note colours offered first (any colour can be picked).
   static const List<Color> colours = [
@@ -1159,21 +1271,30 @@ final class NoteItem extends BoardItem {
   final Color color;
 
   @override
-  Rect get bounds => rect;
+  final double angle;
+
+  @override
+  Rect get frame => rect;
 
   @override
   NoteItem transformed({
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
+    double turn = 0,
   }) => NoteItem(
     rect: _mapRect(rect, delta, scale, origin),
     text: text,
     color: color,
+    angle: _wrap(angle + turn),
   );
 
-  NoteItem copyWith({String? text, Color? color}) =>
-      NoteItem(rect: rect, text: text ?? this.text, color: color ?? this.color);
+  NoteItem copyWith({String? text, Color? color}) => NoteItem(
+    rect: rect,
+    text: text ?? this.text,
+    color: color ?? this.color,
+    angle: angle,
+  );
 
   @override
   Map<String, dynamic> toJson() => {
@@ -1181,6 +1302,7 @@ final class NoteItem extends BoardItem {
     'rect': _rectJson(rect),
     'text': text,
     'color': colorToJson(color),
+    ..._angleJson(angle),
   };
 
   factory NoteItem.fromJson(Map<String, dynamic> json) {
@@ -1190,6 +1312,7 @@ final class NoteItem extends BoardItem {
       rect: _rectFrom(json['rect']),
       text: text,
       color: colorFromJson(json['color']),
+      angle: _angleFrom(json),
     );
   }
 }
@@ -1198,26 +1321,35 @@ final class NoteItem extends BoardItem {
 
 /// A picture; the file is kept in the app's data folder under [imageId].
 final class ImageItem extends BoardItem {
-  const ImageItem({required this.rect, required this.imageId});
+  const ImageItem({required this.rect, required this.imageId, this.angle = 0});
 
   final Rect rect;
   final String imageId;
 
   @override
-  Rect get bounds => rect;
+  final double angle;
+
+  @override
+  Rect get frame => rect;
 
   @override
   ImageItem transformed({
     Offset delta = Offset.zero,
     double scale = 1,
     Offset origin = Offset.zero,
-  }) => ImageItem(rect: _mapRect(rect, delta, scale, origin), imageId: imageId);
+    double turn = 0,
+  }) => ImageItem(
+    rect: _mapRect(rect, delta, scale, origin),
+    imageId: imageId,
+    angle: _wrap(angle + turn),
+  );
 
   @override
   Map<String, dynamic> toJson() => {
     'type': 'image',
     'rect': _rectJson(rect),
     'image': imageId,
+    ..._angleJson(angle),
   };
 
   factory ImageItem.fromJson(Map<String, dynamic> json) {
@@ -1228,6 +1360,10 @@ final class ImageItem extends BoardItem {
             .hasMatch(id)) {
       throw FormatException('bad image name: $id');
     }
-    return ImageItem(rect: _rectFrom(json['rect']), imageId: id);
+    return ImageItem(
+      rect: _rectFrom(json['rect']),
+      imageId: id,
+      angle: _angleFrom(json),
+    );
   }
 }

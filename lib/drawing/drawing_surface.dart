@@ -390,7 +390,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     for (var i = items.length - 1; i >= 0; i--) {
       final item = items[i];
       if ((item is TextItem || item is NoteItem) &&
-          item.bounds.inflate(6 / _view.scale).contains(page)) {
+          item.frame.inflate(6 / _view.scale).contains(item.own(page))) {
         return item;
       }
     }
@@ -759,33 +759,61 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     return a + Offset(d.dx < 0 ? -side : side, d.dy < 0 ? -side : side);
   }
 
+  /// The frame of a selection being turned (it turns with it, also around
+  /// several things).
+  SelectionFrame? _turning;
+
+  /// The handle that turns the selection is below its frame: there is no room
+  /// above it.
+  bool _turnBelow = false;
+
   /// The selection's frame on screen, if something is selected.
-  Rect? get _selectionBox {
-    final b = _selection.bounds;
-    if (b == null) return null;
-    return Rect.fromPoints(
-      _view.toScreen(b.topLeft),
-      _view.toScreen(b.bottomRight),
-    ).inflate(6);
+  _Frame? get _frame {
+    final f = _turning ?? _selection.frame;
+    if (f == null) return null;
+    final frame = _Frame(
+      Rect.fromPoints(
+        _view.toScreen(f.box.topLeft),
+        _view.toScreen(f.box.bottomRight),
+      ).inflate(6),
+      f.angle,
+    );
+    if (_turning == null) {
+      final pane = Offset.zero & _paneSize;
+      _turnBelow =
+          !pane.contains(frame.turnHandle(below: false)) &&
+          pane.contains(frame.turnHandle(below: true));
+    }
+    return frame;
+  }
+
+  /// Where that handle is: on screen, also when neither side has room.
+  Offset _turnHandle(_Frame frame) {
+    final at = frame.turnHandle(below: _turnBelow);
+    return Offset(
+      at.dx.clamp(20, math.max(20, _paneSize.width - 20)),
+      at.dy.clamp(20, math.max(20, _paneSize.height - 20)),
+    );
   }
 
   /// The part of the selection's frame under [screen], if any.
   _SelectionPart? _onSelection(Offset screen) {
-    final box = _selectionBox;
-    if (box == null) return null;
-    if ((screen - box.bottomRight).distance <= 22) return _SelectionPart.resize;
-    return box.contains(screen) ? _SelectionPart.frame : null;
+    final frame = _frame;
+    if (frame == null) return null;
+    if ((screen - _turnHandle(frame)).distance <= 22) {
+      return _SelectionPart.turn;
+    }
+    if ((screen - frame.resizeHandle).distance <= 22) {
+      return _SelectionPart.resize;
+    }
+    return frame.contains(screen) ? _SelectionPart.frame : null;
   }
 
   _Action _selectAction(Offset screen) {
     if (_styleOpen) setState(() => _styleOpen = false);
     final page = _view.toPage(screen);
-    switch (_onSelection(screen)) {
-      case _SelectionPart.resize:
-        return _TransformAction(this, page, resize: true);
-      case _SelectionPart.frame:
-        return _TransformAction(this, page);
-      case null:
+    if (_onSelection(screen) case final part?) {
+      return _TransformAction(this, page, part);
     }
     // Not a change to the current selection: an unused lasso cut goes back first.
     _selection.settleCut();
@@ -797,7 +825,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     for (var i = items.length - 1; i >= 0; i--) {
       if (items[i].hitBy(page, 10 / _view.scale)) {
         _selection.set({items[i]});
-        return _TransformAction(this, page);
+        return _TransformAction(this, page, _SelectionPart.frame);
       }
     }
     return _SelectAreaAction(this, lasso: false);
@@ -1091,43 +1119,78 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     ),
   );
 
-  /// The selection's frame, its resize handle and its bar (Duplicate, Delete).
-  /// Frame and handle let touches through to the surface below; the bar does not.
+  /// The selection's frame, its handles (resize, turn) and its bar (Duplicate,
+  /// Delete). Frame and handles let touches through to the surface below; the bar does not.
   Widget _selectionOverlay() => ListenableBuilder(
     listenable: Listenable.merge([_selection, _view, widget.tools]),
     builder: (context, _) {
-      final box = _selectionBox;
-      if (box == null || widget.tools.tool != Tool.select) {
+      final frame = _frame;
+      if (frame == null || widget.tools.tool != Tool.select) {
         return const SizedBox.shrink();
       }
+      final turnAt = _turnHandle(frame), resizeAt = frame.resizeHandle;
+      // Everything the frame covers on screen, with the handle that turns it:
+      // the bar and the popup lie clear of it.
+      final box = frame.bounds.expandToInclude(
+        Rect.fromCircle(center: turnAt, radius: 14),
+      );
       return Stack(
         children: [
           // A light edge outside the frame, so it shows on dark pages too.
           Positioned.fromRect(
-            rect: box.inflate(1.5),
+            rect: frame.rect.inflate(1.5),
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: _halo, width: 1.5),
-                  borderRadius: BorderRadius.circular(5.5),
+              child: Transform.rotate(
+                angle: frame.angle,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: _halo, width: 1.5),
+                    borderRadius: BorderRadius.circular(5.5),
+                  ),
                 ),
               ),
             ),
           ),
           Positioned.fromRect(
-            rect: box,
+            rect: frame.rect,
             child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: BoardedColors.accent, width: 1.5),
-                  borderRadius: BorderRadius.circular(4),
+              child: Transform.rotate(
+                angle: frame.angle,
+                child: DecoratedBox(
+                  key: const ValueKey('select-frame'),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: BoardedColors.accent, width: 1.5),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
             ),
           ),
           Positioned(
-            left: box.right - 9,
-            top: box.bottom - 9,
+            left: turnAt.dx - 13,
+            top: turnAt.dy - 13,
+            child: IgnorePointer(
+              child: Container(
+                key: const ValueKey('select-turn'),
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: BoardedColors.accent, width: 2.5),
+                ),
+                child: const SymbolIcon(
+                  'reset',
+                  size: 17,
+                  color: BoardedColors.button,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: resizeAt.dx - 9,
+            top: resizeAt.dy - 9,
             child: IgnorePointer(
               child: Container(
                 key: const ValueKey('select-resize'),
@@ -1143,7 +1206,13 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
           ),
           Positioned(
             left: box.left,
-            top: box.top >= 56 ? box.top - 52 : box.bottom + 12,
+            top: box.top >= 56
+                ? box.top - 52
+                // On screen, above the buttons at the bottom.
+                : math.min(
+                    box.bottom + 12,
+                    math.max(8, _paneSize.height - 124),
+                  ),
             child: Pill(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1219,12 +1288,15 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     },
   );
 
+  Size _paneSize = Size.zero;
+
   /// The view learns the pane's size as it is laid out: what was in the middle
   /// stays there when the pane changes size (split screen, a turned tablet),
   /// and a PDF stays centred. Listeners hear of it once the frame is done.
   Widget _surface() => LayoutBuilder(
     builder: (context, box) {
       final view = _view;
+      _paneSize = box.biggest;
       if (view.resize(box.biggest)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && identical(view, _view)) view.announce();
@@ -1303,7 +1375,34 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
 // What a pointer is doing.
 
 /// The selection frame's parts a pointer can take hold of.
-enum _SelectionPart { frame, resize }
+enum _SelectionPart { frame, resize, turn }
+
+/// The selection's frame on screen: [rect] turned by [angle] around its middle.
+class _Frame {
+  const _Frame(this.rect, this.angle);
+
+  final Rect rect;
+  final double angle;
+
+  Offset _turned(Offset p) => turnAround(p, rect.center, angle);
+
+  bool contains(Offset screen) =>
+      rect.contains(turnAround(screen, rect.center, -angle));
+
+  Offset get resizeHandle => _turned(rect.bottomRight);
+
+  Offset turnHandle({required bool below}) => _turned(
+    below
+        ? rect.bottomCenter + const Offset(0, 30)
+        : rect.topCenter - const Offset(0, 30),
+  );
+
+  Rect get bounds {
+    final a = _turned(rect.topLeft), b = _turned(rect.topRight);
+    final c = _turned(rect.bottomRight), d = _turned(rect.bottomLeft);
+    return Rect.fromPoints(a, c).expandToInclude(Rect.fromPoints(b, d));
+  }
+}
 
 /// A quick tap: where and when it was lifted, and the tool and page before it.
 class _Tap {
@@ -1496,35 +1595,58 @@ class _ShapeAction extends _Action {
   void cancel() => s._live.clear();
 }
 
-/// Moves the selection, or (with [resize]) scales it from its top-left corner.
+/// Moves the selection, scales it from its top-left corner or turns it around
+/// its middle: what the [part] of its frame that was taken hold of does.
 class _TransformAction extends _Action {
-  _TransformAction(this.s, this.from, {this.resize = false})
+  _TransformAction(this.s, this.from, this.part)
     : before = s.widget.content.items,
       cutBefore = s._selection.cutBefore(s.widget.content),
       chosen = s._selection.items,
-      origin = s._selection.bounds?.topLeft ?? Offset.zero;
+      frame = s._selection.frame!;
 
   final _DrawingSurfaceState s;
   final Offset from;
-  final bool resize;
+  final _SelectionPart part;
   final List<BoardItem> before;
 
   /// The page before a lasso cut that this move is the first change to.
   final List<BoardItem>? cutBefore;
   final Set<BoardItem> chosen;
-  final Offset origin;
+
+  /// As it was at the start.
+  final SelectionFrame frame;
+
+  /// Clicks into place at every 45°, when within 5° of it.
+  static double _snap(double angle) {
+    const step = math.pi / 4;
+    final near = (angle / step).round() * step;
+    return (angle - near).abs() <= math.pi / 36 ? near : angle;
+  }
+
+  BoardItem Function(BoardItem item) _change(Offset p) {
+    final middle = frame.box.center;
+    switch (part) {
+      case _SelectionPart.frame:
+        return (item) => item.transformed(delta: p - from);
+      case _SelectionPart.resize:
+        final origin = turnAround(frame.box.topLeft, middle, frame.angle);
+        final d0 = (from - origin).distance;
+        final scale = d0 == 0
+            ? 1.0
+            : ((p - origin).distance / d0).clamp(0.1, 20.0);
+        return (item) => item.transformed(scale: scale, origin: origin);
+      case _SelectionPart.turn:
+        final angle = _snap(
+          frame.angle + (p - middle).direction - (from - middle).direction,
+        );
+        s._turning = (box: frame.box, angle: angle);
+        return (item) => item.turned(angle - frame.angle, middle);
+    }
+  }
 
   @override
   void move(Offset screen, double pressure) {
-    final p = s._view.toPage(screen);
-    BoardItem change(BoardItem item) {
-      if (!resize) return item.transformed(delta: p - from);
-      final d0 = (from - origin).distance;
-      final scale = d0 == 0
-          ? 1.0
-          : ((p - origin).distance / d0).clamp(0.1, 20.0);
-      return item.transformed(scale: scale, origin: origin);
-    }
+    final change = _change(s._view.toPage(screen));
 
     final moved = <BoardItem>[];
     final next = [
@@ -1541,10 +1663,15 @@ class _TransformAction extends _Action {
     if (identical(content.items, before)) return; // a tap: nothing moved
     s._selection.keepCut();
     content.commit(cutBefore ?? before);
+    if (part == _SelectionPart.turn) {
+      s._turning = null;
+      s._selection.set(s._selection.items); // its own frame again
+    }
   }
 
   @override
   void cancel() {
+    s._turning = null;
     s.widget.content.preview(before);
     s._selection.set(chosen);
   }

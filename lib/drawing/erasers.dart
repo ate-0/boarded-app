@@ -78,6 +78,8 @@ List<BoardItem> eraseAlong(
 /// the eraser did not touch anything visible.
 List<BoardItem>? _rub(BoardItem item, Offset from, Offset to, double radius) {
   if (!item.touchedBy(from, to, radius)) return null;
+  // Cuts lie on the upright item.
+  final start = item.own(from), end = item.own(to);
   final (cuts, width) = switch (item) {
     ShapeItem() => (item.cuts, item.width),
     LineItem() => (item.cuts, item.width),
@@ -90,11 +92,11 @@ List<BoardItem>? _rub(BoardItem item, Offset from, Offset to, double radius) {
       last != null &&
           last.kind == CutKind.track &&
           last.radius == reach &&
-          last.points.last == from
-      ? [...cuts.sublist(0, cuts.length - 1), last.extendedTo(to)]
+          last.points.last == start
+      ? [...cuts.sublist(0, cuts.length - 1), last.extendedTo(end)]
       : [
           ...cuts,
-          Cut.track(from == to ? [from] : [from, to], reach),
+          Cut.track(start == end ? [start] : [start, end], reach),
         ];
   final rubbed = switch (item) {
     ShapeItem() => item.withCuts(next),
