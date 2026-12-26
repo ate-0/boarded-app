@@ -247,7 +247,7 @@ Future<bool> confirmDelete(
     builder: (context) => AlertDialog(
       key: const ValueKey('clear-all-dialog'),
       title: Text(question),
-      content: const Text('Undo brings it back.'),
+      content: const Text('You can undo this.'),
       actions: [
         TextButton(
           key: const ValueKey('clear-all-cancel'),

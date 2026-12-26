@@ -62,7 +62,8 @@ icon. The groups go into the code when something reads them (shortcuts).
 **Touch.** One finger, a pen or the left mouse button uses the chosen tool. Two fingers move and zoom. Once a stylus was
 used, fingers only move the board, and touches are ignored while the stylus is down. The back of a stylus erases. The right
 mouse button and the wheel move the board, or turn a geometry tool under them. A touch that closes an open panel does
-nothing else.
+nothing else. Two quick taps on one spot (0.3 s, 12 px for a finger, 6 px for a pen) switch to the hand, and from the hand
+back to the tool before it; what the first tap did is taken back.
 
 **Pen and marker.** The line grows while you draw and becomes one thing on the page when you let go. Pressure makes it
 thicker. The colour, size and opacity are kept by `ToolController` (`tools/tool.dart`), as for every tool.
@@ -86,11 +87,14 @@ printed page.
 to the front. Panels and menus always open above them.
 
 **Pages and paper.** `BoardDocument` holds the pages. Each page has its own things, zoom and background. *Next* on the last
-page makes a new one.
+page makes a new one. The number opens the popup with small pictures of all pages (`widgets/pages_popup.dart`,
+`drawing/page_picture.dart`): on the board to choose, open, add and delete pages; on a PDF one tap goes to the page. Deleted
+pages can be brought back from the message for 8 seconds.
 
 **PDF mode.** The file chooser (`pdf/pdf_picker.dart`) asks `pdf/pdf_library.dart` to search the device, USB sticks and SD
 cards. `pdf/pdf_pages.dart` keeps only a few page pictures in memory. Notes are saved per file, recognised by its contents,
-so a renamed or copied file keeps its notes. On Android a file on a stick opens from a copy.
+so a renamed or copied file keeps its notes. On Android a file on a stick opens from a copy. Let go while moving, the pages
+glide on until a touch or the last page (`PdfPaneState._glide`); the board does not.
 
 **PowerPoint.** Boarded reads the file itself (`slides/pptx_parser.dart`) and draws it (`slide_painter.dart`), one slide at
 a time, each with its own notes. No animations, video or sound. Common fonts the device lacks are replaced by ones of the
@@ -117,7 +121,8 @@ afterwards. *Safe graphics* uses Android's older graphics engine.
 | Dark card of the panels (`panel_parts.dart`), colour rows (`style_controls.dart`) | All tool panels | Good |
 | Dark button strip (`Pill` in `widgets/controls.dart`) | Zoom, undo, page buttons | Good |
 | Open file (`OpenDocument`) | PDF and PowerPoint | Good |
-| Look of the page button (`PagePill`) | Board and PDF | Good. What the arrows and the number do differs, and stays apart |
+| Look of the page button (`PagePill`) and its popup (`PagesPopup`) | Board and PDF | Good. What the arrows and a tap on a picture do differs, and stays apart |
+| Button colours (`theme.dart`) | All buttons | Blue and white. Red only confirms a deletion (`confirmDelete`) |
 | Name and icon of the menu's tools (`MenuTool`) | `WindowTool`, `PageTool`, `GeometryKind` | Good |
 | Rows of the 3-dot menu and of the side panel | | Two designs on purpose (owner, 26 Dec 2026) |
 | PowerPoint's page arrows (`SlideButtons`) | | Apart on purpose: no number, and a button for the clean show |

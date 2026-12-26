@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,7 @@ class PageSwitcher extends StatelessWidget {
       context: context,
       builder: (_) => _BoardPages(document, pane, images),
     );
-    if (deleted == null) return;
+    if (deleted == null || !context.mounted) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -57,6 +58,8 @@ class PageSwitcher extends StatelessWidget {
           key: const ValueKey('pages-deleted'),
           duration: const Duration(seconds: 8),
           persist: false,
+          // Not over the page button.
+          width: math.min(360, MediaQuery.sizeOf(context).width - 24),
           content: Text(
             deleted.count == 1
                 ? 'Page deleted.'

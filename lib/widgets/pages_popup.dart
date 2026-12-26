@@ -182,13 +182,8 @@ class _PagesPopupState extends State<PagesPopup> {
                     ),
                     foregroundDecoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
-                      border: chosen || current
-                          ? Border.all(
-                              color: chosen
-                                  ? BoardedColors.accent
-                                  : BoardedColors.onPanel,
-                              width: chosen ? 4 : 2,
-                            )
+                      border: chosen
+                          ? Border.all(color: BoardedColors.accent, width: 4)
                           : null,
                     ),
                     child: widget.picture(i),
@@ -218,12 +213,19 @@ class _PagesPopupState extends State<PagesPopup> {
             SizedBox(
               height: _label,
               child: Center(
-                child: Text(
-                  '${i + 1}',
-                  style: TextStyle(
-                    color: BoardedColors.onPanel,
-                    fontSize: 13,
-                    fontWeight: current ? FontWeight.w700 : FontWeight.w400,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: current ? BoardedColors.button : null,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: TextStyle(
+                      color: current ? Colors.white : BoardedColors.onPanel,
+                      fontSize: 13,
+                      fontWeight: current ? FontWeight.w700 : FontWeight.w400,
+                    ),
                   ),
                 ),
               ),

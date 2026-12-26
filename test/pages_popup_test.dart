@@ -6,6 +6,7 @@ import 'package:boarded/board/page_background.dart';
 import 'package:boarded/board/page_switcher.dart';
 import 'package:boarded/drawing/items.dart';
 import 'package:boarded/pdf/pdf_pane.dart';
+import 'package:boarded/theme.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +36,7 @@ BoardDocument board(int count, {Set<int> drawn = const {}, int at = 0}) {
 Future<void> open(WidgetTester tester, BoardDocument document) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: boardedTheme(),
       home: Scaffold(
         body: Align(
           alignment: Alignment.bottomRight,
