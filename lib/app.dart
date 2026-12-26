@@ -81,7 +81,7 @@ class _BoardedAppState extends State<BoardedApp> {
       debugShowCheckedModeBanner: false,
       showPerformanceOverlay: _speedMeter.value,
       theme: boardedTheme(
-        look: _looks.value.look ?? AppLook.android,
+        look: _looks.value.look ?? deviceLook,
         dark: _looks.value.dark,
       ),
       home: BoardScreen(

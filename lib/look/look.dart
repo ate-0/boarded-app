@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The looks Boarded can have. Only how things look: every button keeps its
@@ -11,6 +12,13 @@ enum AppLook {
 
   final String label;
 }
+
+/// The look that belongs to this device ("Automatic" in Settings).
+AppLook get deviceLook => switch (defaultTargetPlatform) {
+  TargetPlatform.windows => AppLook.windows,
+  TargetPlatform.macOS || TargetPlatform.iOS => AppLook.mac,
+  _ => AppLook.android,
+};
 
 /// What Settings says; [look] is null for the device's own.
 typedef LookSettings = ({bool dark, AppLook? look});

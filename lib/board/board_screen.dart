@@ -656,9 +656,11 @@ class _BoardScreenState extends State<BoardScreen> {
     });
   }
 
-  void _setDark(ValueNotifier<LookSettings> looks, bool on) {
-    looks.value = (dark: on, look: looks.value.look);
-    _keep('darkMode', on);
+  void _setLook({bool? dark, required AppLook? look}) {
+    final looks = widget.looks!;
+    looks.value = (dark: dark ?? looks.value.dark, look: look);
+    _keep('darkMode', looks.value.dark);
+    _keep('look', look?.name ?? 'automatic');
   }
 
   void _setBar(BarPlace place) {
@@ -685,14 +687,25 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   List<Widget> get _settingsTab => [
-    if (widget.looks case final looks?)
+    if (widget.looks case final looks?) ...[
       SettingSwitch(
         key: const ValueKey('dark-mode'),
         title: 'Dark mode',
         subtitle: 'Dark bars, menus and windows. Your pages stay as they are.',
         value: looks.value.dark,
-        onChanged: (on) => _setDark(looks, on),
+        onChanged: (on) => _setLook(dark: on, look: looks.value.look),
       ),
+      SettingChoice(
+        title: 'App look',
+        options: [
+          (null, 'look-automatic', 'Automatic'),
+          for (final look in AppLook.values)
+            (look, 'look-${look.name}', look.label),
+        ],
+        value: looks.value.look,
+        onChanged: (look) => _setLook(look: look),
+      ),
+    ],
     SettingChoice(
       title: 'Main bar place',
       options: [
