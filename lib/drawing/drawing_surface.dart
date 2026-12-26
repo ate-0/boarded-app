@@ -408,6 +408,9 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   Offset _tapStart = Offset.zero;
   Duration _tapStamp = Duration.zero;
 
+  /// When the touch being handled happened.
+  Duration _now = Duration.zero;
+
   /// The tool and the page before the present tap.
   late (Tool, PageMoment) _tapBefore;
 
@@ -685,6 +688,8 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         tools.penColor,
         tools.penWidth,
         stylus,
+        nib: tools.penType.nib,
+        brush: tools.penType == PenType.brush,
       ),
       Tool.marker => _StrokeAction(
         this,
@@ -692,6 +697,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         tools.markerColor,
         tools.markerWidth,
         false,
+        nib: ToolController.markerNib,
       ),
       Tool.eraser => _EraseAction(
         this,
@@ -716,6 +722,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
       _ => _PanAction(this, e.localPosition),
     };
     _begin(e.pointer, action);
+    _now = e.timeStamp;
     action.start(e.localPosition, _pressure(e));
   }
 
@@ -854,6 +861,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     }
     if (e.pointer == _actionPointer) {
       if (_action!.pans) _trackSpeed(e, e.localPosition);
+      _now = e.timeStamp;
       _action!.move(e.localPosition, _pressure(e));
     }
   }
@@ -1448,30 +1456,49 @@ class _StrokeAction extends _Action {
     StrokeKind kind,
     Color color,
     double width,
-    bool withPressure,
-  ) : live = LiveStroke(
-        kind: kind,
-        color: color,
-        width: width,
-        withPressure: withPressure,
-      );
+    bool stylus, {
+    double? nib,
+    bool brush = false,
+  }) : _bySpeed = brush && !stylus,
+       live = LiveStroke(
+         kind: kind,
+         color: color,
+         width: width,
+         withPressure: stylus || brush,
+         nib: nib,
+         brush: brush,
+       );
 
   final _DrawingSurfaceState s;
 
   /// The line so far; it grows in place (only its newest part is rebuilt).
   final LiveStroke live;
 
+  /// A finger or the mouse does not press: a brush gets thinner the faster it
+  /// goes instead.
+  final bool _bySpeed;
+  late Duration _at;
+
   @override
   void start(Offset screen, double pressure) {
-    live.add(s._view.toPage(screen), pressure);
+    _at = s._now;
+    live.add(s._view.toPage(screen), _bySpeed ? 0.5 : pressure);
     s._live.show(stroke: live);
   }
 
   @override
   void move(Offset screen, double pressure) {
     final p = s._view.toPage(screen);
-    if ((p - live.points.last).distance * s._view.scale < 0.75) {
-      return; // under a pixel
+    final moved = (p - live.points.last).distance * s._view.scale;
+    if (moved < 0.75) return; // under a pixel
+    if (_bySpeed) {
+      final ms = (s._now - _at).inMicroseconds / 1000;
+      _at = s._now;
+      final before = live.pressures.last;
+      // At 2 px a millisecond and faster it is as thin as it gets.
+      pressure = ms <= 0
+          ? before
+          : before + (1 - 0.9 * math.min(moved / ms / 2, 1) - before) * 0.2;
     }
     live.add(p, pressure);
     s._live.changed();
@@ -1481,7 +1508,18 @@ class _StrokeAction extends _Action {
   void end() {
     // Drop points that do not change the line by a third of a screen pixel.
     final points = live.points, pressures = live.pressures;
-    final keep = simplifyForCurve(points, 0.3 / s._view.scale);
+    var keep = simplifyForCurve(points, 0.3 / s._view.scale);
+    if (live.brush) {
+      // Nor points where a brush's width changes.
+      final kept = keep.toSet();
+      var last = pressures.first;
+      keep = [];
+      for (var i = 0; i < points.length; i++) {
+        if (!kept.contains(i) && (pressures[i] - last).abs() <= 0.05) continue;
+        keep.add(i);
+        last = pressures[i];
+      }
+    }
     s.widget.content.add(
       Stroke(
         kind: live.kind,
@@ -1491,6 +1529,8 @@ class _StrokeAction extends _Action {
         pressures: live.withPressure
             ? [for (final i in keep) pressures[i]]
             : null,
+        nib: live.nib,
+        brush: live.brush,
       ),
     );
     s._live.clear();

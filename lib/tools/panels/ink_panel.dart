@@ -4,6 +4,7 @@ import '../palette.dart';
 import '../tool.dart';
 import 'colour_picker.dart';
 import 'panel_parts.dart';
+import 'style_controls.dart';
 
 /// Pen and marker settings (concept: "Standard colors", "Custom colors", "Weight").
 class InkPanel extends StatelessWidget {
@@ -22,7 +23,14 @@ class InkPanel extends StatelessWidget {
       final current = tools.colourOf(tool);
       return ToolPanel(
         children: [
-          const PanelLabel('Standard colors'),
+          if (pen) ...[
+            PanelLabel('Type: ${tools.penType.label}'),
+            PenTypeChoice(
+              value: tools.penType,
+              onPick: (type) => tools.penType = type,
+            ),
+          ],
+          PanelLabel('Standard colors', top: pen ? 14 : 0),
           Wrap(
             spacing: 6,
             runSpacing: 6,

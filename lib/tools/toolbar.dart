@@ -27,7 +27,7 @@ class Toolbar extends StatelessWidget {
     super.key,
     required this.tools,
     required this.onTap,
-    required this.links,
+    required this.buttons,
     this.place = BarPlace.left,
   });
 
@@ -36,8 +36,8 @@ class Toolbar extends StatelessWidget {
   /// A tool was tapped (the board screen chooses it, or opens its panel).
   final ValueChanged<Tool> onTap;
 
-  /// Where each tool's panel attaches.
-  final Map<Tool, LayerLink> links;
+  /// One key for each button: its panel opens beside it.
+  final Map<Tool, GlobalKey> buttons;
 
   final BarPlace place;
 
@@ -180,14 +180,7 @@ class Toolbar extends StatelessWidget {
   }
 
   Widget _anchored(Tool tool, Widget child) {
-    final link = links[tool];
-    return link == null
-        ? child
-        : CompositedTransformTarget(
-            key: GlobalObjectKey(link),
-            link: link,
-            child: child,
-          );
+    return KeyedSubtree(key: buttons[tool], child: child);
   }
 }
 

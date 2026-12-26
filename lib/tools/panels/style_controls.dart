@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/item_painter.dart';
 import '../../drawing/items.dart';
 import '../../theme.dart';
+import '../tool.dart';
 import 'colour_picker.dart';
 import 'panel_parts.dart';
 
@@ -128,6 +131,48 @@ class ColourEditor extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The pen types, each drawn as it writes. Keys: `pen-type-brush` and so on.
+class PenTypeChoice extends StatelessWidget {
+  const PenTypeChoice({super.key, required this.value, required this.onPick});
+
+  final PenType value;
+  final ValueChanged<PenType> onPick;
+
+  static final Map<PenType, Stroke> _samples = {
+    for (final type in PenType.values)
+      type: Stroke(
+        kind: StrokeKind.pen,
+        color: BoardedColors.onPanel,
+        width: type == PenType.pen ? 2 : 6,
+        points: [
+          for (var i = 0; i <= 28; i++)
+            Offset(4 + i.toDouble(), 9 - 5.5 * math.sin(i / 28 * 2 * math.pi)),
+        ],
+        pressures: [
+          for (var i = 0; i <= 28; i++)
+            type == PenType.brush ? 0.9 * math.sin(i / 28 * math.pi) : 0.7,
+        ],
+        nib: type.nib,
+        brush: type == PenType.brush,
+      ),
+  };
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 4,
+    children: [
+      for (final type in PenType.values)
+        OptionBox(
+          key: ValueKey('pen-type-${type.name}'),
+          tooltip: type.label,
+          chosen: value == type,
+          onTap: () => onPick(type),
+          child: _Preview(_samples[type]!),
+        ),
+    ],
+  );
 }
 
 /// Solid, dashed or dotted. Keys: `$keyPrefix-solid` and so on.

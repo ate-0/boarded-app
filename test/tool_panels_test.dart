@@ -224,6 +224,29 @@ Future<void> tapShape(WidgetTester tester, String name) async {
 }
 
 void shapesAndArrows() {
+  testWidgets('on a low screen the whole pen panel can be reached', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    tester.view.physicalSize =
+        const Size(760, 360) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tool-pen')));
+    await tester.pumpAndSettle();
+    final panel = tester.getRect(find.byKey(const ValueKey('panel-pen')));
+    expect((panel.top, panel.bottom), (12, 348));
+    await tester.tap(find.byKey(const ValueKey('pen-type-brush')));
+    await tester.pumpAndSettle();
+    expect(find.text('Type: Brush'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('pen-opacity')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('pen-opacity'))).bottom,
+      lessThan(348),
+    );
+  });
+
   testWidgets('the shape panel has groups that fold; Basic shapes is open', (
     tester,
   ) async {

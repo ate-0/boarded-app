@@ -192,6 +192,8 @@ final class Stroke extends BoardItem {
     required this.width,
     required List<Offset> points,
     List<double>? pressures,
+    this.nib,
+    this.brush = false,
   }) : points = List.unmodifiable(points),
        pressures = pressures == null ? null : List.unmodifiable(pressures) {
     if (points.isEmpty) {
@@ -209,6 +211,14 @@ final class Stroke extends BoardItem {
 
   /// Stylus pressure 0..1 per point, or null (finger, mouse): even width.
   final List<double>? pressures;
+
+  /// A flat tip, [width] long and held at this angle (radians): wide one way,
+  /// thin the other. Null: a round tip. Saved with the line, so writing keeps
+  /// its look when the tools change, and turns with it.
+  final double? nib;
+
+  /// A brush: the pressure changes the width much more than a pen's.
+  final bool brush;
 
   /// Area covered by the stroke, including half its width on every side.
   @override
@@ -233,6 +243,8 @@ final class Stroke extends BoardItem {
     width: width,
     points: points,
     pressures: pressures,
+    nib: nib,
+    brush: brush,
   );
 
   Stroke withPoints(List<Offset> points, List<double>? pressures) => Stroke(
@@ -241,6 +253,8 @@ final class Stroke extends BoardItem {
     width: width,
     points: points,
     pressures: pressures,
+    nib: nib,
+    brush: brush,
   );
 
   @override
@@ -261,6 +275,8 @@ final class Stroke extends BoardItem {
           turn == 0 ? moved(p) : turnAround(moved(p), centre, turn),
       ],
       pressures: pressures,
+      nib: nib == null ? null : nib! + turn,
+      brush: brush,
     );
   }
 
@@ -302,6 +318,8 @@ final class Stroke extends BoardItem {
     ],
     if (pressures != null)
       'pressure': [for (final v in pressures!) _round(v, 100)],
+    if (nib != null) 'nib': _round(nib! * 180 / math.pi),
+    if (brush) 'brush': true,
   };
 
   factory Stroke.fromJson(Map<String, dynamic> json) {
@@ -309,7 +327,7 @@ final class Stroke extends BoardItem {
         .where((k) => k.name == json['kind'])
         .firstOrNull;
     final color = json['color'], width = json['width'], points = json['points'];
-    final pressure = json['pressure'];
+    final pressure = json['pressure'], nib = json['nib'];
     if (kind == null ||
         color is! String ||
         !RegExp(r'^#[0-9A-Fa-f]{8}$').hasMatch(color) ||
@@ -322,7 +340,8 @@ final class Stroke extends BoardItem {
         (pressure != null &&
             (pressure is! List ||
                 pressure.length != points.length ~/ 2 ||
-                pressure.any((v) => v is! num)))) {
+                pressure.any((v) => v is! num))) ||
+        (nib != null && nib is! num)) {
       throw FormatException('not a stroke: $json');
     }
     return Stroke(
@@ -339,6 +358,8 @@ final class Stroke extends BoardItem {
       pressures: pressure == null
           ? null
           : [for (final v in pressure as List) (v as num).toDouble()],
+      nib: nib == null ? null : (nib as num) * math.pi / 180,
+      brush: json['brush'] == true,
     );
   }
 }

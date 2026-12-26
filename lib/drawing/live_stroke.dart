@@ -19,6 +19,8 @@ class LiveStroke {
     required this.color,
     required this.width,
     required this.withPressure,
+    this.nib,
+    this.brush = false,
   });
 
   final StrokeKind kind;
@@ -27,6 +29,10 @@ class LiveStroke {
 
   /// Whether the pressures are used (a stylus); kept either way.
   final bool withPressure;
+
+  /// The tip, as in [Stroke.nib] and [Stroke.brush].
+  final double? nib;
+  final bool brush;
 
   final List<Offset> points = [];
   final List<double> pressures = [];
@@ -43,7 +49,7 @@ class LiveStroke {
   @visibleForTesting
   static int debugPiecesBuilt = 0;
 
-  bool get _pressure => withPressure && kind == StrokeKind.pen;
+  bool get _pressure => withPressure && kind == StrokeKind.pen && nib == null;
 
   void add(Offset p, double pressure) {
     points.add(p);
@@ -59,8 +65,16 @@ class LiveStroke {
 
   Path _build(int from, int to) {
     debugPiecesBuilt += to - from;
+    if (nib case final nib?) return flatPieces(points, nib, width, from, to);
     return _pressure
-        ? pressureOutlinePieces(points, pressures, width, from, to)
+        ? pressureOutlinePieces(
+            points,
+            pressures,
+            width,
+            from,
+            to,
+            brush: brush,
+          )
         : centreLinePieces(points, from, to);
   }
 
@@ -76,11 +90,13 @@ class LiveStroke {
     final paint = Paint()
       ..isAntiAlias = true
       ..color = color.withValues(alpha: 1);
-    if (points.length == 1) {
-      final w = _pressure ? pressureWidth(width, pressures.first) : width;
+    if (points.length == 1 && nib == null) {
+      final w = _pressure
+          ? pressureWidth(width, pressures.first, brush: brush)
+          : width;
       canvas.drawCircle(points.first, w / 2, paint);
     } else {
-      if (_pressure) {
+      if (_pressure || nib != null) {
         paint.style = PaintingStyle.fill;
       } else {
         paint

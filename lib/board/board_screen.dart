@@ -109,7 +109,7 @@ class _BoardScreenState extends State<BoardScreen> {
   final _scaffold = GlobalKey<ScaffoldState>();
   final _tools = ToolController();
   final _selection = Selection();
-  final _links = {for (final tool in Tool.values) tool: LayerLink()};
+  final _buttons = {for (final tool in Tool.values) tool: GlobalKey()};
   BoardDocument _document = BoardDocument();
   Autosave? _autosave;
   late final AppLifecycleListener _lifecycle;
@@ -698,20 +698,16 @@ class _BoardScreenState extends State<BoardScreen> {
 
   final _stack = GlobalKey();
 
-  /// The middle of the tool tapped last: where its panel goes when the bar is
-  /// at the bottom.
-  double _panelX = 0;
+  /// The middle of the tool tapped last: its panel opens beside or above it.
+  Offset _panelAt = Offset.zero;
 
   void _toolTapped(Tool tool) {
-    final button = GlobalObjectKey(_links[tool]!).currentContext
-        ?.findRenderObject();
+    final button = _buttons[tool]!.currentContext?.findRenderObject();
     if (button is RenderBox) {
-      _panelX = button
-          .localToGlobal(
-            button.size.center(Offset.zero),
-            ancestor: _stack.currentContext?.findRenderObject(),
-          )
-          .dx;
+      _panelAt = button.localToGlobal(
+        button.size.center(Offset.zero),
+        ancestor: _stack.currentContext?.findRenderObject(),
+      );
     }
     if (tool == Tool.more) {
       // A menu, not a drawing tool: the chosen tool stays.
@@ -1095,6 +1091,24 @@ class _BoardScreenState extends State<BoardScreen> {
     final panelsRight = _bar == BarPlace.left
         ? barLeft + Toolbar.width + panelRoom <= size.width
         : size.width - barRight - Toolbar.width - panelRoom < 0;
+    Widget besideBar(Widget panel) => Positioned.fill(
+      child: CustomSingleChildLayout(
+        delegate: _BesideBar(
+          tool: _panelAt,
+          bar: Rect.fromLTWH(
+            _bar == BarPlace.left
+                ? barLeft
+                : size.width - barRight - Toolbar.width,
+            size.height - _barBottom - Toolbar.width,
+            Toolbar.width,
+            Toolbar.width,
+          ),
+          above: _bar == BarPlace.bottom,
+          right: panelsRight,
+        ),
+        child: panel,
+      ),
+    );
     return Stack(
       key: _stack,
       children: [
@@ -1110,7 +1124,7 @@ class _BoardScreenState extends State<BoardScreen> {
               child: Toolbar(
                 tools: _tools,
                 onTap: _toolTapped,
-                links: _links,
+                buttons: _buttons,
                 place: _bar,
               ),
             ),
@@ -1185,7 +1199,7 @@ class _BoardScreenState extends State<BoardScreen> {
         // (it is tall: it scrolls when the screen is short).
         if (_backgroundOpen && boardShown)
           if (_bar == BarPlace.bottom)
-            _aboveBar(_backgroundPanel())
+            besideBar(_backgroundPanel())
           else
             Positioned(
               left: !panelsRight
@@ -1205,32 +1219,12 @@ class _BoardScreenState extends State<BoardScreen> {
         // Tool panels and the 3-dot menu open above any floating window.
         if (_panel case final tool? when toolsShown)
           if (_panelFor(tool) case final panel?)
-            if (_bar == BarPlace.bottom)
-              _aboveBar(
-                SingleChildScrollView(
-                  key: ValueKey('panel-${tool.name}'),
-                  child: panel,
-                ),
-              )
-            else
-              Positioned(
-                left: 0,
-                top: 0,
-                child: CompositedTransformFollower(
-                  link: _links[tool]!,
-                  targetAnchor: panelsRight
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  followerAnchor: panelsRight
-                      ? Alignment.centerLeft
-                      : Alignment.centerRight,
-                  offset: Offset(panelsRight ? 14 : -14, 0),
-                  child: KeyedSubtree(
-                    key: ValueKey('panel-${tool.name}'),
-                    child: panel,
-                  ),
-                ),
+            besideBar(
+              SingleChildScrollView(
+                key: ValueKey('panel-${tool.name}'),
+                child: panel,
               ),
+            ),
       ],
     );
   }
@@ -1260,39 +1254,57 @@ class _BoardScreenState extends State<BoardScreen> {
       onEveryPage: _useBackgroundOnEveryPage,
     ),
   );
-
-  /// A panel of a main bar at the bottom: above the tapped tool, on screen.
-  Widget _aboveBar(Widget panel) => Positioned.fill(
-    child: CustomSingleChildLayout(
-      delegate: _AboveBar(x: _panelX, bottom: _barBottom + Toolbar.width + 14),
-      child: panel,
-    ),
-  );
 }
 
-class _AboveBar extends SingleChildLayoutDelegate {
-  const _AboveBar({required this.x, required this.bottom});
+/// Puts a panel next to the main bar, level with its [tool], but always whole
+/// on the screen: a panel taller than that scrolls.
+class _BesideBar extends SingleChildLayoutDelegate {
+  const _BesideBar({
+    required this.tool,
+    required this.bar,
+    required this.above,
+    required this.right,
+  });
 
-  final double x, bottom;
+  /// The middle of the tapped tool.
+  final Offset tool;
+
+  /// The bar's left and right side, or its top when it lies at the bottom.
+  final Rect bar;
+
+  /// The bar lies at the bottom, the panel above it; otherwise the panel is on
+  /// the bar's [right] or left.
+  final bool above, right;
+
+  static const double _gap = 14, _edge = 12;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints box) =>
       BoxConstraints.loose(
         Size(
-          math.max(0, box.maxWidth - 24),
-          math.max(0, box.maxHeight - bottom - 12),
+          math.max(0, box.maxWidth - 2 * _edge),
+          math.max(0, (above ? bar.top - _gap : box.maxHeight - _edge) - _edge),
         ),
       );
 
-  @override
-  Offset getPositionForChild(Size size, Size child) => Offset(
-    (x - child.width / 2).clamp(
-      12,
-      math.max(12, size.width - 12 - child.width),
-    ),
-    size.height - bottom - child.height,
-  );
+  static double _within(double at, double size, double room) =>
+      (at - size / 2).clamp(_edge, math.max(_edge, room - _edge - size));
 
   @override
-  bool shouldRelayout(_AboveBar old) => old.x != x || old.bottom != bottom;
+  Offset getPositionForChild(Size size, Size child) => above
+      ? Offset(
+          _within(tool.dx, child.width, size.width),
+          bar.top - _gap - child.height,
+        )
+      : Offset(
+          right ? bar.right + _gap : bar.left - _gap - child.width,
+          _within(tool.dy, child.height, size.height),
+        );
+
+  @override
+  bool shouldRelayout(_BesideBar old) =>
+      old.tool != tool ||
+      old.bar != bar ||
+      old.above != above ||
+      old.right != right;
 }
