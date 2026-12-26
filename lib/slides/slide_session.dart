@@ -134,6 +134,9 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
   int get current => _current;
   int get count => _slides.length;
 
+  /// What is written on slide [index].
+  List<BoardItem> itemsOn(int index) => _slides[index].items;
+
   @override
   int get spot => _current;
 

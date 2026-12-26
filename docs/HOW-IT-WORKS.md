@@ -86,6 +86,14 @@ recoloured, copied, deleted and turned (the round handle above the frame; it cli
 touches one asks it for its own upright view of the point (`own`, `ownLoop`), so erasing, cutting and choosing need no
 second version. Ink has no angle: its points are turned. While typing, a turned text or note is shown upright.
 
+**Saving copies** (`lib/save/`, side panel). A page as a picture, the board as a PDF, and the open PDF or PowerPoint with
+the writing on it, always as a new file: it is made in a temporary folder first, then `keepOnDevice` asks where it goes
+(Android's own window, a save window on computers, the Files app on an iPhone or iPad). `pictureOf` draws the writing with
+the same code as the screen, at 2.5 pixels to a page unit (300 dpi on A4, at most 4096 a side). `PdfWriter` puts that
+picture on the PDF's page with PDFium, on pdfrx's own thread; `addToSlides` adds it to the slide as a picture and leaves
+every other part of the PowerPoint as it was. So saved writing cannot be edited stroke by stroke any more, and what lies
+beside a page is not in the copy.
+
 **Shapes.** `ShapeTool` is what the panel offers, `ShapeKind` is what is saved. The circle is always round. A 3D shape
 (`drawing/solids.dart`) also keeps from where it is seen (`ShapeItem.view`, turned with the round 3D handle beside its
 frame); the lines behind are worked out from that and drawn dashed. Only a board that holds one is saved as format 6, so

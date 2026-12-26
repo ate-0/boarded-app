@@ -7,12 +7,17 @@ import '../document/document_source.dart';
 
 bool _pdfiumReady = false;
 
-/// Opens a PDF with PDFium (the pdfrx package).
+/// Starts PDFium (the pdfrx package) if it has not been.
+Future<void> readyPdfium() async {
+  if (_pdfiumReady) return;
+  await pdfrxFlutterInitialize();
+  await PdfrxEntryFunctions.instance.init();
+  _pdfiumReady = true;
+}
+
+/// Opens a PDF with PDFium.
 Future<DocumentSource> openPdfFile(String path) async {
-  if (!_pdfiumReady) {
-    await pdfrxFlutterInitialize();
-    _pdfiumReady = true;
-  }
+  await readyPdfium();
   return _PdfrxSource(await PdfDocument.openFile(path));
 }
 

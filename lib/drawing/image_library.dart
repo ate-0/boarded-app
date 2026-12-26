@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
+import 'items.dart';
+
 /// Pictures used on the board: stored as files in the app's data folder, named by
 /// their content, and decoded once (at most [maxSide] px wide) when first drawn.
 class ImageLibrary extends ChangeNotifier {
@@ -18,14 +20,20 @@ class ImageLibrary extends ChangeNotifier {
   /// Goes up each time a picture finishes loading (drawings that show it must repaint).
   int version = 0;
   final Map<String, Uint8List> _bytes = {};
-  final Set<String> _loading = {};
+  final Map<String, Future<void>> _loading = {};
 
   /// The decoded picture, or null while it loads (a placeholder is drawn meanwhile).
   ui.Image? imageFor(String id) {
     final image = _images[id];
-    if (image == null && _loading.add(id)) _load(id);
+    if (image == null) _loading[id] ??= _load(id);
     return image;
   }
+
+  /// Done when the pictures among [items] can be drawn (or cannot be read).
+  Future<void> ready(List<BoardItem> items) => Future.wait([
+    for (final item in items)
+      if (item is ImageItem) _loading[item.imageId] ??= _load(item.imageId),
+  ]);
 
   /// Stores a picture and returns its id (the same picture always gets the same id).
   Future<String> add(Uint8List bytes, String extension) async {

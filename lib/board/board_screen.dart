@@ -41,6 +41,7 @@ import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
 import '../health/crash_report.dart';
 import '../health/health.dart';
+import '../save/save_copy.dart';
 import 'actions_menu.dart';
 import 'background_panel.dart';
 import 'board_document.dart';
@@ -67,6 +68,7 @@ class BoardScreen extends StatefulWidget {
     this.pdfNotes,
     this.random,
     this.health,
+    this.keepFile = keepOnDevice,
   });
 
   /// Where the board is loaded from and autosaved to.
@@ -94,6 +96,9 @@ class BoardScreen extends StatefulWidget {
 
   /// The dice and the name picker; a new random one by default.
   final math.Random? random;
+
+  /// Asks where a saved copy should go, and puts it there.
+  final FileKeeper keepFile;
 
   /// The black box: what the app does is noted in it; "Crash report" in the
   /// actions menu copies it.
@@ -475,9 +480,43 @@ class _BoardScreenState extends State<BoardScreen> {
         _closePdf();
       },
     );
+    final saveBoard = [
+      BoardAction(
+        key: 'action-save-picture',
+        icon: 'image',
+        title: 'Save this page as a picture',
+        subtitle: 'What is on the page now, as a PNG file',
+        onTap: _savePicture,
+      ),
+      BoardAction(
+        key: 'action-save-board',
+        icon: 'save',
+        title: 'Save the board as a PDF',
+        subtitle: 'All its pages, to print or to share',
+        onTap: _saveBoardPdf,
+      ),
+    ];
+    final saveFile = [
+      if (_pdf case final session?)
+        BoardAction(
+          key: 'action-save-file',
+          icon: 'save',
+          title: session is SlideSession
+              ? 'Save the PowerPoint with your writing'
+              : 'Save the PDF with your writing',
+          subtitle: 'As a new file. This one stays as it is',
+          onTap: () => _saveWritten(session),
+        ),
+    ];
     return switch (_mode) {
-      _Mode.board => [pdfMode, splitLeft, splitRight],
-      _Mode.pdf => [board, splitLeft, splitRight, if (_pdf != null) other],
+      _Mode.board => [pdfMode, splitLeft, splitRight, ...saveBoard],
+      _Mode.pdf => [
+        board,
+        splitLeft,
+        splitRight,
+        if (_pdf != null) other,
+        ...saveFile,
+      ],
       _Mode.split => [
         board,
         pdfMode,
@@ -489,8 +528,63 @@ class _BoardScreenState extends State<BoardScreen> {
           onTap: () => _setMode(_Mode.split, boardLeft: !_boardLeft),
         ),
         if (_pdf != null) other,
+        ...saveFile,
+        ...saveBoard,
       ],
     };
+  }
+
+  // --- Saving copies -----------------------------------------------------------
+
+  void _savePicture() {
+    final page = _document.currentPage;
+    _save(
+      empty: page.content.items.isEmpty ? 'This page is still empty.' : null,
+      name: boardFileName('png'),
+      write: (to) => writeBoardPicture(page, _images, to),
+    );
+  }
+
+  void _saveBoardPdf() => _save(
+    empty:
+        Iterable<int>.generate(_document.pageCount)
+            .every((i) => _document.pageAt(i).content.items.isEmpty)
+        ? 'The board is still empty.'
+        : null,
+    name: boardFileName('pdf'),
+    write: (to) => writeBoardPdf(_document, _images, to),
+  );
+
+  void _saveWritten(OpenDocument session) => _save(
+    empty: hasNotes(session) ? null : 'Nothing is written on it yet.',
+    name: writtenFileName(session.name),
+    write: (to) => writeWithNotes(session, _images, to),
+    original: _pdfPath,
+  );
+
+  /// Saves a copy, or says why there is nothing to save ([empty]).
+  void _save({
+    required String? empty,
+    required String name,
+    required Future<void> Function(File to) write,
+    String? original,
+  }) {
+    _closeMenu();
+    _closePanels();
+    if (empty != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(empty)));
+      return;
+    }
+    widget.health?.event('saving a ${name.split('.').last} copy');
+    saveCopy(
+      context,
+      name: name,
+      write: write,
+      keep: widget.keepFile,
+      original: original,
+    );
   }
 
   List<BoardAction> get _debugActions => [

@@ -3,6 +3,7 @@ package com.boardedapp.boarded
 import android.Manifest
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.Settings
+import android.webkit.MimeTypeMap
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -104,6 +106,11 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "hasAllFiles" -> result.success(hasAllFiles())
                     "drives" -> result.success(drives())
+                    "saveAs" -> saveAs(
+                        File(call.argument<String>("file")!!),
+                        call.argument<String>("name")!!,
+                        result,
+                    )
                     "askAllFiles" -> {
                         askAllFiles()
                         result.success(null)
@@ -111,6 +118,77 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** The file being saved, and who waits to hear how that went. */
+    private var saving: Pair<File, MethodChannel.Result>? = null
+
+    /** Asks where to save [file], with Android's own window. */
+    private fun saveAs(file: File, name: String, result: MethodChannel.Result) {
+        val type = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(type ?: "application/octet-stream")
+            .putExtra(Intent.EXTRA_TITLE, name)
+        saving?.second?.success(null)
+        saving = file to result
+        try {
+            startActivityForResult(ask, SAVE_AS)
+        } catch (e: ActivityNotFoundException) {
+            // Some school boards leave that window out.
+            saving = null
+            reply(result) {
+                val folder = Environment
+                    .getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                folder.mkdirs()
+                val base = name.substringBeforeLast('.')
+                val ending = name.substringAfterLast('.')
+                val to = generateSequence(1) { it + 1 }
+                    .map { File(folder, if (it == 1) name else "$base ($it).$ending") }
+                    .first { !it.exists() }
+                file.copyTo(to)
+                "Saved in Download, as ${to.name}."
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != SAVE_AS) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val (file, result) = saving ?: return
+        saving = null
+        val to = data?.data
+        if (resultCode != RESULT_OK || to == null) {
+            result.success(null)
+            return
+        }
+        reply(result) {
+            contentResolver.openOutputStream(to, "wt")!!.use { out ->
+                file.inputStream().use { it.copyTo(out) }
+            }
+            "Saved."
+        }
+    }
+
+    /** Answers with what [work] gives, or that it went wrong. */
+    private fun reply(result: MethodChannel.Result, work: () -> String) {
+        Thread {
+            val answer = runCatching(work)
+            runOnUiThread {
+                answer.fold(
+                    { result.success(it) },
+                    { result.error("save", it.toString(), null) },
+                )
+            }
+        }.start()
+    }
+
+    private companion object {
+        const val SAVE_AS = 8
     }
 
     private fun hasAllFiles(): Boolean =
