@@ -160,9 +160,21 @@ List<(Rect, SlideLink)> linkBoxes(
     box.bottom - b,
   );
   if (inner.width <= 0) return null;
-  final p = _fitted(body, inner.size, fonts);
-  final (laid, total) = _layoutAll(body, p, inner.width * px, px, fonts);
-  final room = inner.height * px;
+  final p = _fitted(body, inner.shift(-box.topLeft), fonts);
+  return (inner: inner, paragraphs: _placed(body, p, inner.size, px, fonts));
+}
+
+/// [body]'s paragraphs laid out with [p] in [area] (EMU), each with where it
+/// starts down it (device px).
+List<(_Laid, double)> _placed(
+  TextBody body,
+  BodyProps p,
+  Size area,
+  double px,
+  FontChoice fonts,
+) {
+  final (laid, total) = _layoutAll(body, p, area.width * px, px, fonts);
+  final room = area.height * px;
   var y = switch (p.anchor) {
     TextAnchor.top => 0.0,
     TextAnchor.middle => (room - total) / 2,
@@ -174,7 +186,7 @@ List<(Rect, SlideLink)> linkBoxes(
     placed.add((item, y));
     y += item.height + item.after;
   }
-  return (inner: inner, paragraphs: placed);
+  return placed;
 }
 
 /// [body]'s paragraphs laid out [width] device px wide with [p], and how tall
@@ -199,11 +211,17 @@ List<(Rect, SlideLink)> linkBoxes(
 /// How each text was shrunk last, and the room (EMU) that was for.
 final _fits = Expando<(Size, BodyProps)>();
 
-/// [body]'s own properties, or smaller ones where its text must fit [room]
-/// (EMU) and does not. Always measured at the same size, so the text does not
-/// change with the zoom.
-BodyProps _fitted(TextBody body, Size room, FontChoice fonts) {
+/// The smallest that text is made to get out from under something: smaller
+/// is hard to read from the back of a class.
+const double _smallestClear = 0.4;
+
+/// [body]'s own properties, or smaller ones where its text must fit [inner]
+/// (EMU, from the shape's corner) and does not, or is partly hidden by what
+/// lies on it. Always measured at the same size, so the text does not change
+/// with the zoom.
+BodyProps _fitted(TextBody body, Rect inner, FontChoice fonts) {
   var p = body.props;
+  final room = inner.size;
   if (!p.shrink || room.height <= 0) return p;
   if (_fits[body] case (final size, final fit) when size == room) return fit;
   const px = 1 / 9525; // about 96 pixels to the inch
@@ -213,8 +231,38 @@ BodyProps _fitted(TextBody body, Size room, FontChoice fonts) {
       _layoutAll(body, p, room.width * px, px, fonts).$2 > most) {
     p = p.smaller;
   }
+  // PowerPoint leaves the text hidden. So does Boarded when no size helps.
+  if (p.covers.isNotEmpty) {
+    for (var q = p; q.fontScale > _smallestClear - 0.01; q = q.smaller) {
+      if (_hidden(body, q, inner, px, fonts)) continue;
+      p = q;
+      break;
+    }
+  }
   _fits[body] = (room, p);
   return p;
+}
+
+/// Whether what lies on [body] hides part of a line of it, laid out with [p].
+bool _hidden(
+  TextBody body,
+  BodyProps p,
+  Rect inner,
+  double px,
+  FontChoice fonts,
+) {
+  for (final (item, y) in _placed(body, p, inner.size, px, fonts)) {
+    for (final l in item.text?.computeLineMetrics() ?? const <LineMetrics>[]) {
+      final line = Rect.fromLTRB(
+        inner.left + (item.x + l.left) / px,
+        inner.top + (y + l.baseline - l.ascent) / px,
+        inner.left + (item.x + l.left + l.width) / px,
+        inner.top + (y + l.baseline + l.descent) / px,
+      );
+      if (p.covers.any(line.overlaps)) return true;
+    }
+  }
+  return false;
 }
 
 /// One paragraph laid out: its text, its bullet, the space around it.

@@ -233,4 +233,28 @@ void main() {
     expect((saved.shrink, saved.fontScale), (true, 0.775));
     expect(saved.smaller.fontScale, closeTo(0.7, 1e-9));
   });
+
+  test('text knows the tables and charts that lie on it', () {
+    String frame(int id, int top, int left) =>
+        '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="$id" name=""/>'
+        '<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>'
+        '<p:xfrm><a:off x="$left" y="$top"/><a:ext cx="2000" cy="1000"/></p:xfrm>'
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"/>'
+        '</a:graphic></p:graphicFrame>';
+    final deck = parsePptx(
+      withSlide(bytes('text'), 1, '''
+<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>
+${frame(2, 500, 0)}
+<p:sp><p:nvSpPr><p:cNvPr id="3" name=""/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+<p:spPr><a:xfrm><a:off x="100" y="200"/><a:ext cx="4000" cy="3000"/></a:xfrm></p:spPr>
+<p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:p><a:r><a:t>Fractions</a:t></a:r></a:p></p:txBody></p:sp>
+${frame(4, 1000, 300)}${frame(5, 9000, 300)}${frame(6, 2000, 0)}
+</p:spTree></p:cSld></p:sld>'''),
+    );
+    // Measured from the text's own box; not what is behind or beside it.
+    expect(texts(deck.slides[0]).single.text!.props.covers, const [
+      Rect.fromLTWH(200, 800, 2000, 1000),
+      Rect.fromLTWH(-100, 1800, 2000, 1000),
+    ]);
+  });
 }

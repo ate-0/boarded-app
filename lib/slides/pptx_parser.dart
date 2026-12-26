@@ -232,7 +232,10 @@ class _TreeReader {
         case 'pic':
           out.addAll([?_picture(e, level, ctx)]);
         case 'graphicFrame':
-          out.addAll([?_frame(e, level, ctx, owner)]);
+          final frame = _frame(e, level, ctx, owner);
+          if (frame == null) continue;
+          _cover(out, frame.box);
+          out.add(frame);
         case 'AlternateContent':
           // What a newer PowerPoint adds (equations, ink...) comes with a
           // fallback older readers draw: so does Boarded.
@@ -240,6 +243,25 @@ class _TreeReader {
       }
     }
     return out;
+  }
+
+  /// Tells the texts [under] a table or a chart in [box] what lies on them, so
+  /// they can get out from under it. Not for pictures: those are often see
+  /// through, like the writing in a copy Boarded saved.
+  void _cover(List<SlideElement> under, Rect box) {
+    for (final (i, e) in under.indexed) {
+      if (e is! ShapeElement || e.rotation != 0 || !e.box.overlaps(box)) {
+        continue;
+      }
+      final text = e.text;
+      if (text == null || !text.props.shrink) continue;
+      under[i] = e.withText(
+        TextBody(
+          props: text.props.under(box.shift(-e.box.topLeft)),
+          paragraphs: text.paragraphs,
+        ),
+      );
+    }
   }
 
   SlideElement? _group(

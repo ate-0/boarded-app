@@ -108,6 +108,18 @@ class ShapeElement extends SlideElement {
 
   /// The text in the shape, if it has any.
   final TextBody? text;
+
+  ShapeElement withText(TextBody text) => ShapeElement(
+    box: box,
+    rotation: rotation,
+    flipH: flipH,
+    flipV: flipV,
+    link: link,
+    geometry: geometry,
+    fill: fill,
+    outline: outline,
+    text: text,
+  );
 }
 
 /// Shapes kept together; [childBox] is the space their own boxes are in,
@@ -415,12 +427,17 @@ class BodyProps {
     this.shrink = false,
     this.fontScale = 1,
     this.lineSpaceReduction = 0,
+    this.covers = const [],
   });
 
   final (double, double, double, double) insetsEmu;
   final TextAnchor anchor;
   final bool wrap, shrink;
   final double fontScale, lineSpaceReduction;
+
+  /// What lies on the text (a table, a chart...), measured from the shape's
+  /// top left corner (EMU).
+  final List<Rect> covers;
 
   /// The smallest text PowerPoint shrinks to.
   static const double smallestScale = 0.25;
@@ -434,6 +451,17 @@ class BodyProps {
     shrink: shrink,
     fontScale: math.max(smallestScale, fontScale - 0.075),
     lineSpaceReduction: math.max(lineSpaceReduction, fontScale < 1 ? 0.2 : 0.1),
+    covers: covers,
+  );
+
+  BodyProps under(Rect cover) => BodyProps(
+    insetsEmu: insetsEmu,
+    anchor: anchor,
+    wrap: wrap,
+    shrink: shrink,
+    fontScale: fontScale,
+    lineSpaceReduction: lineSpaceReduction,
+    covers: [...covers, cover],
   );
 }
 

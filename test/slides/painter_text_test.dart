@@ -280,5 +280,42 @@ void main() {
     test('stops at a quarter of its size', () async {
       expect((await drawn(80, shrink: true)).bottom, greaterThan(192));
     });
+
+    // Boarded's own: PowerPoint draws the text and hides it.
+    group('and has something lying on it', () {
+      Future<ui.Rect> under(ui.Rect cover) async => ink(
+        await draw(
+          slide([
+            textBox(
+              small,
+              lines(4),
+              props: BodyProps(shrink: true, covers: [cover]),
+            ),
+          ]),
+          width: 960,
+        ),
+      )!;
+      ui.Rect from(double top) =>
+          ui.Rect.fromLTWH(0, top * inch, 4 * inch, 2 * inch);
+
+      test('gets smaller until all of it shows', () async {
+        expect((await drawn(4, shrink: true)).bottom, greaterThan(115));
+        expect((await under(from(1.2))).bottom, lessThanOrEqualTo(115.2));
+      });
+
+      test('stays as it is when none of it is hidden', () async {
+        final free = await drawn(4, shrink: true);
+        expect(await under(from(1.9)), free, reason: 'below the last line');
+        expect(
+          await under(const ui.Rect.fromLTWH(3 * inch, 0, inch, 2 * inch)),
+          free,
+          reason: 'beside the lines',
+        );
+      });
+
+      test('stays as it is when no readable size would show', () async {
+        expect(await under(from(0)), await drawn(4, shrink: true));
+      });
+    });
   });
 }
