@@ -169,7 +169,8 @@ Each milestone ends with green CI and installable builds for all six platforms.
 
 ## 7. PDF mode as built (0.4.0)
 - Picker: recent PDFs, then every PDF found (Android: the whole device once "All files access" is allowed; computers:
-  Documents, Downloads, Desktop; iPhone/iPad: Boarded's own folder), as thumbnails with names, and *Open a PDF...*
+  Documents, Downloads, Desktop, then the home folder; all of these: USB sticks and SD cards too; iPhone/iPad:
+  Boarded's own folder), as thumbnails with names, and *Open a PDF...*
   (the system file dialog; on phones and tablets the file is copied into Boarded so it stays available).
 - A PDF opens fitted to the width; pages are drawn by PDFium as sharp as the zoom needs, and only a few are kept in
   memory. Every tool works on it. Notes are saved one second after a change, per PDF (recognised by its contents, so

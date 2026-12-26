@@ -191,22 +191,28 @@ class _BoardScreenState extends State<BoardScreen> {
   /// How much memory PDF pages may use on this device (read when the board opens).
   PdfBudget _pdfBudget = PdfBudget.unknown;
 
+  /// A file is being opened: a second tap on a slow one does nothing.
+  bool _opening = false;
+
   /// Opens a PDF or a PowerPoint (an old .ppt only gets told what to do).
   Future<void> _openPdf(String path) async {
+    if (_opening) return;
+    _opening = true;
     final kind = documentKindOf(path);
     try {
       if (kind == DocumentKind.oldPowerPoint) {
         throw const OldPowerPointException();
       }
+      final from = await _pdfLibrary.readable(path);
       final OpenDocument session = kind == DocumentKind.slides
           ? await SlideSession.open(
-              path,
+              from,
               opener: _pdfOpener,
               notes: _pdfNotes,
               budget: _pdfBudget,
             )
           : await PdfSession.open(
-              path,
+              from,
               opener: _pdfOpener,
               notes: _pdfNotes,
               budget: _pdfBudget,
@@ -244,6 +250,8 @@ class _BoardScreenState extends State<BoardScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      _opening = false;
     }
   }
 

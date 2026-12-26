@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.storage.StorageManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -58,6 +59,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "hasAllFiles" -> result.success(hasAllFiles())
+                    "drives" -> result.success(drives())
                     "askAllFiles" -> {
                         askAllFiles()
                         result.success(null)
@@ -74,6 +76,18 @@ class MainActivity : FlutterActivity() {
             checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
                 PackageManager.PERMISSION_GRANTED
         }
+
+    /** The folders of the SD cards and USB sticks in the device now. */
+    private fun drives(): List<String> =
+        (getSystemService(Context.STORAGE_SERVICE) as StorageManager).storageVolumes
+            .filter { !it.isPrimary }
+            .mapNotNull {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    it.directory?.path
+                } else {
+                    it.uuid?.let { id -> "/storage/$id" }
+                }
+            }
 
     private fun askAllFiles() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

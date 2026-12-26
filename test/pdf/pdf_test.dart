@@ -43,6 +43,7 @@ class Rig {
   final notes = MemoryPdfNotesStore();
   late final library = MemoryPdfLibrary(onDevice: [lesson, worksheet]);
   final opened = <FakePdf>[];
+  final paths = <String>[];
 }
 
 /// Lets real file work (fingerprints) finish between frames.
@@ -73,6 +74,7 @@ Future<Rig> pumpApp(
       pdfOpener: (path) async {
         final pdf = FakePdf();
         rig.opened.add(pdf);
+        rig.paths.add(path);
         return pdf;
       },
     ),
@@ -217,6 +219,7 @@ void main() {
       add('Android/media/com.whatsapp/Documents/homework.pptx');
       add('Android/data/com.app/hidden.pdf');
       add('data/mine.pdf'); // an ordinary folder that is only called so
+      add(r'$RECYCLE.BIN/S-1-5/deleted.pdf'); // on sticks used with Windows
       final names = [
         // The same folder twice, as Documents and the home folder are.
         for (final folder in findPdfs([root.path, '${root.path}/Many']))
@@ -225,9 +228,34 @@ void main() {
       expect(names, hasLength(453));
       expect(names, containsAll(['deep.pdf', 'homework.pptx', 'mine.pdf']));
     });
+
+    test('a copy from a stick takes the place of the one before', () async {
+      final folder = Directory('${temp.path}/from-drive');
+      for (final name in ['one.pdf', 'two.pdf']) {
+        final on = File('${temp.path}/$name')..writeAsStringSync(name);
+        final copy = await copyInto(folder, on.path);
+        expect(File(copy).readAsStringSync(), name);
+        expect(folder.listSync().single.path, copy);
+        expect(PdfEntry(copy).name, name);
+      }
+    });
   });
 
   group('PDF mode', () {
+    testWidgets('a file on a stick opens from its copy, once', (tester) async {
+      final rig = await pumpApp(tester);
+      rig.library.copies = {lesson: worksheet};
+      await action(tester, 'action-pdf-mode');
+      await settle(tester);
+      rig.paths.clear(); // the small pictures
+      await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+      await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('pdf-pane')), findsOneWidget);
+      expect(rig.paths, [worksheet]);
+      expect(rig.library.recentPaths, [lesson], reason: 'listed as it was');
+    });
+
     testWidgets('the picker shows the PDFs; one opens with the same tools', (
       tester,
     ) async {

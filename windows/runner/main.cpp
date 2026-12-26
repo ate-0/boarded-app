@@ -13,6 +13,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // The file search looks at every drive: an empty card reader must not make
+  // Windows ask for a disk.
+  ::SetErrorMode(SEM_FAILCRITICALERRORS);
+
   // Boarded runs once: a second start brings the open window forward and quits.
   // The mutex lives as long as this process (Windows frees it on exit).
   ::CreateMutexW(nullptr, TRUE, L"Local\\BoardedApp.SingleInstance");

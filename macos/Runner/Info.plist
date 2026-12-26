@@ -28,6 +28,8 @@
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Boarded shows the PDFs and PowerPoints on your USB sticks and SD cards.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

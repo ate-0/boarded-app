@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:ffi/ffi.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -45,6 +47,10 @@ abstract class PdfLibrary {
   /// Searches the whole device again: the files on it, newest first, each list
   /// more complete than the one before (the first is the last search's).
   Stream<List<PdfEntry>> scan();
+
+  /// Where to open [path] from: a copy, when Android would close the app as its
+  /// USB stick or SD card is pulled out.
+  Future<String> readable(String path);
 
   /// Opens a file dialog; returns a path that stays readable, or null.
   Future<String?> pickFile();
@@ -134,11 +140,16 @@ class DevicePdfLibrary implements PdfLibrary {
   }
 
   /// Where to search. On computers the usual folders come first, then the rest
-  /// of the home folder (Macs let the app read only the usual ones).
+  /// of the home folder (Macs let the app read only the usual ones). USB sticks
+  /// and SD cards come last (iPhones and iPads do not let apps search them).
   Future<List<String>> _roots() async {
     final roots = <String>[(await _library()).path];
     if (Platform.isAndroid) {
-      if (!await needsAccess()) roots.add('/storage/emulated/0');
+      if (!await needsAccess()) {
+        roots
+          ..add('/storage/emulated/0')
+          ..addAll(await _androidDrives());
+      }
     } else if (Platform.isIOS) {
       roots.add((await getApplicationDocumentsDirectory()).path);
     } else {
@@ -150,8 +161,55 @@ class DevicePdfLibrary implements PdfLibrary {
         }
         roots.add(home);
       }
+      if (Platform.isWindows) roots.addAll(_windowsDrives());
+      if (Platform.isLinux) roots.addAll(['/media', '/run/media']);
+      // shortcut: network folders lie there too, tell them apart if it gets slow
+      if (Platform.isMacOS) roots.add('/Volumes');
     }
     return roots;
+  }
+
+  /// The SD cards and USB sticks in the device now.
+  Future<List<String>> _androidDrives() async {
+    try {
+      return await _storage.invokeListMethod<String>('drives') ?? const [];
+    } on PlatformException catch (e) {
+      debugPrint('Boarded: no list of USB sticks and SD cards ($e).');
+      return const []; // the device's own files still show and open
+    }
+  }
+
+  /// The disks, sticks and cards beside the system's disk, whose home folder is
+  /// searched. No network drives: a school's can be huge.
+  static List<String> _windowsDrives() => using((arena) {
+    final typeOf = DynamicLibrary.open('kernel32.dll')
+        .lookupFunction<
+          Uint32 Function(Pointer<Utf16>),
+          int Function(Pointer<Utf16>)
+        >('GetDriveTypeW');
+    const removable = 2, fixed = 3;
+    final system = Platform.environment['SystemDrive']?.toUpperCase() ?? 'C:';
+    return [
+      for (var c = 0x41; c <= 0x5A; c++)
+        if ('${String.fromCharCode(c)}:' case final drive
+            when drive != system &&
+                const [
+                  removable,
+                  fixed,
+                ].contains(typeOf('$drive\\'.toNativeUtf16(allocator: arena))))
+          '$drive\\',
+    ];
+  });
+
+  @override
+  Future<String> readable(String path) async {
+    if (!Platform.isAndroid) return path;
+    final drives = await _androidDrives();
+    if (!drives.any((d) => path.startsWith('$d/'))) return path;
+    return copyInto(
+      Directory('${(await getTemporaryDirectory()).path}/from-drive'),
+      path,
+    );
   }
 
   @override
@@ -248,18 +306,35 @@ Iterable<Map<String, DateTime>> findPdfs(List<String> roots) sync* {
   }
 }
 
+/// Copies the file at [path] into [folder], instead of what was in it (a file
+/// still open from there stays readable). Returns the copy's path.
+Future<String> copyInto(Directory folder, String path) async {
+  if (folder.existsSync()) await folder.delete(recursive: true);
+  await folder.create(recursive: true);
+  return (await File(path).copy('${folder.path}/${PdfEntry(path).name}')).path;
+}
+
 /// Folders of the apps' own files: Android/data and Android/obb (WhatsApp and
-/// others keep the user's files in Android/media), Windows' AppData.
+/// others keep the user's files in Android/media), Windows' AppData. And the
+/// deleted files Windows keeps on every disk and stick.
 bool _appData(String name, {required Directory inside}) =>
+    name.toUpperCase() == r'$RECYCLE.BIN' ||
     ((name == 'data' || name == 'obb') &&
         inside.path.endsWith('${Platform.pathSeparator}Android')) ||
     (Platform.isWindows && name == 'AppData');
 
 /// A library for tests: fixed entries, no device access.
 class MemoryPdfLibrary implements PdfLibrary {
-  MemoryPdfLibrary({this.onDevice = const [], this.picked});
+  MemoryPdfLibrary({
+    this.onDevice = const [],
+    this.picked,
+    this.copies = const {},
+  });
 
   List<String> onDevice;
+
+  /// What [readable] gives for a file on a stick.
+  Map<String, String> copies;
   final List<String> recentPaths = [];
   String? picked;
 
@@ -276,6 +351,9 @@ class MemoryPdfLibrary implements PdfLibrary {
   @override
   Stream<List<PdfEntry>> scan() =>
       Stream.value([for (final p in onDevice) PdfEntry(p)]);
+
+  @override
+  Future<String> readable(String path) async => copies[path] ?? path;
 
   @override
   Future<String?> pickFile() async => picked;
