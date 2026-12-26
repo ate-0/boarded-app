@@ -26,10 +26,8 @@ const Color deleteRed = Color(0xFFD93025);
 ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
   final style = Look.of(look);
   final colors = _colours(look, dark);
-  final windows = look == AppLook.windows;
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(style.button),
-    side: windows ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
   );
   final windowShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(style.window),
@@ -57,7 +55,11 @@ ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
         backgroundColor: look == AppLook.android
             ? null
             : colors.surfaceContainerHighest,
-        shape: buttonShape,
+        shape: look == AppLook.windows
+            ? buttonShape.copyWith(
+                side: BorderSide(color: colors.outlineVariant),
+              )
+            : buttonShape,
       ),
     ),
     // Google's ripple; elsewhere what is pressed only turns gray.
@@ -66,9 +68,9 @@ ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
     textSelectionTheme: TextSelectionThemeData(cursorColor: colors.secondary),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: colors.surfaceContainerHighest,
-      contentTextStyle: TextStyle(color: colors.onSurface),
-      actionTextColor: colors.secondary,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(style.choice),
+      ),
     ),
   );
 }
@@ -91,7 +93,7 @@ ColorScheme _colours(AppLook look, bool dark) {
       surfaceContainerLowest: const Color(0xFF1C1C1C),
       surfaceContainer: const Color(0xFF2C2C2C),
       surfaceContainerHighest: const Color(0xFF3D3D3D),
-      secondaryContainer: const Color(0xFF333333),
+      secondaryContainer: const Color(0xFF4C4C4C),
       onSecondaryContainer: Colors.white,
       onSurface: Colors.white,
       onSurfaceVariant: const Color(0xFFCFCFCF),
@@ -130,7 +132,7 @@ ColorScheme _colours(AppLook look, bool dark) {
       surfaceContainerLowest: Colors.white,
       surfaceContainer: const Color(0xFFF8F8FA),
       surfaceContainerHighest: const Color(0xFFE5E5EA),
-      secondaryContainer: const Color(0xFFD1D1D6),
+      secondaryContainer: const Color(0xFFDCDCE1),
       onSecondaryContainer: const Color(0xFF1C1C1E),
       onSurface: const Color(0xFF1C1C1E),
       onSurfaceVariant: const Color(0xFF5C5C60),

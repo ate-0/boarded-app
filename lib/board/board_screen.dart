@@ -698,7 +698,7 @@ class _BoardScreenState extends State<BoardScreen> {
       SettingChoice(
         title: 'App look',
         options: [
-          (null, 'look-automatic', 'Automatic'),
+          (null, 'look-automatic', 'Auto'),
           for (final look in AppLook.values)
             (look, 'look-${look.name}', look.label),
         ],

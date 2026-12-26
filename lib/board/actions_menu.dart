@@ -205,7 +205,7 @@ class SettingChoice<T> extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       name,
-                      style: TextStyle(color: ink, fontSize: 14),
+                      style: TextStyle(color: ink, fontSize: 13),
                     ),
                   ),
                 ),

@@ -363,11 +363,7 @@ class LookDialog extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 320, maxWidth: 548),
           clipBehavior: Clip.antiAlias,
           title: words,
-          titleTextStyle: TextStyle(
-            color: context.colors.onSurface,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
+          titleTextStyle: _title(context, 20),
           titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
           content: content,
           contentPadding: EdgeInsets.fromLTRB(
@@ -393,13 +389,9 @@ class LookDialog extends StatelessWidget {
   }
 
   Widget _mac(BuildContext context) => AlertDialog(
-    constraints: const BoxConstraints(minWidth: 270, maxWidth: 340),
+    constraints: const BoxConstraints(minWidth: 270, maxWidth: 400),
     title: title == null ? null : Text(title!, textAlign: TextAlign.center),
-    titleTextStyle: TextStyle(
-      color: context.colors.onSurface,
-      fontSize: 16,
-      fontWeight: FontWeight.w700,
-    ),
+    titleTextStyle: _title(context, 16),
     titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
     content: DefaultTextStyle.merge(
       textAlign: TextAlign.center,
@@ -409,6 +401,10 @@ class LookDialog extends StatelessWidget {
     actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
     actions: [if (buttons.isNotEmpty) _equal(10)],
   );
+
+  TextStyle _title(BuildContext context, double size) =>
+      Theme.of(context).textTheme.titleLarge!
+          .copyWith(fontSize: size, fontWeight: FontWeight.w600);
 
   /// Buttons of the same width, side by side.
   Widget _equal(double space) => Row(

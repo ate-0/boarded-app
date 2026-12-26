@@ -153,17 +153,29 @@ again), and not on iPhones and iPads, where an app cannot open itself.
 that file is opened again the place is forgotten until it has been open for 30 seconds, so a file that freezes Boarded
 does not come back at every start.
 
+**Dark mode and the three looks.** Settings: *Dark mode* and *App look* (Auto, Android, Windows, macOS). Auto is the device's
+own (`deviceLook`). Only how things look changes: every button keeps its place, and the page never changes. A look is made of
+three things:
+- its colours, the `ColorScheme` in `theme.dart` (six: three looks, dark and light);
+- how round its corners are, `Look` in `look/look.dart`;
+- how a control is drawn, in `look/controls.dart`: what is chosen (`ChoiceBox`), switches, tabs and question boxes.
+
+A new control takes its colours from `context.colors` and its corners from `context.look`, never fixed ones.
+`test/looks_test.dart` opens every screen in all six, checks that the words can be read, and stops fixed colours. With
+`LOOK_PICTURES=<folder>` it also saves a picture of each.
+
 ## 4. What shares code
 
 | Shared part | Used by | State |
 |---|---|---|
 | Drawing surface | Board, PDF, PowerPoint | Good |
 | Tool window frame | The five windows | Good |
-| Dark card of the panels (`panel_parts.dart`), colour rows (`style_controls.dart`) | All tool panels | Good |
-| Dark button strip (`Pill` in `widgets/controls.dart`) | Zoom, undo, page buttons | Good |
+| Card of the panels (`panel_parts.dart`), colour rows (`style_controls.dart`) | All tool panels | Good |
+| Button strip (`Pill` in `widgets/controls.dart`) | Zoom, undo, page buttons | Good |
 | Open file (`OpenDocument`) | PDF and PowerPoint | Good |
 | Look of the page button (`PagePill`) and its popup (`PagesPopup`) | Board and PDF | Good. What the arrows and a tap on a picture do differs, and stays apart |
-| Button colours (`theme.dart`) | All buttons | Blue and white. Red only confirms a deletion (`confirmDelete`) |
+| Colours (`theme.dart`) | All controls | Good. Buttons are blue and white; red only confirms a deletion (`confirmDelete`) |
+| An option to choose (`Choice`), switch, tabs, question box (`look/controls.dart`) | Main bar, panels, Settings | Good. The only place where the looks are drawn |
 | Name and icon of the menu's tools (`MenuTool`) | `WindowTool`, `PageTool`, `GeometryKind` | Good |
 | Rows of the 3-dot menu and of the side panel | | Two designs on purpose (owner, 26 Dec 2026) |
 | PowerPoint's page arrows (`SlideButtons`) | | Apart on purpose: no number, and a button for the clean show |

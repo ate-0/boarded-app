@@ -163,7 +163,7 @@ class WindowButton extends StatelessWidget {
         color: fill,
         shape: RoundedRectangleBorder(
           borderRadius: corners,
-          side: context.look.kind == AppLook.windows
+          side: context.look.kind == AppLook.windows && tone != ButtonTone.main
               ? edgeOf(context)
               : BorderSide.none,
         ),

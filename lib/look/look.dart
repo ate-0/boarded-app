@@ -13,7 +13,7 @@ enum AppLook {
   final String label;
 }
 
-/// The look that belongs to this device ("Automatic" in Settings).
+/// The look that belongs to this device ("Auto" in Settings).
 AppLook get deviceLook => switch (defaultTargetPlatform) {
   TargetPlatform.windows => AppLook.windows,
   TargetPlatform.macOS || TargetPlatform.iOS => AppLook.mac,
