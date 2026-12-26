@@ -111,6 +111,92 @@ class ZoomPill extends StatelessWidget {
   );
 }
 
+/// `‹  3 / 12  ›`: the look of the board's and a PDF's page buttons. What the
+/// arrows and a tap on the number do is up to each.
+class PagePill extends StatelessWidget {
+  const PagePill({
+    super.key,
+    required this.keys,
+    required this.page,
+    required this.count,
+    required this.label,
+    required this.onPrevious,
+    required this.onNext,
+    this.nextTooltip = 'Next page',
+    this.onNumber,
+  });
+
+  /// Of the first arrow, the number and the second arrow.
+  final (String, String, String) keys;
+
+  /// The page shown, from 1.
+  final int page;
+  final int count;
+
+  /// What a screen reader says for the number.
+  final String label;
+
+  /// Null: the arrow is dimmed.
+  final VoidCallback? onPrevious, onNext;
+  final String nextTooltip;
+
+  /// Null: the number cannot be tapped.
+  final VoidCallback? onNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    final (previousKey, numberKey, nextKey) = keys;
+    final tappable = onNumber != null;
+    final number = Text(
+      '$page / $count',
+      key: tappable ? null : ValueKey(numberKey),
+      style: const TextStyle(
+        color: BoardedColors.onPanel,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+    return Pill(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PillButton(
+            key: ValueKey(previousKey),
+            icon: 'page_previous',
+            tooltip: 'Previous page',
+            onPressed: onPrevious,
+          ),
+          Semantics(
+            button: tappable ? true : null,
+            label: label,
+            excludeSemantics: true,
+            child: tappable
+                ? InkWell(
+                    key: ValueKey(numberKey),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: onNumber,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      child: number,
+                    ),
+                  )
+                : number,
+          ),
+          PillButton(
+            key: ValueKey(nextKey),
+            icon: 'page_next',
+            tooltip: nextTooltip,
+            onPressed: onNext,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Bottom left, next to the zoom: undo, redo and delete everything.
 class UndoRedoPill extends StatelessWidget {
   const UndoRedoPill({super.key, this.onUndo, this.onRedo, this.onClearAll});

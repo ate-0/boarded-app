@@ -1,7 +1,7 @@
 # How Boarded works
 
-What every feature does, where its code is, and which parts share code. Written before tidying the tools (step 2 of the
-plan of 26 December 2026). Whoever changes a part changes its lines here too.
+What every feature does, where its code is, and which parts share code. Written on 26 December 2026. Whoever changes a
+part changes its lines here too.
 
 ## 1. The big picture
 
@@ -41,7 +41,7 @@ The two are not the same: a sticky note is "click to use" for a teacher, but in 
 | Text | Click to use | Stays chosen | `drawing/drawing_surface.dart` (typing) |
 | Shapes | Click to use | Stays chosen | `drawing/shape_paths.dart` |
 | Lines and arrows | Click to use | Stays chosen | `drawing/item_painter.dart` |
-| Sticky note | Click to use | Put on the page | `board/board_screen.dart` (`_addNote`) |
+| Sticky note | Click to use | Put on the page | `board/board_screen.dart` (`_addNote`), `drawing/items.dart` |
 | Calculator | Click to appear | Opens a window | `more/calculator_window.dart`, `calculator_engine.dart` |
 | Random name | Click to appear | Opens a window | `more/name_picker_window.dart` |
 | Dice | Click to appear | Opens a window | `more/dice_window.dart` |
@@ -117,8 +117,8 @@ afterwards. *Safe graphics* uses Android's older graphics engine.
 | Dark card of the panels (`panel_parts.dart`), colour rows (`style_controls.dart`) | All tool panels | Good |
 | Dark button strip (`Pill` in `widgets/controls.dart`) | Zoom, undo, page buttons | Good |
 | Open file (`OpenDocument`) | PDF and PowerPoint | Good |
-| Look of the page button | Board and PDF | **Two copies: share the look in step 2.** What the arrows and the number do differs, and stays apart |
-| Name and icon of the menu's tools | Windows, page items, geometry tools | **Mixed lists: sort by what happens in step 2** |
+| Look of the page button (`PagePill`) | Board and PDF | Good. What the arrows and the number do differs, and stays apart |
+| Name and icon of the menu's tools (`MenuTool`) | `WindowTool`, `PageTool`, `GeometryKind` | Good |
 | Rows of the 3-dot menu and of the side panel | | Two designs on purpose (owner, 26 Dec 2026) |
 | PowerPoint's page arrows (`SlideButtons`) | | Apart on purpose: no number, and a button for the clean show |
 | Main screen (about 1,450 lines) | | **Split during step 5:** windows, things put on the page, crash report |
