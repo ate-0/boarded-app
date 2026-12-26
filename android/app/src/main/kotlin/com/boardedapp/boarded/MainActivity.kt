@@ -14,6 +14,7 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
@@ -25,6 +26,26 @@ class MainActivity : FlutterActivity() {
 
     /** Whether this run asked for the older graphics engine (Skia). */
     private var safeGraphicsNow = false
+
+    private var guard: FreezeGuard? = null
+    private var onScreen = false
+
+    override fun onResume() {
+        super.onResume()
+        onScreen = true
+        guard?.onScreen = true
+    }
+
+    override fun onPause() {
+        onScreen = false
+        guard?.onScreen = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        guard?.stop()
+        super.onDestroy()
+    }
 
     /**
      * "Safe graphics" (Crash report in the actions menu): the older, simpler
@@ -46,6 +67,29 @@ class MainActivity : FlutterActivity() {
                     "getSafeGraphics" -> result.success(prefs.getBoolean("safeGraphics", false))
                     "setSafeGraphics" -> {
                         prefs.edit().putBoolean("safeGraphics", call.arguments == true).commit()
+                        result.success(null)
+                    }
+                    "guard" -> {
+                        guard?.stop()
+                        guard = FreezeGuard(
+                            this,
+                            File(call.argument<String>("log")!!),
+                            call.argument<Int>("look")!!.toLong(),
+                            call.argument<Int>("most")!!,
+                            call.argument<Int>("tooYoung")!!.toLong(),
+                        ).also { it.onScreen = onScreen }
+                        result.success(null)
+                    }
+                    "beat" -> {
+                        guard?.beat()
+                        result.success(null)
+                    }
+                    "restart" -> {
+                        guard?.restart(call.arguments as String)
+                        result.success(null)
+                    }
+                    "stopGuard" -> {
+                        guard?.stop()
                         result.success(null)
                     }
                     // Reading files and the system log can take a moment: not on

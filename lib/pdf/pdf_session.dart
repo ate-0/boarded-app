@@ -143,12 +143,22 @@ class PdfSession implements OpenDocument {
     'version': BoardDocument.version,
     'name': name,
     'items': items,
-    'view': {
-      'scale': viewport.scale,
-      'x': viewport.offset.dx,
-      'y': viewport.offset.dy,
-    },
+    'view': spot,
   };
+
+  @override
+  Map<String, Object> get spot => {
+    'scale': viewport.scale,
+    'x': viewport.offset.dx,
+    'y': viewport.offset.dy,
+  };
+
+  @override
+  void returnTo(Object? spot) {
+    if (spot case {'scale': num scale, 'x': num x, 'y': num y}) {
+      viewport.setView(scale.toDouble(), Offset(x.toDouble(), y.toDouble()));
+    }
+  }
 
   /// Saves now if anything was written (a PDF never written on gets no file).
   @override

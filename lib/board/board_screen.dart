@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show AppExitResponse, AppExitType;
@@ -229,8 +230,11 @@ class _BoardScreenState extends State<BoardScreen> {
       session.pageChanges.addListener(_pageChanged);
       setState(() {
         _pdf = session;
+        _pdfPath = path;
         _pdfActive = true;
       });
+      session.viewport.addListener(_moved);
+      _keepPlace();
       await old?.close();
       if (session is SlideSession) await _slidesNotice();
     } catch (e) {
@@ -282,6 +286,84 @@ class _BoardScreenState extends State<BoardScreen> {
   /// A PowerPoint turned to another slide: its notes are now in front.
   void _pageChanged() {
     if (mounted) setState(() {});
+    _moved();
+  }
+
+  // --- Where you left off ------------------------------------------------------
+
+  /// The open file as it was chosen (its session may read a copy).
+  String? _pdfPath;
+
+  /// The file of last time is being opened again.
+  bool _reopening = false;
+
+  /// Keeps the place a moment after the last move in the file.
+  Timer? _placeTimer;
+
+  /// The file was opened again by itself, less than [_settled] ago.
+  bool _settling = false;
+
+  void _moved() {
+    if (!_settling) _keepPlaceIn(const Duration(seconds: 1));
+  }
+
+  void _keepPlaceIn(Duration wait) {
+    if (_reopening) return;
+    _placeTimer?.cancel();
+    _placeTimer = Timer(wait, _keepPlace);
+  }
+
+  /// Keeps which file is open, how, and where in it (nothing on the board
+  /// alone: the board keeps its own page).
+  Future<void> _keepPlace() async {
+    if (_reopening) return;
+    _placeTimer?.cancel();
+    _placeTimer = null;
+    _settling = false;
+    final session = _pdf;
+    await _keep('place', switch (session) {
+      null => null,
+      _ => {
+        'path': _pdfPath,
+        'mode': _mode.name,
+        'boardLeft': _boardLeft,
+        'split': _split,
+        'spot': session.spot,
+      },
+    });
+  }
+
+  /// How long a file opened again has to stay open before it is kept as the
+  /// place again: one that freezes or crashes Boarded must not come back at
+  /// every start.
+  static const _settled = Duration(seconds: 30);
+
+  /// Opens the file that was open last time, as it was.
+  Future<void> _reopen(Object? place) async {
+    if (place is! Map) return;
+    final path = place['path'], split = place['split'];
+    final mode = _Mode.values.asNameMap()[place['mode']];
+    if (path is! String || mode == null || mode == _Mode.board) return;
+    await _keep('place', null);
+    // Gone, or on a stick that was pulled out; or something was opened already.
+    if (!mounted || !File(path).existsSync()) return;
+    if (_mode != _Mode.board || _opening) return;
+    setState(() {
+      _mode = mode;
+      _boardLeft = place['boardLeft'] != false;
+      if (split is num) _split = split.toDouble().clamp(0.2, 0.8);
+      _reopening = true;
+    });
+    await _openPdf(path);
+    if (!mounted) return;
+    setState(() => _reopening = false);
+    if (_pdf == null || _mode == _Mode.board) {
+      _setMode(_Mode.board);
+      return;
+    }
+    _settling = true;
+    _pdf!.returnTo(place['spot']);
+    _keepPlaceIn(_settled);
   }
 
   /// Saves the notes and goes back to the picker.
@@ -294,6 +376,7 @@ class _BoardScreenState extends State<BoardScreen> {
       _pdf = null;
       _pdfActive = false;
     });
+    _keepPlace();
     await old.close();
   }
 
@@ -346,6 +429,7 @@ class _BoardScreenState extends State<BoardScreen> {
       _panel = null;
       _backgroundOpen = false;
     });
+    _keepPlace();
   }
 
   List<BoardAction> get _actions {
@@ -450,7 +534,7 @@ class _BoardScreenState extends State<BoardScreen> {
   /// Android's older, simpler graphics; null where there is no such switch.
   bool? _safeGraphics;
 
-  Future<void> _keep(String name, Object value) async {
+  Future<void> _keep(String name, Object? value) async {
     try {
       await _settings.change((values) => values[name] = value);
     } catch (e) {
@@ -525,8 +609,7 @@ class _BoardScreenState extends State<BoardScreen> {
       onPause: _flush,
       onDetach: _flush,
       onExitRequested: () async {
-        await _autosave?.flush();
-        await _pdf?.flush();
+        await _flush();
         return AppExitResponse.exit;
       },
     );
@@ -537,14 +620,20 @@ class _BoardScreenState extends State<BoardScreen> {
         if (mounted) showTroubleNotice(context, health);
       });
     }
-    _settings.load().then(_useSettings, onError: (Object _) {});
+    final budget = totalMemoryBytes().then(
+      (total) => _pdfBudget = PdfBudget.forMemory(total),
+    );
+    _settings.load().then((values) async {
+      _useSettings(values);
+      await budget;
+      await _reopen(values['place']);
+    }, onError: (Object _) {});
     if (widget.health?.native case final native?
         when native.canSwitchGraphics) {
       native.safeGraphics().then((safe) {
         if (mounted) setState(() => _safeGraphics = safe);
       });
     }
-    totalMemoryBytes().then((total) => _pdfBudget = PdfBudget.forMemory(total));
   }
 
   bool _eyedropperHint = false;
@@ -569,10 +658,11 @@ class _BoardScreenState extends State<BoardScreen> {
     _eyedropperHint = waiting;
   }
 
-  void _flush() {
-    _autosave?.flush();
-    _pdf?.flush();
-  }
+  Future<void> _flush() => Future.wait([
+    ?_autosave?.flush(),
+    ?_pdf?.flush(),
+    if (_placeTimer != null) _keepPlace(),
+  ]);
 
   Future<void> _load() async {
     BoardDocument? loaded;
@@ -621,6 +711,7 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   void dispose() {
+    _placeTimer?.cancel();
     _lifecycle.dispose();
     _autosave?.flush();
     _autosave?.dispose();
@@ -649,8 +740,7 @@ class _BoardScreenState extends State<BoardScreen> {
 
   /// Exit (computers): save, then quit.
   Future<void> _exit() async {
-    await _autosave?.flush();
-    await _pdf?.flush();
+    await _flush();
     final exit = widget.exitApp;
     if (exit != null) {
       await exit();
@@ -980,6 +1070,13 @@ class _BoardScreenState extends State<BoardScreen> {
 
   Widget _pdfSide() {
     final session = _pdf;
+    if (session == null && _reopening) {
+      return const ColoredBox(
+        key: ValueKey('reopening'),
+        color: Color(0xFFE8EAED),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
     if (session == null) {
       return PdfPicker(
         library: _pdfLibrary,
@@ -1059,6 +1156,7 @@ class _BoardScreenState extends State<BoardScreen> {
               // From the latest split: several moves can come before a rebuild.
               onDrag: (dx) =>
                   setState(() => _split = (_split + dx / room).clamp(0.2, 0.8)),
+              onDragEnd: _keepPlace,
             ),
             SizedBox(
               width: right.width,

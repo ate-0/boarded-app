@@ -246,10 +246,16 @@ class _ActionTile extends StatelessWidget {
 /// The bar between the board and the PDF in split screen: drag it to change
 /// how much room each side gets. It follows the finger from the first touch.
 class SplitDivider extends StatefulWidget {
-  const SplitDivider({super.key, required this.width, required this.onDrag});
+  const SplitDivider({
+    super.key,
+    required this.width,
+    required this.onDrag,
+    required this.onDragEnd,
+  });
 
   final double width;
   final ValueChanged<double> onDrag;
+  final VoidCallback onDragEnd;
 
   @override
   State<SplitDivider> createState() => _SplitDividerState();
@@ -273,7 +279,10 @@ class _SplitDividerState extends State<SplitDivider> {
           widget.onDrag(x - (_lastX ?? x - d.delta.dx));
           _lastX = x;
         },
-        onHorizontalDragEnd: (_) => _lastX = null,
+        onHorizontalDragEnd: (_) {
+          _lastX = null;
+          widget.onDragEnd();
+        },
         child: Container(
           width: widget.width,
           color: const Color(0xFFDADCE0),

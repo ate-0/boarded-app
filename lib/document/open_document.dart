@@ -25,6 +25,11 @@ abstract class OpenDocument {
   /// The view was saved last time (otherwise it is fitted when shown).
   bool get restoredView;
 
+  /// Where in the document the view is, to come back to with [returnTo] (what
+  /// settings.json can hold).
+  Object get spot;
+  void returnTo(Object? spot);
+
   /// Tells when [content] becomes another page's.
   Listenable get pageChanges;
 

@@ -125,6 +125,15 @@ file first, so a crash cannot leave half a board. A board that cannot be read is
 **Crash report.** `health/` writes short lines about what the app does (no drawings, no files), so a freeze can be looked at
 afterwards. *Safe graphics* uses Android's older graphics engine.
 
+**After a freeze.** `health/freeze_guard.dart`: the app says every 5 seconds that it is alive. After 20 silent seconds on
+screen, or when it was touched and not even a frame it asked for is drawn, it is closed and opened again. A second isolate
+watches on computers, a thread on Android (`FreezeGuard.kt`). Not within its first minute (it would freeze again and
+again), and not on iPhones and iPads, where an app cannot open itself.
+
+**Where you left off.** `place` in `settings.json`: the open file, PDF mode or split screen, and where in the file. While
+that file is opened again the place is forgotten until it has been open for 30 seconds, so a file that freezes Boarded
+does not come back at every start.
+
 ## 4. What shares code
 
 | Shared part | Used by | State |

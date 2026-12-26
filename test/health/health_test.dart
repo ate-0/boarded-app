@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:boarded/app.dart';
 import 'package:boarded/health/app_version.dart';
+import 'package:boarded/health/freeze_guard.dart';
 import 'package:boarded/health/health.dart';
 import 'package:boarded/health/health_log.dart';
 import 'package:boarded/storage/board_store.dart';
@@ -10,7 +11,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Android's answers, without Android.
+class FakeGuard implements FreezeGuard {
+  final calls = <String>[];
+
+  @override
+  void beat() => calls.add('beat');
+  @override
+  void onScreen(bool shown) => calls.add(shown ? 'shown' : 'away');
+  @override
+  void restart(String why) => calls.add('restart $why');
+  @override
+  void stop() {}
+}
+
 class FakeNative extends HealthNative {
+  final watcher = FakeGuard();
+
+  @override
+  Future<FreezeGuard?> guard(File log) async => watcher;
+
   FakeNative({this.exitList = const [], this.safe});
   final List<AppExit> exitList;
   bool? safe;
@@ -160,26 +179,118 @@ void main() {
     });
   });
 
+  test('started again after a freeze: said in the report', () {
+    final log = HealthLog(dir)..start(['pid 42']);
+    log.write('BEAT', 'mem 1 MB');
+    HealthLog.append(log.current, 'FROZE', 'no sign of life');
+    log.close();
+    final last = LastSession.read(log.read(), const []);
+    expect(last.problems, [
+      'It stopped answering and was started again by itself.',
+    ]);
+  });
+
+  group('starting again', () {
+    test('waits for the old one to be gone, then opens the program', () async {
+      final out = File('${dir.path}/it\'s here');
+      final old = await Process.start('sleep', ['1']);
+      final gone = old.exitCode;
+      final (program, options) = restartCommand('linux', old.pid, 'touch', [
+        out.path,
+      ]);
+      final run = Process.run(program, options);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(out.existsSync(), isFalse);
+      await gone;
+      expect((await run).exitCode, 0);
+      expect(out.existsSync(), isTrue);
+    }, testOn: 'linux');
+
+    test('a Mac opens the app, not the program in it', () {
+      final (_, options) = restartCommand(
+        'macos',
+        7,
+        '/Applications/Boarded.app/Contents/MacOS/Boarded',
+      );
+      expect(options.skip(3), [
+        '7',
+        '/usr/bin/open',
+        '/Applications/Boarded.app',
+      ]);
+    });
+
+    test('Windows: a quote in the folder does not end the name', () {
+      final (program, options) = restartCommand(
+        'windows',
+        7,
+        r"C:\Users\O'Neil\Boarded\boarded.exe",
+      );
+      expect(program, 'powershell.exe');
+      expect(options.last, contains('Wait-Process -Id 7 '));
+      expect(
+        options.last,
+        endsWith(r"-FilePath 'C:\Users\O''Neil\Boarded\boarded.exe'"),
+      );
+    });
+  });
+
   group('Health', () {
-    testWidgets('touched but nothing drawn for two beats: a STALL line', (
+    testWidgets(
+      'touched, nothing drawn, not even when asked: a STALL line and a '
+      'new start',
+      (tester) async {
+        final native = FakeNative();
+        final health = Health(HealthLog(dir), native: native);
+        await tester.runAsync(health.start);
+        addTearDown(health.dispose);
+        await tester.pumpWidget(const SizedBox());
+        // Test frames are not timed, so a touch here never shows as drawn.
+        await tester.tapAt(const Offset(10, 10));
+        health.tick();
+        expect(health.log.read(), isNot(contains(' STALL ')));
+        await tester.tapAt(const Offset(10, 10));
+        health.tick();
+        // Perhaps there was nothing to draw: a frame is asked for first.
+        expect(health.log.read(), isNot(contains(' STALL ')));
+        expect(tester.binding.hasScheduledFrame, isTrue);
+        expect(native.watcher.calls, ['beat', 'beat']);
+        health.tick();
+        expect(health.log.read(), contains(' STALL '));
+        expect(' BEAT mem '.allMatches(health.log.read()), hasLength(3));
+        expect(native.watcher.calls.last, startsWith('restart touched'));
+        // Once is enough.
+        health.tick();
+        health.tick();
+        expect(' STALL '.allMatches(health.log.read()), hasLength(1));
+      },
+    );
+
+    testWidgets('untouched: no stall, however long nothing is drawn', (
       tester,
     ) async {
-      final health = Health(HealthLog(dir), native: FakeNative());
+      final native = FakeNative();
+      final health = Health(HealthLog(dir), native: native);
       await tester.runAsync(health.start);
       addTearDown(health.dispose);
-      await tester.pumpWidget(const SizedBox());
-      // Test frames are not timed, so a touch here never shows as drawn.
-      await tester.tapAt(const Offset(10, 10));
-      health.tick();
+      for (var i = 0; i < 5; i++) {
+        health.tick();
+      }
       expect(health.log.read(), isNot(contains(' STALL ')));
-      await tester.tapAt(const Offset(10, 10));
-      health.tick();
-      expect(health.log.read(), contains(' STALL '));
-      expect(' BEAT mem '.allMatches(health.log.read()), hasLength(2));
-      // Untouched: no stall.
-      health.tick();
-      health.tick();
-      expect(' STALL '.allMatches(health.log.read()), hasLength(1));
+      expect(native.watcher.calls, List.filled(5, 'beat'));
+    });
+
+    testWidgets('the guard knows when the app is not on screen', (
+      tester,
+    ) async {
+      final native = FakeNative();
+      final health = Health(HealthLog(dir), native: native);
+      await tester.runAsync(health.start);
+      addTearDown(health.dispose);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(native.watcher.calls.reversed.take(2), ['shown', 'away']);
     });
 
     testWidgets('errors go into the log', (tester) async {

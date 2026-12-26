@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app_version.dart';
+import 'freeze_guard.dart';
 import 'health_log.dart';
 
 /// What only Android can tell: the device, how the last runs ended, the
@@ -56,6 +57,42 @@ class HealthNative {
   Future<void> setSafeGraphics(bool on) => _call<void>('setSafeGraphics', on);
 
   bool get canSwitchGraphics => !kIsWeb && Platform.isAndroid;
+
+  /// What starts the app again after a freeze; null where the system does not
+  /// let an app do that (iPhone, iPad). [log]: where it writes that it did.
+  Future<FreezeGuard?> guard(File log) async {
+    // A paused debugger looks like a freeze.
+    if (kIsWeb || kDebugMode || Platform.isIOS) return null;
+    if (!Platform.isAndroid) return ComputerFreezeGuard.start(log);
+    await _call<void>('guard', {
+      'log': log.path,
+      'look': FreezeGuard.look.inMilliseconds,
+      'most': FreezeGuard.most,
+      'tooYoung': FreezeGuard.tooYoung.inMilliseconds,
+    });
+    return const _AndroidFreezeGuard();
+  }
+}
+
+/// Android's is a thread beside the app's (FreezeGuard.kt), which knows by
+/// itself when the app is on screen.
+class _AndroidFreezeGuard implements FreezeGuard {
+  const _AndroidFreezeGuard();
+
+  static void _tell(String method, [Object? args]) =>
+      const HealthNative()._call<void>(method, args);
+
+  @override
+  void beat() => _tell('beat');
+
+  @override
+  void onScreen(bool shown) {}
+
+  @override
+  void restart(String why) => _tell('restart', why);
+
+  @override
+  void stop() => _tell('stopGuard');
 }
 
 /// Watches the running app and keeps a [HealthLog]: every [beat] a line with
@@ -77,6 +114,7 @@ class Health {
   Map<String, String> _device = const {};
   Timer? _timer;
   AppLifecycleListener? _lifecycle;
+  FreezeGuard? _guard;
   int _frames = 0, _touches = 0, _stalled = 0;
   Duration _worstBuild = Duration.zero, _worstRaster = Duration.zero;
 
@@ -105,9 +143,17 @@ class Health {
     SchedulerBinding.instance.addTimingsCallback(_timings);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
     _lifecycle = AppLifecycleListener(
-      onStateChange: (s) => log.write('EVENT', 'app ${s.name}'),
+      onStateChange: (s) {
+        log.write('EVENT', 'app ${s.name}');
+        _guard?.onScreen(s == AppLifecycleState.resumed);
+      },
     );
     _timer = Timer.periodic(beat, (_) => tick());
+    try {
+      _guard = await native.guard(log.current);
+    } catch (e) {
+      log.write('EVENT', 'no freeze guard: $e');
+    }
   }
 
   static String _platform() => kIsWeb
@@ -145,8 +191,10 @@ class Health {
   /// Something worth knowing happened (a mode, a file opened...).
   void event(String what) => log.write('EVENT', what);
 
-  /// One heartbeat line; a STALL line when the screen was touched but drew
-  /// nothing for two beats in a row.
+  /// One heartbeat line. When the screen was touched but drew nothing for two
+  /// beats in a row, one frame is asked for (perhaps there was nothing to
+  /// draw); when that does not come either, the drawing has stopped: a STALL
+  /// line, and the app is started again.
   @visibleForTesting
   void tick() {
     String mb(int bytes) => (bytes / (1 << 20)).toStringAsFixed(0);
@@ -158,12 +206,20 @@ class Health {
           'frames $_frames (slowest build ${_worstBuild.inMilliseconds} ms, '
           'draw ${_worstRaster.inMilliseconds} ms) touches $_touches',
     );
-    _stalled = _touches > 0 && _frames == 0 ? _stalled + 1 : 0;
-    if (_stalled == 2) {
-      log.write(
-        'STALL',
-        'touched, but nothing drawn for ${beat.inSeconds * 2} seconds',
-      );
+    _guard?.beat();
+    _stalled = _frames == 0 && (_touches > 0 || _stalled >= 2)
+        ? _stalled + 1
+        : 0;
+    final shown =
+        SchedulerBinding.instance.lifecycleState != AppLifecycleState.paused &&
+        SchedulerBinding.instance.lifecycleState != AppLifecycleState.hidden;
+    if (!shown) _stalled = 0; // nothing is drawn off screen
+    if (_stalled == 2) SchedulerBinding.instance.scheduleForcedFrame();
+    if (_stalled == 3) {
+      final what =
+          'touched, but nothing drawn for ${beat.inSeconds * 3} seconds';
+      log.write('STALL', what);
+      _guard?.restart(what);
     }
     _frames = _touches = 0;
     _worstBuild = _worstRaster = Duration.zero;
@@ -232,6 +288,7 @@ class Health {
     FlutterError.onError = _oldFlutterError;
     PlatformDispatcher.instance.onError = _oldPlatformError;
     _timer?.cancel();
+    _guard?.stop();
     _lifecycle?.dispose();
     SchedulerBinding.instance.removeTimingsCallback(_timings);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);

@@ -121,6 +121,20 @@ class HealthLog {
     _out = null;
   }
 
+  /// Writes one line from outside the app's own log (the freeze guard's, when
+  /// the app cannot any more).
+  static void append(File log, String kind, String text) {
+    try {
+      log.writeAsStringSync(
+        '${_stamp(clock.now())} $kind $text\n',
+        mode: FileMode.append,
+        flush: true,
+      );
+    } catch (_) {
+      // Starting again matters more than the line about it.
+    }
+  }
+
   static String _two(int n) => n.toString().padLeft(2, '0');
 
   /// `2026-12-09 10:42:13` (local time).
@@ -204,7 +218,7 @@ class LastSession {
     int? pid;
     DateTime? lastBeat;
     var onScreen = true;
-    var errors = 0, stalls = 0;
+    var errors = 0, stalls = 0, froze = false;
     for (final line in lines) {
       final pidAt = line.indexOf(' START pid ');
       if (pidAt >= 0) {
@@ -216,6 +230,7 @@ class LastSession {
       }
       if (line.contains(' ERROR ')) errors++;
       if (line.contains(' STALL ')) stalls++;
+      if (line.contains(' FROZE ')) froze = true;
     }
     if (errors > 0) {
       problems.add('$errors error${errors == 1 ? '' : 's'} in the app.');
@@ -225,6 +240,10 @@ class LastSession {
         'The screen stopped changing while it was touched '
         '($stalls time${stalls == 1 ? '' : 's'}).',
       );
+    }
+
+    if (froze) {
+      problems.add('It stopped answering and was started again by itself.');
     }
 
     AppExit? exit;
@@ -237,7 +256,8 @@ class LastSession {
     if (exit != null) {
       if (AppExit.bad.contains(exit.reason)) {
         problems.add('Android ended it: ${exit.reason}.');
-      } else if (onScreen &&
+      } else if (!froze &&
+          onScreen &&
           lastBeat != null &&
           exit.time.difference(lastBeat) > frozenAfter) {
         final s = exit.time.difference(lastBeat).inSeconds;

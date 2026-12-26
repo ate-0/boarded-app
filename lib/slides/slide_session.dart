@@ -135,6 +135,14 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
   int get count => _slides.length;
 
   @override
+  int get spot => _current;
+
+  @override
+  void returnTo(Object? spot) {
+    if (spot is int) goTo(spot);
+  }
+
+  @override
   PageContent get content => _slides[_current];
 
   @override
