@@ -128,12 +128,6 @@ class BackgroundPanel extends StatelessWidget {
                       key: const ValueKey('bg-every-page'),
                       onPressed: onEveryPage,
                       style: ButtonStyle(
-                        backgroundColor: const WidgetStatePropertyAll(
-                          BoardedColors.panelRaised,
-                        ),
-                        foregroundColor: const WidgetStatePropertyAll(
-                          BoardedColors.onPanel,
-                        ),
                         shape: WidgetStatePropertyAll(
                           RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),

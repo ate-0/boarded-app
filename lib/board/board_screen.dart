@@ -1033,7 +1033,12 @@ class _BoardScreenState extends State<BoardScreen> {
         : _pdf is SlideSession
         ? 'Delete all notes on this slide?'
         : 'Delete all notes on this PDF?';
-    if (!await confirmClearAll(context, question: what) || !mounted) return;
+    final yes = await confirmDelete(
+      context,
+      question: what,
+      answer: 'Delete everything',
+    );
+    if (!yes || !mounted) return;
     (pdf ? _pdfSelection : _selection).clear();
     content.clear();
   }

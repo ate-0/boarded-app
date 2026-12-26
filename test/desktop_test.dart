@@ -1,5 +1,6 @@
 import 'package:boarded/app.dart';
 import 'package:boarded/storage/board_store.dart';
+import 'package:boarded/theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,7 +61,7 @@ void main() {
     TargetPlatform.linux,
   ]) {
     testWidgets(
-      'on ${platform.name} the 3-dot menu has a red Exit that saves first',
+      'on ${platform.name} the 3-dot menu has a blue Exit that saves first',
       (tester) async {
         debugDefaultTargetPlatformOverride = platform;
         try {
@@ -70,13 +71,10 @@ void main() {
           await tester.pumpAndSettle();
           final exit = find.byKey(const ValueKey('exit-app'));
           expect(exit, findsOneWidget);
-          final button = tester.widget<FilledButton>(
-            find.descendant(of: exit, matching: find.byType(FilledButton)),
+          final button = tester.widget<Material>(
+            find.descendant(of: exit, matching: find.byType(Material)).first,
           );
-          expect(
-            button.style!.backgroundColor!.resolve({}),
-            const Color(0xFFE53935),
-          );
+          expect(button.color, BoardedColors.button, reason: 'never red');
           await tester.tap(exit);
           await tester.pump();
           await tester.pump();

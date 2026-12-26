@@ -9,11 +9,19 @@ abstract final class BoardedColors {
   static const onPanel = Color(0xFFE3E3E3);
   static const onPanelMuted = Color(0xFF6E7178);
   static const accent = Color(0xFF4C8DFF);
+  // Buttons with white text on them: deep enough to read from the back row.
+  static const button = Color(0xFF2F6FE0);
   static const handle = Color(0xFF6E6E73);
 }
 
 ThemeData boardedTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: BoardedColors.accent);
+  // Buttons are blue and white; red is only for confirming a deletion
+  // (confirmDelete).
+  final scheme = ColorScheme.fromSeed(
+    seedColor: BoardedColors.accent,
+    primary: BoardedColors.button,
+    onPrimary: Colors.white,
+  );
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: BoardedColors.board,

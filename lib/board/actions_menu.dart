@@ -82,7 +82,7 @@ class ActionsDrawer extends StatelessWidget {
   final List<BoardAction> actions, debug;
   final List<Widget> settings;
 
-  /// The red Exit button (computers only).
+  /// The Exit button (computers only).
   final VoidCallback? onExit;
 
   /// Slides in from the left (the main bar is on the right).

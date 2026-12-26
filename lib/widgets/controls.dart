@@ -235,11 +235,12 @@ class UndoRedoPill extends StatelessWidget {
   );
 }
 
-/// Asks [question] before everything on a page (or every note on a PDF or
-/// slide) is deleted. True when the answer is yes.
-Future<bool> confirmClearAll(
+/// Asks [question] before drawings or pages are deleted; the button that does
+/// it says [answer] and is the app's only red one. True when the answer is yes.
+Future<bool> confirmDelete(
   BuildContext context, {
-  String question = 'Delete everything on this page?',
+  required String question,
+  required String answer,
 }) async {
   final yes = await showDialog<bool>(
     context: context,
@@ -259,7 +260,7 @@ Future<bool> confirmClearAll(
             backgroundColor: const Color(0xFFD93025),
           ),
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Delete everything'),
+          child: Text(answer),
         ),
       ],
     ),

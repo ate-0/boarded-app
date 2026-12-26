@@ -20,7 +20,7 @@ enum _List {
 
 /// The 3-dot menu: Tools, Date & time and Geometry tools each swap the menu for
 /// a list to choose from; the rest does its thing at once. On computers it ends
-/// with the red Exit button.
+/// with the Exit button.
 class MorePanel extends StatefulWidget {
   const MorePanel({
     super.key,
@@ -44,8 +44,6 @@ class MorePanel extends StatefulWidget {
 
   /// Null on phones and tablets.
   final VoidCallback? onExit;
-
-  static const Color exitRed = Color(0xFFE53935);
 
   @override
   State<MorePanel> createState() => _MorePanelState();
@@ -173,7 +171,7 @@ class _Entry extends StatelessWidget {
   );
 }
 
-/// The red Exit button (computers only).
+/// The Exit button (computers only).
 class ExitButton extends StatelessWidget {
   const ExitButton({super.key, required this.onExit});
 
@@ -187,8 +185,6 @@ class ExitButton extends StatelessWidget {
       icon: const SymbolIcon('close', size: 20, color: Colors.white),
       label: const Text('Exit Boarded'),
       style: ButtonStyle(
-        backgroundColor: const WidgetStatePropertyAll(MorePanel.exitRed),
-        foregroundColor: const WidgetStatePropertyAll(Colors.white),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(vertical: 14),
         ),
