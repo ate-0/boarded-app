@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../look/look.dart';
 import 'calculator_engine.dart';
 import 'floating_window.dart';
 
@@ -101,8 +101,8 @@ class _CalculatorWindowState extends State<CalculatorWindow> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
           decoration: BoxDecoration(
-            color: const Color(0xFF15161A),
-            borderRadius: BorderRadius.circular(12),
+            color: context.colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(context.look.panel),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -111,8 +111,8 @@ class _CalculatorWindowState extends State<CalculatorWindow> {
                 children: [
                   Text(
                     _degrees ? 'DEG' : 'RAD',
-                    style: const TextStyle(
-                      color: BoardedColors.accent,
+                    style: TextStyle(
+                      color: context.colors.secondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -125,8 +125,8 @@ class _CalculatorWindowState extends State<CalculatorWindow> {
                       textAlign: TextAlign.right,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: BoardedColors.onPanelMuted,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 15,
                       ),
                     ),
@@ -142,7 +142,7 @@ class _CalculatorWindowState extends State<CalculatorWindow> {
                     result.isEmpty ? ' ' : result,
                     key: const ValueKey('calc-result'),
                     style: _error != null
-                        ? const TextStyle(color: alertRed, fontSize: 22)
+                        ? TextStyle(color: context.colors.error, fontSize: 22)
                         : bigDigits(size: 34),
                   ),
                 ),
@@ -169,17 +169,15 @@ class _CalculatorWindowState extends State<CalculatorWindow> {
                       icon: key == '⌫' ? 'backspace' : null,
                       height: 40,
                       fontSize: key.length > 2 ? 14 : 18,
-                      colour: switch (key) {
-                        '=' => BoardedColors.accent,
+                      tone: switch (key) {
+                        '=' => ButtonTone.main,
                         _ when RegExp(r'^[0-9.]$').hasMatch(key) =>
-                          BoardedColors.panelRaised,
-                        _ => WindowButton.operatorColour,
+                          ButtonTone.plain,
+                        _ => ButtonTone.soft,
                       },
-                      textColour: switch (key) {
-                        '=' => Colors.white,
-                        'AC' || '⌫' => alertRed,
-                        _ => BoardedColors.onPanel,
-                      },
+                      textColour: key == 'AC' || key == '⌫'
+                          ? context.colors.error
+                          : null,
                       onTap: () => _press(key),
                     ),
                   ),

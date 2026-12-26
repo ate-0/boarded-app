@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../look/look.dart';
 import '../widgets/controls.dart';
 import '../document/document_source.dart';
 import 'pdf_library.dart';
@@ -103,17 +103,13 @@ class _PdfPickerState extends State<PdfPicker> {
   Widget _header() {
     const title = Text(
       'Choose a PDF or PowerPoint',
-      style: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: Color(0xFF202124),
-      ),
+      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
     );
     final buttons = [
       FilledButton.icon(
         key: const ValueKey('pdf-open-file'),
         onPressed: _pickFile,
-        icon: const SymbolIcon('folder', size: 20, color: Colors.white),
+        icon: SymbolIcon('folder', size: 20, color: context.colors.onPrimary),
         label: const Text('Open a file...'),
       ),
       const SizedBox(width: 8),
@@ -121,17 +117,14 @@ class _PdfPickerState extends State<PdfPicker> {
         key: const ValueKey('pdf-names'),
         tooltip: widget.names ? 'Show pictures' : 'Show names only',
         onPressed: () => widget.onNames(!widget.names),
-        icon: SymbolIcon(
-          widget.names ? 'grid' : 'list',
-          color: const Color(0xFF202124),
-        ),
+        icon: SymbolIcon(widget.names ? 'grid' : 'list'),
       ),
       if (widget.onClose != null)
         IconButton(
           key: const ValueKey('pdf-picker-close'),
           tooltip: 'Back to the board',
           onPressed: widget.onClose,
-          icon: const SymbolIcon('close', color: Color(0xFF202124)),
+          icon: const SymbolIcon('close'),
         ),
     ];
     return LayoutBuilder(
@@ -155,9 +148,10 @@ class _PdfPickerState extends State<PdfPicker> {
     final entries = _entries
         ?.where((e) => matchesSearch(e.name, query))
         .toList();
-    return ColoredBox(
+    // A Material: the words on it take their colour from the theme.
+    return Material(
       key: const ValueKey('pdf-picker'),
-      color: const Color(0xFFF1F3F4),
+      color: context.colors.surface,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -173,15 +167,14 @@ class _PdfPickerState extends State<PdfPicker> {
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
-                  style: const TextStyle(color: Color(0xFF202124)),
                   decoration: InputDecoration(
                     hintText: 'Search by name',
-                    prefixIcon: const Padding(
-                      padding: EdgeInsets.all(10),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.all(10),
                       child: SymbolIcon(
                         'search',
                         size: 20,
-                        color: Color(0xFF5F6368),
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                     suffixIcon: query.isEmpty && _search.text.isEmpty
@@ -190,17 +183,17 @@ class _PdfPickerState extends State<PdfPicker> {
                             key: const ValueKey('pdf-search-clear'),
                             tooltip: 'Clear',
                             onPressed: () => setState(_search.clear),
-                            icon: const SymbolIcon(
+                            icon: SymbolIcon(
                               'close',
                               size: 20,
-                              color: Color(0xFF5F6368),
+                              color: context.colors.onSurfaceVariant,
                             ),
                           ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: context.colors.surfaceContainerHighest,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(context.look.button),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -236,7 +229,9 @@ class _PdfPickerState extends State<PdfPicker> {
                               ? 'Looking for files...'
                               : 'Nothing found yet. Use "Open a file..." to choose a PDF or '
                                     'PowerPoint.',
-                          style: const TextStyle(color: Color(0xFF5F6368)),
+                          style: TextStyle(
+                            color: context.colors.onSurfaceVariant,
+                          ),
                         ),
                       )
                     : Scrollbar(
@@ -304,7 +299,7 @@ class _PdfPickerState extends State<PdfPicker> {
             child: Text(
               entries[i].name,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: Color(0xFF202124)),
+              style: const TextStyle(fontSize: 15),
             ),
           ),
         ],
@@ -355,11 +350,7 @@ class _Tile extends StatelessWidget {
                     // picture. An old .ppt has none to show.
                     if (entry.kind == DocumentKind.oldPowerPoint)
                       const Center(
-                        child: SymbolIcon(
-                          'pdf',
-                          size: 36,
-                          color: BoardedColors.onPanelMuted,
-                        ),
+                        child: SymbolIcon('pdf', size: 36, color: _faint),
                       )
                     else
                       _Thumbnail(
@@ -382,13 +373,16 @@ class _Tile extends StatelessWidget {
             entry.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF202124)),
+            style: const TextStyle(fontSize: 13),
           ),
         ],
       ),
     ),
   );
 }
+
+/// On a page's white picture, in every look.
+const Color _faint = Color(0xFF6E7178);
 
 /// PDF or PPT, on a tile's corner.
 class _Badge extends StatelessWidget {
@@ -472,9 +466,7 @@ class _ThumbnailState extends State<_Thumbnail> {
           child: SymbolIcon(
             'pdf',
             size: 36,
-            color: _failed
-                ? const Color(0xFFE53935)
-                : BoardedColors.onPanelMuted,
+            color: _failed ? const Color(0xFFE53935) : _faint,
           ),
         );
 }

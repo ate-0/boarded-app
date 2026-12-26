@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme.dart';
+import '../../look/controls.dart';
+import '../../look/look.dart';
 import '../../widgets/controls.dart';
 
-/// The dark card every tool panel sits in (concept: panels beside the toolbar).
+/// The card every tool panel sits in (concept: panels beside the toolbar).
 class ToolPanel extends StatelessWidget {
   const ToolPanel({super.key, required this.children, this.width = 236});
 
@@ -12,6 +13,7 @@ class ToolPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pill(
+    panel: true,
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     child: SizedBox(
       width: width,
@@ -35,11 +37,7 @@ class PanelLabel extends StatelessWidget {
     padding: EdgeInsets.only(top: top, bottom: 8),
     child: Text(
       text,
-      style: const TextStyle(
-        color: BoardedColors.onPanel,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-      ),
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -71,17 +69,17 @@ class Swatch extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(context.look.swatch),
           border: Border.all(
-            color: chosen ? BoardedColors.accent : Colors.transparent,
+            color: chosen ? context.colors.secondary : Colors.transparent,
             width: 2,
           ),
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: colour,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0x33FFFFFF)),
+            borderRadius: BorderRadius.circular(context.look.swatch * 2 / 3),
+            border: Border.all(color: context.colors.outlineVariant),
           ),
         ),
       ),
@@ -107,13 +105,13 @@ class SquareIconButton extends StatelessWidget {
     message: tooltip,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(context.look.swatch),
       child: Container(
         width: 30,
         height: 30,
         decoration: BoxDecoration(
-          color: BoardedColors.panelRaised,
-          borderRadius: BorderRadius.circular(8),
+          color: context.colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(context.look.swatch),
         ),
         child: Center(child: SymbolIcon(icon, size: 18)),
       ),
@@ -146,9 +144,9 @@ class PanelSlider extends StatelessWidget {
       Expanded(
         child: SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: BoardedColors.accent,
-            inactiveTrackColor: BoardedColors.panelRaised,
-            thumbColor: BoardedColors.accent,
+            activeTrackColor: context.colors.primary,
+            inactiveTrackColor: context.colors.surfaceContainerHighest,
+            thumbColor: context.colors.primary,
             overlayShape: SliderComponentShape.noOverlay,
             trackHeight: 4,
           ),
@@ -167,8 +165,8 @@ class PanelSlider extends StatelessWidget {
           child: Text(
             valueLabel!,
             textAlign: TextAlign.right,
-            style: const TextStyle(
-              color: BoardedColors.onPanelMuted,
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 12,
             ),
           ),
@@ -193,35 +191,13 @@ class ToggleChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: on,
-    label: tooltip,
-    child: Tooltip(
-      message: tooltip,
-      excludeFromSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 36,
-          height: 32,
-          decoration: BoxDecoration(
-            color: on ? BoardedColors.panelRaised : null,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: on ? BoardedColors.accent : const Color(0xFF3A3C42),
-            ),
-          ),
-          child: Center(
-            child: SymbolIcon(
-              icon,
-              size: 20,
-              color: on ? BoardedColors.accent : BoardedColors.onPanel,
-            ),
-          ),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => Choice(
+    chosen: on,
+    onTap: onTap,
+    tooltip: tooltip,
+    width: 36,
+    height: 32,
+    edge: true,
+    child: (ink) => SymbolIcon(icon, size: 20, color: ink),
   );
 }

@@ -4,7 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../look/look.dart';
 import 'floating_window.dart';
 
 /// mm:ss (h:mm:ss from an hour), with tenths of a second if asked.
@@ -118,7 +118,7 @@ class _TimerWindowState extends State<TimerWindow> {
                   key: const ValueKey('timer-time'),
                   style: bigDigits(
                     size: 54,
-                    colour: _finished ? alertRed : BoardedColors.onPanel,
+                    colour: _finished ? context.colors.error : null,
                   ),
                 ),
               ),
@@ -134,11 +134,11 @@ class _TimerWindowState extends State<TimerWindow> {
           height: 26,
           child: Center(
             child: _finished
-                ? const Text(
+                ? Text(
                     "Time's up!",
-                    key: ValueKey('timer-done'),
+                    key: const ValueKey('timer-done'),
                     style: TextStyle(
-                      color: alertRed,
+                      color: context.colors.error,
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                     ),
@@ -157,9 +157,9 @@ class _TimerWindowState extends State<TimerWindow> {
                     label: '$m min',
                     fontSize: 14,
                     height: 34,
-                    colour: _set == Duration(minutes: m)
-                        ? WindowButton.operatorColour
-                        : BoardedColors.panelRaised,
+                    tone: _set == Duration(minutes: m)
+                        ? ButtonTone.soft
+                        : ButtonTone.plain,
                     onTap: _running ? null : () => _setTo(Duration(minutes: m)),
                   ),
                 ),
@@ -176,8 +176,7 @@ class _TimerWindowState extends State<TimerWindow> {
                 label: _running
                     ? 'Pause'
                     : (_fresh || _finished ? 'Start' : 'Resume'),
-                colour: BoardedColors.accent,
-                textColour: Colors.white,
+                tone: ButtonTone.main,
                 onTap: _startOrPause,
               ),
             ),
@@ -271,8 +270,7 @@ class _StopwatchWindowState extends State<StopwatchWindow> {
               label: _since != null
                   ? 'Pause'
                   : (_before == Duration.zero ? 'Start' : 'Resume'),
-              colour: BoardedColors.accent,
-              textColour: Colors.white,
+              tone: ButtonTone.main,
               onTap: _startOrPause,
             ),
           ),

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/item_painter.dart';
 import '../../drawing/items.dart';
-import '../../theme.dart';
+import '../../look/controls.dart';
+import '../../look/look.dart';
 import '../tool.dart';
 import 'colour_picker.dart';
 import 'panel_parts.dart';
@@ -108,9 +109,12 @@ class ColourEditor extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            const Text(
+            Text(
               'Opacity',
-              style: TextStyle(color: BoardedColors.onPanelMuted, fontSize: 12),
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -160,10 +164,10 @@ class InkTypeChoice extends StatelessWidget {
     tooltip: label,
     chosen: chosen,
     onTap: onTap,
-    child: _Preview(
+    child: (ink) => _Preview(
       Stroke(
         kind: StrokeKind.pen,
-        color: BoardedColors.onPanel,
+        color: ink,
         width: width,
         points: _wave,
         pressures: brush
@@ -226,11 +230,11 @@ class LineStyleChoice extends StatelessWidget {
           tooltip: style.label,
           chosen: value == style,
           onTap: () => onPick(style),
-          child: _Preview(
+          child: (ink) => _Preview(
             LineItem(
               a: const Offset(3, 9),
               b: const Offset(33, 9),
-              color: BoardedColors.onPanel,
+              color: ink,
               width: 2,
               line: style,
             ),
@@ -267,11 +271,11 @@ class TipChoice extends StatelessWidget {
           tooltip: tip.label,
           chosen: value == tip,
           onTap: () => onPick(tip),
-          child: _Preview(
+          child: (ink) => _Preview(
             LineItem(
               a: const Offset(5, 9),
               b: const Offset(31, 9),
-              color: BoardedColors.onPanel,
+              color: ink,
               width: 2,
               start: atStart ? tip : TipStyle.none,
               end: atStart ? TipStyle.none : tip,
@@ -295,33 +299,17 @@ class OptionBox extends StatelessWidget {
   final String tooltip;
   final bool chosen;
   final VoidCallback onTap;
-  final Widget child;
+  final Widget Function(Color ink) child;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: chosen,
-    label: tooltip,
-    child: Tooltip(
-      message: tooltip,
-      excludeFromSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
-        child: Container(
-          width: 40,
-          height: 32,
-          decoration: BoxDecoration(
-            color: chosen ? BoardedColors.panelRaised : null,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: chosen ? BoardedColors.accent : const Color(0xFF3A3C42),
-            ),
-          ),
-          child: Center(child: child),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => Choice(
+    chosen: chosen,
+    onTap: onTap,
+    tooltip: tooltip,
+    width: 40,
+    height: 32,
+    edge: true,
+    child: child,
   );
 }
 
@@ -373,10 +361,7 @@ class FillToggle extends StatelessWidget {
         onTap: onTap,
       ),
       const SizedBox(width: 10),
-      Text(
-        on ? 'Filled' : 'No fill',
-        style: const TextStyle(color: BoardedColors.onPanel, fontSize: 14),
-      ),
+      Text(on ? 'Filled' : 'No fill', style: const TextStyle(fontSize: 14)),
     ],
   );
 }

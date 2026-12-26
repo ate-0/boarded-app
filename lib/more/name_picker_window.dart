@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../storage/settings_store.dart';
-import '../theme.dart';
+import '../look/look.dart';
 import 'floating_window.dart';
 
 /// Picks a random name from the class list (kept between sessions); by default
@@ -108,9 +108,9 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
+      Text(
         'Your class: one name per line',
-        style: TextStyle(color: BoardedColors.onPanelMuted, fontSize: 13),
+        style: TextStyle(color: context.colors.onSurfaceVariant, fontSize: 13),
       ),
       const SizedBox(height: 6),
       TextField(
@@ -118,15 +118,14 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
         controller: _list,
         minLines: 6,
         maxLines: 10,
-        style: const TextStyle(color: BoardedColors.onPanel, fontSize: 16),
-        cursorColor: BoardedColors.accent,
+        style: const TextStyle(fontSize: 16),
         decoration: InputDecoration(
           filled: true,
-          fillColor: const Color(0xFF15161A),
+          fillColor: context.colors.surfaceContainerLowest,
           hintText: 'Amira\nBen\nChloe',
-          hintStyle: const TextStyle(color: BoardedColors.onPanelMuted),
+          hintStyle: TextStyle(color: context.colors.onSurfaceVariant),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(context.look.choice),
             borderSide: BorderSide.none,
           ),
         ),
@@ -135,8 +134,7 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
       WindowButton(
         key: const ValueKey('picker-save'),
         label: 'Save list',
-        colour: BoardedColors.accent,
-        textColour: Colors.white,
+        tone: ButtonTone.main,
         onTap: _save,
       ),
     ],
@@ -159,11 +157,9 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
                 _shown ?? "Who's next?",
                 key: const ValueKey('picker-result'),
                 style: TextStyle(
-                  color: _shown == null
-                      ? BoardedColors.onPanelMuted
-                      : (_spin == null
-                            ? BoardedColors.onPanel
-                            : BoardedColors.onPanelMuted),
+                  color: _shown != null && _spin == null
+                      ? null
+                      : context.colors.onSurfaceVariant,
                   fontSize: 34,
                   fontWeight: FontWeight.w700,
                 ),
@@ -174,8 +170,8 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
         Text(
           status,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: BoardedColors.onPanelMuted,
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
             fontSize: 13,
           ),
         ),
@@ -187,8 +183,7 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
               child: WindowButton(
                 key: const ValueKey('picker-pick'),
                 label: 'Pick a name',
-                colour: BoardedColors.accent,
-                textColour: Colors.white,
+                tone: ButtonTone.main,
                 onTap: _spin == null ? _pick : null,
               ),
             ),
@@ -219,7 +214,7 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
             const Expanded(
               child: Text(
                 'No repeats until everyone is picked',
-                style: TextStyle(color: BoardedColors.onPanel, fontSize: 13),
+                style: TextStyle(fontSize: 13),
               ),
             ),
           ],

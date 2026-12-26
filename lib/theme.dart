@@ -1,34 +1,70 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colours from the concept: a white board with dark floating controls.
+import 'look/look.dart';
+
+/// The colours of what lies on the page itself: the same in every look, dark
+/// or light. The controls take theirs from the theme ([boardedTheme]).
 abstract final class BoardedColors {
   static const board = Color(0xFFFFFFFF);
-  static const panel = Color(0xFF1E1F22);
-  static const panelRaised = Color(0xFF2B2D31);
-  // The icon colour of the Material Symbols in the original Assets folder.
-  static const onPanel = Color(0xFFE3E3E3);
-  static const onPanelMuted = Color(0xFF6E7178);
   static const accent = Color(0xFF4C8DFF);
-  // Buttons with white text on them: deep enough to read from the back row.
   static const button = Color(0xFF2F6FE0);
   static const handle = Color(0xFF6E6E73);
 }
 
-ThemeData boardedTheme() {
-  // Buttons are blue and white; red is only for confirming a deletion
-  // (confirmDelete).
-  final scheme = ColorScheme.fromSeed(
-    seedColor: BoardedColors.accent,
+/// Only on the button that confirms a deletion (confirmDelete); all others are
+/// blue and white.
+const Color deleteRed = Color(0xFFD93025);
+
+/// The app's theme. In its colours:
+/// - `surfaceContainer`: bars, panels and windows; `surfaceContainerHighest`:
+///   what is raised on them; `surfaceContainerLowest`: what is sunk in them;
+/// - `primary`: blue with white on it, deep enough to read from the back row;
+///   `secondary`: blue for words, icons and lines;
+/// - `surface`: a whole screen (the file chooser); `surfaceDim`: around the
+///   pages of a PDF or a slide.
+ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
+  final style = Look.of(look);
+  final colors = ColorScheme.fromSeed(
+    seedColor: BoardedColors.button,
+    brightness: dark ? Brightness.dark : Brightness.light,
     primary: BoardedColors.button,
     onPrimary: Colors.white,
+    secondary: dark ? const Color(0xFF8AB4FF) : const Color(0xFF2360CC),
+    surfaceDim: dark ? null : const Color(0xFFE8EAED),
+  );
+  final buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(style.button),
+  );
+  final windowShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(style.window),
   );
   return ThemeData(
-    colorScheme: scheme,
+    colorScheme: colors,
+    extensions: [style],
     scaffoldBackgroundColor: BoardedColors.board,
-    drawerTheme: const DrawerThemeData(
-      backgroundColor: BoardedColors.panel,
-      scrimColor: Color(0x8A000000),
+    drawerTheme: DrawerThemeData(
+      backgroundColor: colors.surfaceContainer,
+      scrimColor: const Color(0x8A000000),
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    dialogTheme: DialogThemeData(
+      backgroundColor: colors.surfaceContainer,
+      shape: windowShape,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: buttonShape),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: colors.secondary,
+        shape: buttonShape,
+      ),
+    ),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: colors.secondary),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: colors.surfaceContainerHighest,
+      contentTextStyle: TextStyle(color: colors.onSurface),
+      actionTextColor: colors.secondary,
+    ),
   );
 }

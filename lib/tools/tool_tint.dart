@@ -28,10 +28,13 @@ Color scaleColor(Color color, double factor) => Color.from(
 /// compares by value: each colour is parsed once and then reused.
 @immutable
 class ToolTint extends ColorMapper {
-  const ToolTint(this.color, this.shading);
+  const ToolTint(this.color, this.shading, {this.onLight = false});
 
   final Color color;
   final Map<String, double> shading;
+
+  /// On a light bar the white parts of the pictures are drawn light grey.
+  final bool onLight;
 
   @override
   Color substitute(
@@ -40,17 +43,21 @@ class ToolTint extends ColorMapper {
     String attributeName,
     Color color,
   ) {
-    if (id == null || attributeName != 'fill') return color;
+    if (attributeName != 'fill') return color;
     final factor = shading[id];
-    return factor == null ? color : scaleColor(this.color, factor);
+    if (factor != null) return scaleColor(this.color, factor);
+    return onLight && color.computeLuminance() > 0.7
+        ? scaleColor(color, 0.78)
+        : color;
   }
 
   @override
   bool operator ==(Object other) =>
       other is ToolTint &&
       other.color == color &&
+      other.onLight == onLight &&
       identical(other.shading, shading);
 
   @override
-  int get hashCode => Object.hash(color, identityHashCode(shading));
+  int get hashCode => Object.hash(color, onLight, identityHashCode(shading));
 }

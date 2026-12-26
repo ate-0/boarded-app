@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/items.dart';
 import '../../drawing/solids.dart';
-import '../../theme.dart';
+import '../../look/controls.dart';
+import '../../look/look.dart';
 import '../../widgets/controls.dart';
 import '../tool.dart';
 import 'panel_parts.dart';
@@ -161,28 +162,13 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Semantics(
-      button: true,
-      selected: chosen,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          height: 32,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: chosen ? BoardedColors.panelRaised : null,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: chosen ? BoardedColors.accent : BoardedColors.onPanel,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
+    child: Choice(
+      chosen: chosen,
+      onTap: onTap,
+      height: 32,
+      child: (ink) => Text(
+        label,
+        style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
   );
@@ -206,7 +192,7 @@ class _GroupHeader extends StatelessWidget {
     expanded: open,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(context.look.choice),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
         child: Row(
@@ -215,7 +201,6 @@ class _GroupHeader extends StatelessWidget {
               child: Text(
                 group.label,
                 style: const TextStyle(
-                  color: BoardedColors.onPanel,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -246,44 +231,28 @@ class _ShapeCell extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: chosen,
-    label: shape.label,
-    child: Tooltip(
-      message: shape.label,
-      excludeFromSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: 44,
-          height: 40,
-          decoration: BoxDecoration(
-            color: chosen ? const Color(0xFF253A63) : null,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Center(
-            child: CustomPaint(
-              size: const Size(28, 24),
-              painter: ItemPicture(shapeIcon(shape)),
-            ),
-          ),
-        ),
-      ),
+  Widget build(BuildContext context) => Choice(
+    chosen: chosen,
+    onTap: onTap,
+    tooltip: shape.label,
+    width: 44,
+    height: 40,
+    child: (ink) => CustomPaint(
+      size: const Size(28, 24),
+      painter: ItemPicture(shapeIcon(shape, ink)),
     ),
   );
 }
 
-/// The shape as its panel icon: the real shape, drawn small in white.
-BoardItem shapeIcon(ShapeTool shape) {
+/// The shape as its panel icon: the real shape, drawn small in [ink].
+BoardItem shapeIcon(ShapeTool shape, Color ink) {
   var box = const Rect.fromLTRB(2, 3, 26, 21);
   final kind = shape.kind;
   if (kind == null) {
     return LineItem(
       a: box.bottomLeft,
       b: box.topRight,
-      color: BoardedColors.onPanel,
+      color: ink,
       width: 1.8,
       end: shape.end,
       curve: shape.curve,
@@ -306,7 +275,7 @@ BoardItem shapeIcon(ShapeTool shape) {
     kind: kind,
     a: box.topLeft,
     b: box.bottomRight,
-    color: BoardedColors.onPanel,
+    color: ink,
     width: 1.6,
   );
 }

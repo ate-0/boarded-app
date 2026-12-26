@@ -6,6 +6,7 @@ import 'board/board_screen.dart';
 import 'health/health.dart';
 import 'drawing/image_library.dart';
 import 'more/insert_image.dart';
+import 'look/look.dart';
 import 'pdf/pdf_library.dart';
 import 'pdf/pdf_notes_store.dart';
 import 'storage/board_store.dart';
@@ -26,6 +27,7 @@ class BoardedApp extends StatefulWidget {
     this.pdfNotes,
     this.random,
     this.health,
+    this.looks,
   });
 
   /// Where the board is kept; the app's data folder unless a test passes its own.
@@ -50,6 +52,9 @@ class BoardedApp extends StatefulWidget {
   /// The black box (freezes and crashes); none in tests.
   final Health? health;
 
+  /// Read before the first picture, so that a light app does not start dark.
+  final LookSettings? looks;
+
   @override
   State<BoardedApp> createState() => _BoardedAppState();
 }
@@ -57,21 +62,28 @@ class BoardedApp extends StatefulWidget {
 class _BoardedAppState extends State<BoardedApp> {
   /// "Show speed" in the menu: frame times drawn over the app.
   final ValueNotifier<bool> _speedMeter = ValueNotifier(false);
+  late final ValueNotifier<LookSettings> _looks = ValueNotifier(
+    widget.looks ?? lookSettings(const {}),
+  );
 
   @override
   void dispose() {
     _speedMeter.dispose();
+    _looks.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: _speedMeter,
-    builder: (context, showSpeed, _) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_speedMeter, _looks]),
+    builder: (context, _) => MaterialApp(
       title: 'Boarded',
       debugShowCheckedModeBanner: false,
-      showPerformanceOverlay: showSpeed,
-      theme: boardedTheme(),
+      showPerformanceOverlay: _speedMeter.value,
+      theme: boardedTheme(
+        look: _looks.value.look ?? AppLook.android,
+        dark: _looks.value.dark,
+      ),
       home: BoardScreen(
         store: widget.store ?? FileBoardStore(),
         exitApp: widget.exitApp,
@@ -83,6 +95,7 @@ class _BoardedAppState extends State<BoardedApp> {
         pdfNotes: widget.pdfNotes,
         random: widget.random,
         speedMeter: _speedMeter,
+        looks: _looks,
         health: widget.health,
       ),
     ),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme.dart';
+import '../../look/look.dart';
 
 /// "+" in the custom colours: pick any colour by hue, then shade.
 Future<Color?> pickColour(BuildContext context, Color start) =>
@@ -33,11 +33,7 @@ class _ColourPickerDialogState extends State<_ColourPickerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: BoardedColors.panel,
-    title: const Text(
-      'New color',
-      style: TextStyle(color: BoardedColors.onPanel, fontSize: 18),
-    ),
+    title: const Text('New color', style: TextStyle(fontSize: 18)),
     content: SizedBox(
       width: 280,
       child: Column(
@@ -69,16 +65,13 @@ class _ColourPickerDialogState extends State<_ColourPickerDialog> {
                 decoration: BoxDecoration(
                   color: _hsv.toColor(),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0x33FFFFFF)),
+                  border: Border.all(color: context.colors.outlineVariant),
                 ),
               ),
               const SizedBox(width: 12),
               Text(
                 _hex,
-                style: const TextStyle(
-                  color: BoardedColors.onPanel,
-                  fontSize: 15,
-                ),
+                style: TextStyle(color: context.colors.onSurface, fontSize: 15),
               ),
             ],
           ),

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'health/health.dart';
+import 'look/look.dart';
+import 'storage/settings_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,5 +14,12 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('Boarded: the health log could not start ($e).');
   }
-  runApp(BoardedApp(health: health));
+  final settings = FileSettingsStore();
+  runApp(
+    BoardedApp(
+      health: health,
+      settings: settings,
+      looks: lookSettings(await settings.load()),
+    ),
+  );
 }

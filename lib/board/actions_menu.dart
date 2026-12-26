@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../look/look.dart';
 import '../theme.dart';
 import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
@@ -85,28 +86,26 @@ class ActionsDrawer extends StatelessWidget {
   /// Slides in from the left (the main bar is on the right).
   final bool left;
 
-  static const _corner = Radius.circular(18);
-
   @override
   Widget build(BuildContext context) => Drawer(
     width: 320,
     shape: RoundedRectangleBorder(
       borderRadius: left
-          ? const BorderRadius.horizontal(right: _corner)
-          : const BorderRadius.horizontal(left: _corner),
+          ? BorderRadius.horizontal(right: Radius.circular(context.look.window))
+          : BorderRadius.horizontal(left: Radius.circular(context.look.window)),
     ),
     child: SafeArea(
       child: DefaultTabController(
         length: 3,
         child: Column(
           children: [
-            const TabBar(
-              labelPadding: EdgeInsets.symmetric(horizontal: 4),
-              labelColor: BoardedColors.onPanel,
-              unselectedLabelColor: BoardedColors.onPanelMuted,
-              indicatorColor: BoardedColors.accent,
-              dividerColor: BoardedColors.panelRaised,
-              tabs: [
+            TabBar(
+              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+              labelColor: context.colors.onSurface,
+              unselectedLabelColor: context.colors.onSurfaceVariant,
+              indicatorColor: context.colors.secondary,
+              dividerColor: context.colors.outlineVariant,
+              tabs: const [
                 Tab(key: ValueKey('tab-actions'), text: 'Quick actions'),
                 Tab(key: ValueKey('tab-debug'), text: 'Debug'),
                 Tab(key: ValueKey('tab-settings'), text: 'Settings'),
@@ -140,12 +139,8 @@ class ActionsDrawer extends StatelessWidget {
   );
 }
 
-const _titleStyle = TextStyle(
-  color: BoardedColors.onPanel,
-  fontSize: 16,
-  fontWeight: FontWeight.w600,
-);
-const _detailStyle = TextStyle(color: BoardedColors.onPanelMuted, fontSize: 13);
+const _titleStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+const _detailStyle = TextStyle(fontSize: 13);
 
 /// A switch in the Settings tab.
 class SettingSwitch extends StatelessWidget {
@@ -189,10 +184,7 @@ class BarPlaceSetting extends StatelessWidget {
     trailing: DropdownButton<BarPlace>(
       key: const ValueKey('bar-place'),
       value: place,
-      dropdownColor: BoardedColors.panelRaised,
-      iconEnabledColor: BoardedColors.onPanel,
-      style: Theme.of(context).textTheme.bodyLarge!
-          .copyWith(color: BoardedColors.onPanel),
+      style: Theme.of(context).textTheme.bodyLarge,
       items: [
         for (final p in BarPlace.values)
           DropdownMenuItem(value: p, child: Text(p.label)),
@@ -223,7 +215,9 @@ class _ActionTile extends StatelessWidget {
     opacity: onTap == null ? 0.5 : 1,
     child: ListTile(
       enabled: onTap != null,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.look.choice),
+      ),
       leading: mirrored
           ? Transform.flip(flipX: true, child: SymbolIcon(icon))
           : SymbolIcon(icon),
@@ -276,13 +270,13 @@ class _SplitDividerState extends State<SplitDivider> {
         },
         child: Container(
           width: widget.width,
-          color: const Color(0xFFDADCE0),
+          color: context.colors.surfaceContainerHighest,
           alignment: Alignment.center,
           child: Container(
             width: 4,
             height: 56,
             decoration: BoxDecoration(
-              color: BoardedColors.handle,
+              color: context.colors.outline,
               borderRadius: BorderRadius.circular(2),
             ),
           ),

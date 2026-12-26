@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../drawing/paper.dart';
-import '../theme.dart';
+import '../look/controls.dart';
+import '../look/look.dart';
 import '../tools/panels/panel_parts.dart';
 import '../tools/panels/style_controls.dart';
 import '../tools/tool.dart';
@@ -69,13 +70,13 @@ class BackgroundPanel extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
                     child: Text(
                       'The page color has no opacity: nothing lies behind '
                       'the page.',
                       style: TextStyle(
-                        color: BoardedColors.onPanelMuted,
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 11.5,
                       ),
                     ),
@@ -127,13 +128,6 @@ class BackgroundPanel extends StatelessWidget {
                     child: FilledButton(
                       key: const ValueKey('bg-every-page'),
                       onPressed: onEveryPage,
-                      style: ButtonStyle(
-                        shape: WidgetStatePropertyAll(
-                          RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
                       child: const Text('Use on every page'),
                     ),
                   ),
@@ -155,33 +149,17 @@ class _AutoChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: on,
-    child: Tooltip(
-      message: 'Lines follow the page color',
-      child: InkWell(
-        key: const ValueKey('bg-line-auto'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: on ? BoardedColors.panelRaised : null,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: on ? BoardedColors.accent : const Color(0xFF3A3C42),
-            ),
-          ),
-          child: Text(
-            'Auto',
-            style: TextStyle(
-              color: on ? BoardedColors.accent : BoardedColors.onPanel,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Lines follow the page color',
+    child: Choice(
+      key: const ValueKey('bg-line-auto'),
+      chosen: on,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      edge: true,
+      child: (ink) => Text(
+        'Auto',
+        style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600),
       ),
     ),
   );
@@ -220,20 +198,22 @@ class _StyleTile extends StatelessWidget {
       excludeFromSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(context.look.choice),
         child: Container(
           width: 56,
           height: 42,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(context.look.choice),
             border: Border.all(
-              color: chosen ? BoardedColors.accent : const Color(0xFF3A3C42),
+              color: chosen
+                  ? context.colors.secondary
+                  : context.colors.outlineVariant,
               width: chosen ? 2 : 1,
             ),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(context.look.choice * 2 / 3),
             child: CustomPaint(
               painter: _PaperPreview(
                 PageBackground(

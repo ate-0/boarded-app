@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../look/controls.dart';
+import '../look/look.dart';
 import 'controls.dart';
 
 /// The popup of a page button: small pictures of all the pages. What a tap on
@@ -71,11 +72,10 @@ class _PagesPopupState extends State<PagesPopup> {
   @override
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('pages-popup'),
-    backgroundColor: BoardedColors.panel,
     insetPadding: const EdgeInsets.all(16),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: thinEdge,
+      borderRadius: BorderRadius.circular(context.look.window),
+      side: edgeOf(context),
     ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 720),
@@ -90,11 +90,7 @@ class _PagesPopupState extends State<PagesPopup> {
                 const Expanded(
                   child: Text(
                     'Pages',
-                    style: TextStyle(
-                      color: BoardedColors.onPanel,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
                 ...widget.buttons,
@@ -107,13 +103,7 @@ class _PagesPopupState extends State<PagesPopup> {
               ],
             ),
             if (widget.hint case final hint?)
-              Text(
-                hint,
-                style: const TextStyle(
-                  color: BoardedColors.onPanel,
-                  fontSize: 13,
-                ),
-              ),
+              Text(hint, style: const TextStyle(fontSize: 13)),
             ?widget.header,
             const SizedBox(height: 12),
             Flexible(child: LayoutBuilder(builder: _grid)),
@@ -177,32 +167,35 @@ class _PagesPopupState extends State<PagesPopup> {
                   Container(
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      color: BoardedColors.panelRaised,
+                      color: context.colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     foregroundDecoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       border: chosen
-                          ? Border.all(color: BoardedColors.accent, width: 4)
+                          ? Border.all(
+                              color: context.colors.secondary,
+                              width: 4,
+                            )
                           : null,
                     ),
                     child: widget.picture(i),
                   ),
                   if (chosen)
-                    const Positioned(
+                    Positioned(
                       top: 8,
                       right: 8,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: BoardedColors.button,
+                          color: context.colors.primary,
                           shape: BoxShape.circle,
                         ),
                         child: Padding(
-                          padding: EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(4),
                           child: SymbolIcon(
                             'check',
                             size: 18,
-                            color: Colors.white,
+                            color: context.colors.onPrimary,
                           ),
                         ),
                       ),
@@ -216,13 +209,13 @@ class _PagesPopupState extends State<PagesPopup> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: current ? BoardedColors.button : null,
+                    color: current ? context.colors.primary : null,
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
                     '${i + 1}',
                     style: TextStyle(
-                      color: current ? Colors.white : BoardedColors.onPanel,
+                      color: current ? context.colors.onPrimary : null,
                       fontSize: 13,
                       fontWeight: current ? FontWeight.w700 : FontWeight.w400,
                     ),

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../platform.dart';
-import '../theme.dart';
+import '../look/look.dart';
 import '../widgets/controls.dart';
 import '../widgets/pages_popup.dart';
 
@@ -110,7 +110,7 @@ class _GoToPageState extends State<_GoToPage> {
 
   @override
   Widget build(BuildContext context) {
-    const words = TextStyle(color: BoardedColors.onPanel, fontSize: 15);
+    const words = TextStyle(fontSize: 15);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -135,9 +135,9 @@ class _GoToPageState extends State<_GoToPage> {
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
-                  fillColor: BoardedColors.panelRaised,
+                  fillColor: context.colors.surfaceContainerHighest,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(context.look.choice),
                   ),
                 ),
               ),
@@ -155,7 +155,7 @@ class _GoToPageState extends State<_GoToPage> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               _problem!,
-              style: const TextStyle(color: Color(0xFFFF8A80), fontSize: 13),
+              style: TextStyle(color: context.colors.error, fontSize: 13),
             ),
           ),
       ],

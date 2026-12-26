@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../look/controls.dart';
+import '../look/look.dart';
 import '../tools/more_tools.dart';
 import '../widgets/controls.dart';
 
@@ -24,10 +25,10 @@ class FloatingWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: BoardedColors.panel,
+    color: context.colors.surfaceContainer,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: thinEdge,
+      borderRadius: BorderRadius.circular(context.look.window),
+      side: edgeOf(context),
     ),
     clipBehavior: Clip.antiAlias,
     child: SizedBox(
@@ -48,7 +49,7 @@ class FloatingWindow extends StatelessWidget {
                     SymbolIcon(
                       tool.icon,
                       size: 18,
-                      color: BoardedColors.onPanelMuted,
+                      color: context.colors.onSurfaceVariant,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -56,7 +57,6 @@ class FloatingWindow extends StatelessWidget {
                         tool.label,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: BoardedColors.onPanel,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -113,6 +113,9 @@ class _DragAreaState extends State<_DragArea> {
   );
 }
 
+/// How much a [WindowButton] stands out.
+enum ButtonTone { plain, soft, main }
+
 /// A rounded button inside a floating window.
 class WindowButton extends StatelessWidget {
   const WindowButton({
@@ -120,69 +123,83 @@ class WindowButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
-    this.colour = BoardedColors.panelRaised,
-    this.textColour = BoardedColors.onPanel,
+    this.tone = ButtonTone.plain,
+    this.textColour,
     this.fontSize = 17,
     this.height = 42,
   });
-
-  static const Color operatorColour = Color(0xFF3A3D45);
 
   final String label;
   final VoidCallback? onTap;
 
   /// Shown instead of the label (which then only names the button for screen readers).
   final String? icon;
-  final Color colour;
-  final Color textColour;
+  final ButtonTone tone;
+
+  /// Null: the one that goes with [tone].
+  final Color? textColour;
   final double fontSize;
   final double height;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: colour,
-    borderRadius: BorderRadius.circular(10),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        height: height,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: icon != null
-                ? Semantics(
-                    label: label,
-                    child: SymbolIcon(icon!, size: 22, color: textColour),
-                  )
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: onTap == null
-                            ? textColour.withValues(alpha: 0.4)
-                            : textColour,
-                        fontSize: fontSize,
-                        fontWeight: FontWeight.w500,
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final (fill, words) = switch (tone) {
+      ButtonTone.plain => (colors.surfaceContainerHighest, colors.onSurface),
+      ButtonTone.soft => (
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+      ),
+      ButtonTone.main => (colors.primary, colors.onPrimary),
+    };
+    final ink = (textColour ?? words).withValues(
+      alpha: onTap == null ? 0.4 : 1,
+    );
+    final corners = BorderRadius.circular(context.look.button);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: Material(
+        color: fill,
+        borderRadius: corners,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: corners,
+          child: SizedBox(
+            height: height,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: icon != null
+                    ? Semantics(
+                        label: label,
+                        child: SymbolIcon(icon!, size: 22, color: ink),
+                      )
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: fontSize,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Big digits for times and answers (every digit the same width, so they don't jump).
-TextStyle bigDigits({double size = 48, Color colour = BoardedColors.onPanel}) =>
-    TextStyle(
-      color: colour,
-      fontSize: size,
-      fontWeight: FontWeight.w500,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-
-const Color alertRed = Color(0xFFFF6B6B);
+TextStyle bigDigits({double size = 48, Color? colour}) => TextStyle(
+  color: colour,
+  fontSize: size,
+  fontWeight: FontWeight.w500,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);

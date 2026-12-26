@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../geometry/geometry_tool.dart';
 import '../../geometry/geometry_tools.dart';
-import '../../theme.dart';
+import '../../look/look.dart';
 import '../../widgets/controls.dart';
 import '../more_tools.dart';
 import 'panel_parts.dart';
@@ -134,7 +134,7 @@ class _Entry extends StatelessWidget {
     button: true,
     selected: ticked,
     child: InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(context.look.choice),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
@@ -147,14 +147,13 @@ class _Entry extends StatelessWidget {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: BoardedColors.onPanel,
                   fontSize: 15,
                   fontWeight: bold ? FontWeight.w700 : null,
                 ),
               ),
             ),
             if (ticked)
-              const SymbolIcon('check', size: 20, color: BoardedColors.accent),
+              SymbolIcon('check', size: 20, color: context.colors.secondary),
           ],
         ),
       ),

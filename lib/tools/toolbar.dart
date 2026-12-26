@@ -1,7 +1,8 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../look/controls.dart';
+import '../look/look.dart';
 import '../widgets/controls.dart';
 import 'tool.dart';
 import 'tool_tint.dart';
@@ -52,13 +53,19 @@ class Toolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The white pen would not be seen on a light bar.
+    final onLight = context.colors.brightness == Brightness.light;
+    ToolTint tint(Color colour, Map<String, double> shading) =>
+        ToolTint(colour.withValues(alpha: 1), shading, onLight: onLight);
     return ListenableBuilder(
       listenable: tools,
       builder: (context, _) => Material(
-        color: BoardedColors.panel,
-        elevation: 3,
-        shadowColor: const Color(0x66000000),
-        borderRadius: BorderRadius.circular(14),
+        color: context.colors.surfaceContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(context.look.bar),
+          side: edgeOf(context),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: SizedBox(
           width: _flat ? null : width,
           height: _flat ? width : null,
@@ -74,18 +81,11 @@ class Toolbar extends StatelessWidget {
                 _iconTool(Tool.select, 'select', size: selectIconSize),
                 _iconTool(Tool.hand, 'hand'),
                 _Rule(flat: _flat),
-                _artTool(
-                  Tool.pen,
-                  'pen',
-                  ToolTint(tools.penColor.withValues(alpha: 1), penShading),
-                ),
+                _artTool(Tool.pen, 'pen', tint(tools.penColor, penShading)),
                 _artTool(
                   Tool.marker,
                   'marker',
-                  ToolTint(
-                    tools.markerColor.withValues(alpha: 1),
-                    markerShading,
-                  ),
+                  tint(tools.markerColor, markerShading),
                 ),
                 _artTool(Tool.eraser, 'eraser', null),
                 _iconTool(Tool.text, 'text'),
@@ -113,21 +113,11 @@ class Toolbar extends StatelessWidget {
           width: _flat ? 44 : null,
           height: _flat ? null : 40,
           child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
+            child: ChoiceBox(
+              chosen: chosen,
               width: 38,
               height: 36,
-              decoration: BoxDecoration(
-                color: chosen ? BoardedColors.panelRaised : null,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Center(
-                child: SymbolIcon(
-                  icon,
-                  size: size,
-                  color: chosen ? BoardedColors.accent : BoardedColors.onPanel,
-                ),
-              ),
+              child: (ink) => SymbolIcon(icon, size: size, color: ink),
             ),
           ),
         ),
@@ -226,6 +216,6 @@ class _Rule extends StatelessWidget {
     margin: flat
         ? const EdgeInsets.symmetric(horizontal: 4, vertical: 10)
         : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    color: const Color(0xFF3A3C42),
+    color: context.colors.outlineVariant,
   );
 }

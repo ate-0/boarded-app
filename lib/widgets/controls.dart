@@ -1,57 +1,61 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../look/controls.dart';
+import '../look/look.dart';
 import '../theme.dart';
 
 /// A Material Symbols icon from assets/icons, drawn in one colour.
 class SymbolIcon extends StatelessWidget {
-  const SymbolIcon(
-    this.name, {
-    super.key,
-    this.size = 24,
-    this.color = BoardedColors.onPanel,
-  });
+  const SymbolIcon(this.name, {super.key, this.size = 24, this.color});
 
   final String name;
   final double size;
-  final Color color;
+
+  /// Null: the colour of the words around it.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
     'assets/icons/$name.svg',
     width: size,
     height: size,
-    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    colorFilter: ColorFilter.mode(
+      color ?? context.colors.onSurface,
+      BlendMode.srcIn,
+    ),
   );
 }
 
-/// The thin line around the dark controls and windows, in place of a shadow:
-/// it keeps their edge visible on dark pages.
-const BorderSide thinEdge = BorderSide(color: Color(0x29FFFFFF));
-
-/// The dark rounded container used for every floating control.
+/// The rounded container used for every floating control.
 class Pill extends StatelessWidget {
   const Pill({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    this.panel = false,
   });
 
   final Widget child;
+
+  /// A panel with settings, not a bar with a row of buttons.
+  final bool panel;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: BoardedColors.panel,
+    color: context.colors.surfaceContainer,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: thinEdge,
+      borderRadius: BorderRadius.circular(
+        panel ? context.look.panel : context.look.pill,
+      ),
+      side: edgeOf(context),
     ),
     child: Padding(padding: padding, child: child),
   );
 }
 
-/// An icon button for the dark controls; dimmed when [onPressed] is null.
+/// An icon button for the floating controls; dimmed when [onPressed] is null.
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -71,9 +75,9 @@ class PillButton extends StatelessWidget {
     icon: SymbolIcon(
       icon,
       size: 22,
-      color: onPressed == null
-          ? BoardedColors.onPanelMuted
-          : BoardedColors.onPanel,
+      color: context.colors.onSurface.withValues(
+        alpha: onPressed == null ? 0.38 : 1,
+      ),
     ),
   );
 }
@@ -92,18 +96,14 @@ class ZoomPill extends StatelessWidget {
       label: 'Zoom',
       button: onReset != null,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.look.pill),
         onTap: onReset,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Text(
             '${(zoom * 100).round()}%',
             key: const ValueKey('zoom-label'),
-            style: const TextStyle(
-              color: BoardedColors.onPanel,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           ),
         ),
       ),
@@ -150,11 +150,7 @@ class PagePill extends StatelessWidget {
     final number = Text(
       '$page / $count',
       key: tappable ? null : ValueKey(numberKey),
-      style: const TextStyle(
-        color: BoardedColors.onPanel,
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-      ),
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
     );
     return Pill(
       child: Row(
@@ -256,9 +252,7 @@ Future<bool> confirmDelete(
         ),
         FilledButton(
           key: const ValueKey('clear-all-confirm'),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFD93025),
-          ),
+          style: FilledButton.styleFrom(backgroundColor: deleteRed),
           onPressed: () => Navigator.pop(context, true),
           child: Text(answer),
         ),

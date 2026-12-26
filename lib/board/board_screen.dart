@@ -28,6 +28,7 @@ import '../pdf/pdf_session.dart';
 import '../storage/settings_store.dart';
 import '../drawing/selection.dart';
 import '../storage/board_store.dart';
+import '../look/look.dart';
 import '../theme.dart';
 import '../tools/eraser_panel.dart';
 import '../tools/panels/ink_panel.dart';
@@ -61,6 +62,7 @@ class BoardScreen extends StatefulWidget {
     this.exitApp,
     this.settings,
     this.speedMeter,
+    this.looks,
     this.images,
     this.pickImage,
     this.pdfLibrary,
@@ -74,7 +76,7 @@ class BoardScreen extends StatefulWidget {
   /// Where the board is loaded from and autosaved to.
   final BoardStore store;
 
-  /// Closes the app on computers; by default asks the system to quit.
+  /// Closes the app; by default the way the system does it.
   final Future<void> Function()? exitApp;
 
   /// Settings kept between sessions (the class list); settings.json by default.
@@ -82,6 +84,9 @@ class BoardScreen extends StatefulWidget {
 
   /// Whether frame times are drawn over the app ("Show speed" in the menu).
   final ValueNotifier<bool>? speedMeter;
+
+  /// Dark or light, and which look (Settings).
+  final ValueNotifier<LookSettings>? looks;
 
   /// Pictures on the board; the app's data folder by default.
   final ImageLibrary? images;
@@ -642,11 +647,17 @@ class _BoardScreenState extends State<BoardScreen> {
   void _useSettings(Map<String, Object?> values) {
     if (!mounted) return;
     if (values['showSpeed'] == true) widget.speedMeter?.value = true;
+    widget.looks?.value = lookSettings(values);
     setState(() {
       _bar = BarPlace.values.asNameMap()[values['barPlace']] ?? _bar;
       _pdfFreeZoom = values['pdfFreeZoom'] == true;
       _fileNames = values['fileNames'] == true;
     });
+  }
+
+  void _setDark(ValueNotifier<LookSettings> looks, bool on) {
+    looks.value = (dark: on, look: looks.value.look);
+    _keep('darkMode', on);
   }
 
   void _setBar(BarPlace place) {
@@ -673,6 +684,14 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   List<Widget> get _settingsTab => [
+    if (widget.looks case final looks?)
+      SettingSwitch(
+        key: const ValueKey('dark-mode'),
+        title: 'Dark mode',
+        subtitle: 'Dark bars, menus and windows. Your pages stay as they are.',
+        value: looks.value.dark,
+        onChanged: (on) => _setDark(looks, on),
+      ),
     BarPlaceSetting(place: _bar, onChanged: _setBar),
     SettingSwitch(
       key: const ValueKey('pdf-free-zoom'),
@@ -1056,9 +1075,15 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // The strip behind the clock and the battery goes on from what is under it.
+    final strip = _mode != _Mode.pdf
+        ? BoardedColors.board
+        : _pdf == null
+        ? context.colors.surface
+        : context.colors.surfaceDim;
+    final screen = Scaffold(
       key: _scaffold,
-      backgroundColor: BoardedColors.board,
+      backgroundColor: strip,
       // One on each side: the handle opens the one opposite the main bar.
       drawer: _sidePanel(left: true),
       endDrawer: _sidePanel(left: false),
@@ -1076,6 +1101,12 @@ class _BoardScreenState extends State<BoardScreen> {
           ),
         ),
       ),
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: ThemeData.estimateBrightnessForColor(strip) == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: screen,
     );
   }
 
@@ -1142,10 +1173,10 @@ class _BoardScreenState extends State<BoardScreen> {
   Widget _pdfSide() {
     final session = _pdf;
     if (session == null && _reopening) {
-      return const ColoredBox(
-        key: ValueKey('reopening'),
-        color: Color(0xFFE8EAED),
-        child: Center(child: CircularProgressIndicator()),
+      return ColoredBox(
+        key: const ValueKey('reopening'),
+        color: context.colors.surfaceDim,
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (session == null) {
