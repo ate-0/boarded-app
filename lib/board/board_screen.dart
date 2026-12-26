@@ -279,7 +279,7 @@ class _BoardScreenState extends State<BoardScreen> {
         ],
       ),
     );
-    await _settings.save({...await _settings.load(), 'slidesNoticeSeen': true});
+    await _settings.change((values) => values['slidesNoticeSeen'] = true);
   }
 
   /// A PowerPoint turned to another slide: its notes are now in front.
@@ -490,7 +490,7 @@ class _BoardScreenState extends State<BoardScreen> {
 
   Future<void> _keep(String name, Object value) async {
     try {
-      await _settings.save({...await _settings.load(), name: value});
+      await _settings.change((values) => values[name] = value);
     } catch (e) {
       debugPrint('Boarded: could not keep the setting $name ($e).');
     }

@@ -70,9 +70,9 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
       _shown = null;
       _editing = names.isEmpty;
     });
-    final values = await widget.settings.load();
-    values[NamePickerWindow.settingsKey] = names;
-    await widget.settings.save(values);
+    await widget.settings.change(
+      (values) => values[NamePickerWindow.settingsKey] = names,
+    );
   }
 
   void _pick() {

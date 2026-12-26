@@ -81,8 +81,7 @@ class DevicePdfLibrary implements PdfLibrary {
   }
 
   @override
-  Future<void> remember(String path) async {
-    final values = await _settings.load();
+  Future<void> remember(String path) => _settings.change((values) {
     final old = values[_key];
     values[_key] = [
       path,
@@ -90,8 +89,7 @@ class DevicePdfLibrary implements PdfLibrary {
           .where((p) => p != path)
           .take(19),
     ];
-    await _settings.save(values);
-  }
+  });
 
   Future<Directory> _library() async =>
       Directory('${(await getApplicationSupportDirectory()).path}/pdfs');
