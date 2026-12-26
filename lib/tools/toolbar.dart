@@ -6,11 +6,21 @@ import '../widgets/controls.dart';
 import 'tool.dart';
 import 'tool_tint.dart';
 
-/// The vertical toolbar on the left, as drawn in the concept:
-/// select, hand | pen, marker, eraser, ruler | text, shapes, arrow | more.
+/// Where the main bar lies (Settings).
+enum BarPlace {
+  left('Left'),
+  right('Right'),
+  bottom('Bottom');
+
+  const BarPlace(this.label);
+
+  final String label;
+}
+
+/// The main bar: select, hand | pen, marker, eraser | text, shapes, arrow | more.
 ///
-/// The pen, marker, eraser and ruler are pictures that run off the toolbar's
-/// left edge. The chosen one grows a little; the pen and marker always show
+/// The pen, marker and eraser are pictures that run off the edge of the bar
+/// nearest the edge of the screen. The chosen one grows a little; the pen and marker always show
 /// their chosen colour.
 class Toolbar extends StatelessWidget {
   const Toolbar({
@@ -18,7 +28,7 @@ class Toolbar extends StatelessWidget {
     required this.tools,
     required this.onTap,
     required this.links,
-    this.openPanel,
+    this.place = BarPlace.left,
   });
 
   final ToolController tools;
@@ -29,9 +39,9 @@ class Toolbar extends StatelessWidget {
   /// Where each tool's panel attaches.
   final Map<Tool, LayerLink> links;
 
-  /// The tool whose panel is open: the ruler looks chosen while its panel is
-  /// open, though the pen stays the tool that draws.
-  final Tool? openPanel;
+  final BarPlace place;
+
+  bool get _flat => place == BarPlace.bottom;
 
   static const double width = 52;
   static const double chosenScale = 1.18;
@@ -50,15 +60,20 @@ class Toolbar extends StatelessWidget {
         shadowColor: const Color(0x66000000),
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(
-          width: width,
+          width: _flat ? null : width,
+          height: _flat ? width : null,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(
+            scrollDirection: _flat ? Axis.horizontal : Axis.vertical,
+            padding: _flat
+                ? const EdgeInsets.symmetric(horizontal: 6)
+                : const EdgeInsets.symmetric(vertical: 6),
+            child: Flex(
+              direction: _flat ? Axis.horizontal : Axis.vertical,
               mainAxisSize: MainAxisSize.min,
               children: [
                 _iconTool(Tool.select, 'select', size: selectIconSize),
                 _iconTool(Tool.hand, 'hand'),
-                const _Rule(),
+                _Rule(flat: _flat),
                 _artTool(
                   Tool.pen,
                   'pen',
@@ -73,11 +88,10 @@ class Toolbar extends StatelessWidget {
                   ),
                 ),
                 _artTool(Tool.eraser, 'eraser', null),
-                _artTool(Tool.ruler, 'ruler', null),
                 _iconTool(Tool.text, 'text'),
                 _iconTool(Tool.shapes, 'shapes'),
                 _iconTool(Tool.arrow, 'arrow'),
-                const _Rule(),
+                _Rule(flat: _flat),
                 _iconTool(Tool.more, 'more'),
               ],
             ),
@@ -96,7 +110,8 @@ class Toolbar extends StatelessWidget {
         chosen: chosen,
         onTap: () => onTap(tool),
         child: SizedBox(
-          height: 40,
+          width: _flat ? 44 : null,
+          height: _flat ? null : 40,
           child: Center(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
@@ -121,34 +136,45 @@ class Toolbar extends StatelessWidget {
   }
 
   Widget _artTool(Tool tool, String art, ToolTint? tint) {
-    final chosen =
-        tools.tool == tool || (tool == Tool.ruler && openPanel == tool);
+    final chosen = tools.tool == tool;
+    final picture = Align(
+      alignment: Alignment.centerLeft,
+      child: AnimatedScale(
+        scale: chosen ? chosenScale : 1.0,
+        alignment: Alignment.centerLeft,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutBack,
+        child: SvgPicture(
+          SvgAssetLoader(
+            'assets/tools/$art.svg',
+            // The pen and marker show their colour chosen or not.
+            colorMapper: tint,
+          ),
+          width: 40,
+        ),
+      ),
+    );
     return _anchored(
       tool,
       _ToolButton(
         tool: tool,
         chosen: chosen,
         onTap: () => onTap(tool),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: AnimatedScale(
-              scale: chosen ? chosenScale : 1.0,
-              alignment: Alignment.centerLeft,
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutBack,
-              child: SvgPicture(
-                SvgAssetLoader(
-                  'assets/tools/$art.svg',
-                  // The pen and marker show their colour chosen or not.
-                  colorMapper: tint,
-                ),
-                width: 40,
-              ),
+        // Drawn lying from the left edge: mirrored on the right, stood up at
+        // the bottom.
+        child: switch (place) {
+          BarPlace.bottom => SizedBox(
+            width: 44,
+            child: RotatedBox(quarterTurns: 3, child: picture),
+          ),
+          _ => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Transform.flip(
+              flipX: place == BarPlace.right,
+              child: picture,
             ),
           ),
-        ),
+        },
       ),
     );
   }
@@ -157,7 +183,11 @@ class Toolbar extends StatelessWidget {
     final link = links[tool];
     return link == null
         ? child
-        : CompositedTransformTarget(link: link, child: child);
+        : CompositedTransformTarget(
+            key: GlobalObjectKey(link),
+            link: link,
+            child: child,
+          );
   }
 }
 
@@ -191,12 +221,18 @@ class _ToolButton extends StatelessWidget {
 }
 
 class _Rule extends StatelessWidget {
-  const _Rule();
+  const _Rule({required this.flat});
+
+  /// Between tools lying side by side (the bar at the bottom).
+  final bool flat;
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 1,
-    margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    width: flat ? 1 : null,
+    height: flat ? null : 1,
+    margin: flat
+        ? const EdgeInsets.symmetric(horizontal: 4, vertical: 10)
+        : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     color: const Color(0xFF3A3C42),
   );
 }

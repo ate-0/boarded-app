@@ -264,16 +264,6 @@ void main() {
     );
   });
 
-  testWidgets('the ruler button opens the geometry tools (no "later beta")', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.tap(find.byKey(const ValueKey('tool-ruler')));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('panel-ruler')), findsOneWidget);
-    expect(find.textContaining('later beta'), findsNothing);
-  });
-
   testWidgets('autosaves shortly after drawing', (tester) async {
     final store = await pumpApp(tester);
     await drawLine(tester);
@@ -374,6 +364,8 @@ void main() {
     expect(overlayOn(), isFalse);
     await tester.tap(find.byKey(const ValueKey('actions-handle')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tab-debug')));
+    await tester.pumpAndSettle();
     expect(find.text('Show speed'), findsOneWidget);
     expect(find.text('Frame times, to check for lag'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('action-show-speed')));
@@ -390,6 +382,8 @@ void main() {
     expect(overlayOn(), isTrue);
     // And it can be turned off again.
     await tester.tap(find.byKey(const ValueKey('actions-handle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tab-debug')));
     await tester.pumpAndSettle();
     expect(find.text('Hide speed'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('action-show-speed')));

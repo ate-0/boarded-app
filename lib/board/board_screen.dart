@@ -12,6 +12,7 @@ import '../drawing/edit_requests.dart';
 import '../drawing/image_library.dart';
 import '../drawing/items.dart';
 import '../more/calculator_window.dart';
+import '../more/clock_window.dart';
 import '../more/dice_window.dart';
 import '../more/floating_window.dart';
 import '../more/insert_image.dart';
@@ -19,7 +20,6 @@ import '../more/name_picker_window.dart';
 import '../more/timer_window.dart';
 import '../drawing/page_content.dart';
 import '../drawing/zoom_pan.dart';
-import '../geometry/geometry_panel.dart';
 import '../geometry/geometry_tool.dart';
 import '../geometry/geometry_tools.dart';
 import '../pdf/pdf_library.dart';
@@ -214,8 +214,9 @@ class _BoardScreenState extends State<BoardScreen> {
         await session.close();
         return;
       }
-      if (session is PdfSession && !session.restoredView) {
-        PdfPane.fitWidth(session, _pdfRect.width);
+      if (session is PdfSession) {
+        session.freeZoom = _pdfFreeZoom;
+        if (!session.restoredView) PdfPane.fitWidth(session, _pdfRect.width);
       }
       final old = _pdf;
       old?.pageChanges.removeListener(_pageChanged);
@@ -318,8 +319,12 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
+  void _closeMenu() => _scaffold.currentState
+    ?..closeDrawer()
+    ..closeEndDrawer();
+
   void _setMode(_Mode mode, {bool? boardLeft}) {
-    _scaffold.currentState?.closeEndDrawer();
+    _closeMenu();
     _setClean(false);
     widget.health?.event(
       'mode ${mode.name}'
@@ -373,35 +378,14 @@ class _BoardScreenState extends State<BoardScreen> {
       title: 'Another file',
       subtitle: 'Back to the PDF & PowerPoint picker',
       onTap: () {
-        _scaffold.currentState?.closeEndDrawer();
+        _closeMenu();
         _closePanels();
         _closePdf();
       },
     );
-    final speed = BoardAction(
-      key: 'action-show-speed',
-      icon: 'speed',
-      title: (widget.speedMeter?.value ?? false) ? 'Hide speed' : 'Show speed',
-      subtitle: 'Frame times, to check for lag',
-      onTap: _toggleSpeed,
-    );
-    final report = BoardAction(
-      key: 'action-crash-report',
-      icon: 'report',
-      title: 'Crash report',
-      subtitle: 'If Boarded froze or closed: copy what it saw',
-      onTap: _openCrashReport,
-    );
     return switch (_mode) {
-      _Mode.board => [pdfMode, splitLeft, splitRight, speed, report],
-      _Mode.pdf => [
-        board,
-        splitLeft,
-        splitRight,
-        if (_pdf != null) other,
-        speed,
-        report,
-      ],
+      _Mode.board => [pdfMode, splitLeft, splitRight],
+      _Mode.pdf => [board, splitLeft, splitRight, if (_pdf != null) other],
       _Mode.split => [
         board,
         pdfMode,
@@ -413,22 +397,36 @@ class _BoardScreenState extends State<BoardScreen> {
           onTap: () => _setMode(_Mode.split, boardLeft: !_boardLeft),
         ),
         if (_pdf != null) other,
-        speed,
-        report,
       ],
     };
   }
 
-  Future<void> _toggleSpeed() async {
+  List<BoardAction> get _debugActions => [
+    BoardAction(
+      key: 'action-show-speed',
+      icon: 'speed',
+      title: (widget.speedMeter?.value ?? false) ? 'Hide speed' : 'Show speed',
+      subtitle: 'Frame times, to check for lag',
+      onTap: _toggleSpeed,
+    ),
+    if (widget.health != null)
+      BoardAction(
+        key: 'action-crash-report',
+        icon: 'report',
+        title: 'Copy crash log',
+        subtitle: 'If Boarded froze or closed. No drawings or files in it',
+        onTap: () {
+          _closeMenu();
+          _copyCrashReport();
+        },
+      ),
+  ];
+
+  void _toggleSpeed() {
     final meter = widget.speedMeter;
     if (meter == null) return;
     setState(() => meter.value = !meter.value);
-    try {
-      final values = await _settings.load();
-      await _settings.save({...values, 'showSpeed': meter.value});
-    } catch (e) {
-      debugPrint('Boarded: could not keep the speed setting ($e).');
-    }
+    _keep('showSpeed', meter.value);
   }
 
   /// Boarded froze, crashed or met errors last time: offer the report.
@@ -466,77 +464,71 @@ class _BoardScreenState extends State<BoardScreen> {
       );
   }
 
-  Future<void> _openCrashReport() async {
-    _scaffold.currentState?.closeEndDrawer();
-    final health = widget.health;
-    final native = health?.native;
-    var safe = await native?.safeGraphics();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialog) => AlertDialog(
-          key: const ValueKey('crash-report'),
-          title: const Text('Crash report'),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  health == null
-                      ? 'The crash log is not running.'
-                      : health.last.troubled
-                      ? 'Last time: ${health.last.problems.join(' ')}'
-                      : 'Last time nothing went wrong that Boarded noticed.',
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'The report has your device, what Boarded did in the last '
-                  'two sessions and any errors. It has no drawings or files.',
-                  style: TextStyle(color: BoardedColors.onPanelMuted),
-                ),
-                if (native != null && native.canSwitchGraphics && safe != null)
-                  SwitchListTile(
-                    key: const ValueKey('safe-graphics'),
-                    contentPadding: EdgeInsets.zero,
-                    value: safe!,
-                    title: const Text('Safe graphics'),
-                    subtitle: const Text(
-                      'Older, simpler drawing for boards that freeze. '
-                      'Starts when Boarded opens again.',
-                    ),
-                    onChanged: (on) async {
-                      await native.setSafeGraphics(on);
-                      health?.event(
-                        'safe graphics ${on ? 'on' : 'off'} (next start)',
-                      );
-                      setDialog(() => safe = on);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-            if (health != null)
-              FilledButton(
-                key: const ValueKey('copy-crash-report'),
-                onPressed: () {
-                  Navigator.pop(context);
-                  _copyCrashReport();
-                },
-                child: const Text('Copy crash report'),
-              ),
-          ],
-        ),
-      ),
-    );
+  // --- Settings ---------------------------------------------------------------
+
+  BarPlace _bar = BarPlace.left;
+
+  /// PDFs zoom and move freely, like the board, instead of by their own rules.
+  bool _pdfFreeZoom = false;
+
+  /// Android's older, simpler graphics; null where there is no such switch.
+  bool? _safeGraphics;
+
+  Future<void> _keep(String name, Object value) async {
+    try {
+      await _settings.save({...await _settings.load(), name: value});
+    } catch (e) {
+      debugPrint('Boarded: could not keep the setting $name ($e).');
+    }
   }
+
+  void _useSettings(Map<String, Object?> values) {
+    if (!mounted) return;
+    if (values['showSpeed'] == true) widget.speedMeter?.value = true;
+    setState(() {
+      _bar = BarPlace.values.asNameMap()[values['barPlace']] ?? _bar;
+      _pdfFreeZoom = values['pdfFreeZoom'] == true;
+    });
+  }
+
+  void _setBar(BarPlace place) {
+    _closePanels();
+    setState(() => _bar = place);
+    _keep('barPlace', place.name);
+  }
+
+  void _setPdfFreeZoom(bool on) {
+    setState(() => _pdfFreeZoom = on);
+    if (_pdf case final PdfSession session) session.freeZoom = on;
+    _keep('pdfFreeZoom', on);
+  }
+
+  Future<void> _setSafeGraphics(bool on) async {
+    await widget.health?.native.setSafeGraphics(on);
+    widget.health?.event('safe graphics ${on ? 'on' : 'off'} (next start)');
+    if (mounted) setState(() => _safeGraphics = on);
+  }
+
+  List<Widget> get _settingsTab => [
+    BarPlaceSetting(place: _bar, onChanged: _setBar),
+    SettingSwitch(
+      key: const ValueKey('pdf-free-zoom'),
+      title: 'PDF zooms like the board',
+      subtitle: 'Move and zoom PDFs freely. Off: pages stay in the middle.',
+      value: _pdfFreeZoom,
+      onChanged: _setPdfFreeZoom,
+    ),
+    if (_safeGraphics case final safe?)
+      SettingSwitch(
+        key: const ValueKey('safe-graphics'),
+        title: 'Safe graphics',
+        subtitle:
+            'Older, simpler drawing for boards that freeze. '
+            'Starts when Boarded opens again.',
+        value: safe,
+        onChanged: _setSafeGraphics,
+      ),
+  ];
 
   static Future<Directory> _imagesFolder() async => Directory(
     '${(await getApplicationSupportDirectory()).path}/boards/images',
@@ -561,11 +553,13 @@ class _BoardScreenState extends State<BoardScreen> {
     if (widget.health?.last.troubled ?? false) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _troubleNotice());
     }
-    _settings.load().then((values) {
-      if (mounted && values['showSpeed'] == true) {
-        widget.speedMeter?.value = true;
-      }
-    }, onError: (Object _) {});
+    _settings.load().then(_useSettings, onError: (Object _) {});
+    if (widget.health?.native case final native?
+        when native.canSwitchGraphics) {
+      native.safeGraphics().then((safe) {
+        if (mounted) setState(() => _safeGraphics = safe);
+      });
+    }
     totalMemoryBytes().then((total) => _pdfBudget = PdfBudget.forMemory(total));
   }
 
@@ -667,7 +661,6 @@ class _BoardScreenState extends State<BoardScreen> {
     Tool.eraser,
     Tool.arrow,
     Tool.shapes,
-    Tool.ruler,
   };
 
   /// Exit (computers): save, then quit.
@@ -726,6 +719,7 @@ class _BoardScreenState extends State<BoardScreen> {
       random: widget.random,
     ),
     MoreTool.dice => DiceWindow(random: widget.random),
+    MoreTool.time || MoreTool.date || MoreTool.day => ClockWindow(show: tool),
     MoreTool.note || MoreTool.image => const SizedBox.shrink(),
   };
 
@@ -786,7 +780,23 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
+  final _stack = GlobalKey();
+
+  /// The middle of the tool tapped last: where its panel goes when the bar is
+  /// at the bottom.
+  double _panelX = 0;
+
   void _toolTapped(Tool tool) {
+    final button = GlobalObjectKey(_links[tool]!).currentContext
+        ?.findRenderObject();
+    if (button is RenderBox) {
+      _panelX = button
+          .localToGlobal(
+            button.size.center(Offset.zero),
+            ancestor: _stack.currentContext?.findRenderObject(),
+          )
+          .dx;
+    }
     if (tool == Tool.more) {
       // A menu, not a drawing tool: the chosen tool stays.
       setState(() => _panel = _panel == Tool.more ? null : Tool.more);
@@ -797,11 +807,8 @@ class _BoardScreenState extends State<BoardScreen> {
       return;
     }
     _tools.choose(tool);
-    // The shapes tool needs a shape, the ruler a geometry tool: their panels
-    // open straight away.
-    setState(
-      () => _panel = tool == Tool.shapes || tool == Tool.ruler ? tool : null,
-    );
+    // The shapes tool needs a shape: its panel opens straight away.
+    setState(() => _panel = tool == Tool.shapes ? tool : null);
     if (!tool.ready) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -848,13 +855,11 @@ class _BoardScreenState extends State<BoardScreen> {
     Tool.shapes => ShapePanel(tools: _tools, onChosen: _closePanels),
     Tool.arrow => ArrowPanel(tools: _tools),
     Tool.text => TextPanel(tools: _tools),
-    Tool.ruler => GeometryPanel(
-      tools: _activeGeometry,
-      onToggle: _toggleGeometry,
-    ),
     Tool.hand => null,
     Tool.more => MorePanel(
       onOpen: _openMoreTool,
+      geometry: _activeGeometry,
+      onToggleGeometry: _toggleGeometry,
       onExit: isDesktop ? _exit : null,
       onBackground: _mode == _Mode.pdf ? null : _openBackground,
     ),
@@ -977,11 +982,10 @@ class _BoardScreenState extends State<BoardScreen> {
     return Scaffold(
       key: _scaffold,
       backgroundColor: BoardedColors.board,
-      endDrawer: ActionsDrawer(
-        actions: _actions,
-        onExit: isDesktop ? _exit : null,
-      ),
-      // The right edge is for drawing; the grey handle opens the menu.
+      // One on each side: the handle opens the one opposite the main bar.
+      drawer: _sidePanel(left: true),
+      endDrawer: _sidePanel(left: false),
+      // The edges are for drawing; the grey handle opens the menu.
       drawerEdgeDragWidth: 0,
       body: SafeArea(
         child: Focus(
@@ -997,6 +1001,14 @@ class _BoardScreenState extends State<BoardScreen> {
       ),
     );
   }
+
+  Widget _sidePanel({required bool left}) => ActionsDrawer(
+    left: left,
+    actions: _actions,
+    debug: _debugActions,
+    settings: _settingsTab,
+    onExit: isDesktop ? _exit : null,
+  );
 
   Widget _boardPane() {
     final page = _document.currentPage;
@@ -1017,12 +1029,35 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
+  bool get _pdfAtRight => _pdfRect.right >= _screenSize.width - 1;
+
+  /// The PDF side is narrow and starts at the left edge, where the zoom and
+  /// undo pills are: its page button goes above them.
+  bool get _pdfBesidePills => _pdfRect.left < 1 && _pdfRect.width < 560;
+
+  /// How far a main bar at the bottom lies from the edge: beside the pills
+  /// where the screen is wide, else above them (and the page buttons).
+  double get _barBottom {
+    if (_mode != _Mode.split && _screenSize.width >= 940) return 12;
+    return _mode != _Mode.board && _pdfBesidePills ? 140 : 76;
+  }
+
+  /// Room for the main bar only where it floats over the chooser.
+  EdgeInsets get _pickerInset {
+    final split = _mode == _Mode.split;
+    return EdgeInsets.fromLTRB(
+      split && _bar == BarPlace.left && _pdfRect.left < 1 ? 84 : 24,
+      16,
+      split && _bar == BarPlace.right && _pdfAtRight ? 84 : 24,
+      split && _bar == BarPlace.bottom ? _barBottom + Toolbar.width : 0,
+    );
+  }
+
   Widget _pdfSide() {
     final session = _pdf;
     if (session == null) {
       return PdfPicker(
-        // Room for the toolbar only where it floats over the chooser.
-        leftInset: _mode == _Mode.split && _pdfRect.left < 1 ? 84 : 24,
+        inset: _pickerInset,
         library: _pdfLibrary,
         thumbnails: _thumbnails,
         onOpen: _openPdf,
@@ -1038,7 +1073,7 @@ class _BoardScreenState extends State<BoardScreen> {
         edits: _pdfEdits,
         images: _images,
         onTouched: () => _touched(pdf: true),
-        besidePills: _pdfRect.left < 1 && _pdfRect.width < 560,
+        besidePills: _pdfBesidePills,
         geometry: _pdfGeometryOf(session),
         clean: _cleanNow,
         // Split screen keeps its buttons: the board beside needs them.
@@ -1054,8 +1089,12 @@ class _BoardScreenState extends State<BoardScreen> {
       edits: _pdfEdits,
       images: _images,
       onTouched: () => _touched(pdf: true),
-      besidePills: _pdfRect.left < 1 && _pdfRect.width < 560,
-      besideHandle: _pdfRect.right >= _screenSize.width - 1,
+      besidePills: _pdfBesidePills,
+      rightInset: !_pdfAtRight
+          ? 0
+          : _bar == BarPlace.right
+          ? 12 + Toolbar.width + 8
+          : 30,
       geometry: _pdfGeometryOf(session),
     );
   }
@@ -1115,19 +1154,22 @@ class _BoardScreenState extends State<BoardScreen> {
     // slide show hides them all.
     final toolsShown = (boardShown || _pdf != null) && !clean;
     return Stack(
+      key: _stack,
       children: [
         Positioned.fill(child: panes),
         if (toolsShown)
           Positioned(
-            left: 12,
-            top: 12,
-            bottom: 76, // keep clear of the zoom and undo/redo pills
+            left: _bar == BarPlace.right ? null : 12,
+            right: _bar == BarPlace.left ? null : 12,
+            top: _bar == BarPlace.bottom ? null : 12,
+            // Beside: keep clear of the zoom, undo and page pills.
+            bottom: _bar == BarPlace.bottom ? _barBottom : 76,
             child: Center(
               child: Toolbar(
                 tools: _tools,
                 onTap: _toolTapped,
                 links: _links,
-                openPanel: _panel,
+                place: _bar,
               ),
             ),
           ),
@@ -1178,12 +1220,16 @@ class _BoardScreenState extends State<BoardScreen> {
           ),
         if (!clean)
           Positioned(
-            right: 0,
+            left: _bar == BarPlace.right ? 0 : null,
+            right: _bar == BarPlace.right ? null : 0,
             top: 0,
             bottom: 0,
             child: Center(
               child: ActionsHandle(
-                onOpen: () => _scaffold.currentState!.openEndDrawer(),
+                left: _bar == BarPlace.right,
+                onOpen: () => _bar == BarPlace.right
+                    ? _scaffold.currentState!.openDrawer()
+                    : _scaffold.currentState!.openEndDrawer(),
               ),
             ),
           ),
@@ -1213,42 +1259,93 @@ class _BoardScreenState extends State<BoardScreen> {
               ),
             ),
           ),
-        // Page background: beside the toolbar, in the middle of the screen
+        // Page background: beside the main bar, in the middle of the screen
         // (it is tall: it scrolls when the screen is short).
         if (_backgroundOpen && boardShown)
-          Positioned(
-            left: 12 + Toolbar.width + 14,
-            top: 12,
-            bottom: 12,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: KeyedSubtree(
-                key: const ValueKey('panel-background'),
-                child: BackgroundPanel(
-                  page: _document.currentPage.background,
-                  tools: _tools,
-                  onEveryPage: _useBackgroundOnEveryPage,
+          if (_bar == BarPlace.bottom)
+            _aboveBar(_backgroundPanel())
+          else
+            Positioned(
+              left: _bar == BarPlace.left ? 12 + Toolbar.width + 14 : null,
+              right: _bar == BarPlace.right ? 12 + Toolbar.width + 14 : null,
+              top: 12,
+              bottom: 12,
+              child: Center(child: _backgroundPanel()),
+            ),
+        // Tool panels and the 3-dot menu open above any floating window.
+        if (_panel case final tool? when toolsShown)
+          if (_panelFor(tool) case final panel?)
+            if (_bar == BarPlace.bottom)
+              _aboveBar(
+                SingleChildScrollView(
+                  key: ValueKey('panel-${tool.name}'),
+                  child: panel,
+                ),
+              )
+            else
+              Positioned(
+                left: 0,
+                top: 0,
+                child: CompositedTransformFollower(
+                  link: _links[tool]!,
+                  targetAnchor: _bar == BarPlace.left
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  followerAnchor: _bar == BarPlace.left
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  offset: Offset(_bar == BarPlace.left ? 14 : -14, 0),
+                  child: KeyedSubtree(
+                    key: ValueKey('panel-${tool.name}'),
+                    child: panel,
+                  ),
                 ),
               ),
-            ),
-          ),
-        // Tool panels and the 3-dot menu open above any floating window.
-        if (_panel case final tool? when toolsShown && _panelFor(tool) != null)
-          Positioned(
-            left: 0,
-            top: 0,
-            child: CompositedTransformFollower(
-              link: _links[tool]!,
-              targetAnchor: Alignment.centerRight,
-              followerAnchor: Alignment.centerLeft,
-              offset: const Offset(14, 0),
-              child: KeyedSubtree(
-                key: ValueKey('panel-${tool.name}'),
-                child: _panelFor(tool)!,
-              ),
-            ),
-          ),
       ],
     );
   }
+
+  Widget _backgroundPanel() => KeyedSubtree(
+    key: const ValueKey('panel-background'),
+    child: BackgroundPanel(
+      page: _document.currentPage.background,
+      tools: _tools,
+      onEveryPage: _useBackgroundOnEveryPage,
+    ),
+  );
+
+  /// A panel of a main bar at the bottom: above the tapped tool, on screen.
+  Widget _aboveBar(Widget panel) => Positioned.fill(
+    child: CustomSingleChildLayout(
+      delegate: _AboveBar(x: _panelX, bottom: _barBottom + Toolbar.width + 14),
+      child: panel,
+    ),
+  );
+}
+
+class _AboveBar extends SingleChildLayoutDelegate {
+  const _AboveBar({required this.x, required this.bottom});
+
+  final double x, bottom;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints box) =>
+      BoxConstraints.loose(
+        Size(
+          math.max(0, box.maxWidth - 24),
+          math.max(0, box.maxHeight - bottom - 12),
+        ),
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    (x - child.width / 2).clamp(
+      12,
+      math.max(12, size.width - 12 - child.width),
+    ),
+    size.height - bottom - child.height,
+  );
+
+  @override
+  bool shouldRelayout(_AboveBar old) => old.x != x || old.bottom != bottom;
 }

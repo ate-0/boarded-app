@@ -33,13 +33,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('panel-more')), findsOneWidget);
     for (final name in [
-      'calculator',
-      'timer',
-      'stopwatch',
+      'tools',
+      'dateAndTime',
+      'geometry',
       'note',
       'image',
-      'picker',
-      'dice',
+      'background',
     ]) {
       expect(find.byKey(ValueKey('more-$name')), findsOneWidget, reason: name);
     }

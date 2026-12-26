@@ -5,6 +5,7 @@ import 'package:boarded/geometry/geometry_tool.dart';
 import 'package:boarded/geometry/geometry_tools.dart';
 import 'package:boarded/tools/tool.dart';
 import 'package:boarded/tools/toolbar.dart';
+import 'package:boarded/widgets/controls.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,36 +27,40 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> openGeometry(WidgetTester tester) async {
+  await tapKey(tester, 'tool-more');
+  await tapKey(tester, 'more-geometry');
+}
+
 ToolController toolsOf(WidgetTester tester) =>
     tester.widget<Toolbar>(find.byType(Toolbar)).tools;
 
 void main() {
-  testWidgets('the ruler is a tool of its own: chosen, the pen is not', (
+  testWidgets('the geometry tools are text in the 3-dot menu; the pen stays', (
     tester,
   ) async {
     await pumpApp(tester);
-    await tapKey(tester, 'tool-ruler');
-    expect(find.byKey(const ValueKey('panel-ruler')), findsOneWidget);
-    expect(toolsOf(tester).tool, Tool.ruler);
-    expect(tester.widget<Toolbar>(find.byType(Toolbar)).openPanel, Tool.ruler);
+    expect(find.byKey(const ValueKey('tool-ruler')), findsNothing);
+    await openGeometry(tester);
     for (final kind in GeometryKind.values) {
-      expect(find.byKey(ValueKey('geometry-${kind.name}')), findsOneWidget);
+      final entry = find.byKey(ValueKey('geometry-${kind.name}'));
+      expect(entry, findsOneWidget);
       expect(find.text(kind.label), findsOneWidget);
+      expect(
+        find.descendant(of: entry, matching: find.byType(SymbolIcon)),
+        findsNothing,
+      );
     }
-    await tapKey(tester, 'tool-ruler');
-    expect(find.byKey(const ValueKey('panel-ruler')), findsNothing);
-    expect(toolsOf(tester).tool, Tool.ruler, reason: 'still the ruler');
-    // The pen again: only the pen is chosen, the ruler's panel stays shut.
-    await tapKey(tester, 'tool-pen');
     expect(toolsOf(tester).tool, Tool.pen);
-    expect(tester.widget<Toolbar>(find.byType(Toolbar)).openPanel, isNull);
+    await tapKey(tester, 'more-back');
+    expect(find.byKey(const ValueKey('more-tools')), findsOneWidget);
   });
 
   testWidgets('a tool is laid in the middle of the page, and taken away', (
     tester,
   ) async {
     await pumpApp(tester);
-    await tapKey(tester, 'tool-ruler');
+    await openGeometry(tester);
     await tapKey(tester, 'geometry-ruler');
     final ruler = geometry(tester).of(GeometryKind.ruler)!;
     expect((ruler.centre - visibleMiddle(tester)).distance, lessThan(1e-6));
@@ -90,7 +95,7 @@ void main() {
 
   testWidgets('a tool stays on the page it was put on', (tester) async {
     await pumpApp(tester);
-    await tapKey(tester, 'tool-ruler');
+    await openGeometry(tester);
     await tapKey(tester, 'geometry-ruler');
     final first = geometry(tester);
     expect(first.tools, hasLength(1));
@@ -104,9 +109,9 @@ void main() {
 
   testWidgets('nothing is drawn again while nothing moves', (tester) async {
     await pumpApp(tester);
-    await tapKey(tester, 'tool-ruler');
+    await openGeometry(tester);
     await tapKey(tester, 'geometry-ruler');
-    await tapKey(tester, 'tool-ruler'); // close the panel
+    await tapKey(tester, 'tool-more'); // close the panel
     final g = geometry(tester);
     final before = g.paints;
     expect(before, greaterThan(0));
@@ -119,7 +124,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tapKey(tester, 'tool-ruler');
+    await openGeometry(tester);
     for (final kind in GeometryKind.values) {
       await tapKey(tester, 'geometry-${kind.name}');
     }

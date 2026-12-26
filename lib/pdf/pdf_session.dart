@@ -100,6 +100,11 @@ class PdfSession implements OpenDocument {
   @override
   final ZoomPan viewport;
 
+  /// Free: zooms and moves like the board, without the PDF's own rules
+  /// (Settings).
+  set freeZoom(bool free) =>
+      viewport.limits = free ? null : PdfViewLimits(layout);
+
   /// The view was saved last time (otherwise the pane fits the page width).
   @override
   final bool restoredView;

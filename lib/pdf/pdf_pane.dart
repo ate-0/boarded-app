@@ -23,7 +23,7 @@ class PdfPane extends StatefulWidget {
     this.images,
     this.onTouched,
     this.besidePills = false,
-    this.besideHandle = false,
+    this.rightInset = 0,
     this.geometry,
   });
 
@@ -41,9 +41,9 @@ class PdfPane extends StatefulWidget {
   /// goes above the zoom and undo buttons.
   final bool besidePills;
 
-  /// The pane reaches the screen's right edge, where the 3-dot menu's handle
-  /// is: the scroll bar stays left of it.
-  final bool besideHandle;
+  /// Room the scroll bar leaves on the right, where the side panel's handle or
+  /// the main bar is.
+  final double rightInset;
 
   /// The space left above a page shown at the top (as when the PDF opens).
   static double marginFor(double width) => width < 600 ? 12.0 : 32.0;
@@ -151,7 +151,7 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
             top: 8,
             // Above the page button.
             bottom: (widget.besidePills ? 76 : 12) + 56,
-            right: widget.besideHandle ? 30 : 0,
+            right: widget.rightInset,
             width: PdfScrollBar.width,
             child: PdfScrollBar(
               session: session,

@@ -571,6 +571,10 @@ void main() {
       Future<void> open(String name) async {
         await tester.tap(find.byKey(const ValueKey('tool-more')));
         await tester.pumpAndSettle();
+        if (name != 'note') {
+          await tester.tap(find.byKey(const ValueKey('more-tools')));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.byKey(ValueKey('more-$name')));
         await tester.pumpAndSettle();
       }

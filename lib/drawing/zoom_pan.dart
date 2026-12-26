@@ -18,14 +18,19 @@ abstract class ViewLimits {
 /// How a page is shown: zoom ([scale]) and position ([offset]).
 /// screen = page × scale + offset.
 class ZoomPan extends ChangeNotifier {
-  ZoomPan({double scale = 1, this._offset = Offset.zero, this.limits})
+  ZoomPan({double scale = 1, this._offset = Offset.zero, this._limits})
     : _scale = scale.clamp(minScale, maxScale);
 
   static const double minScale = 0.25;
   static const double maxScale = 4;
 
   /// Extra rules for this view (null: free, between [minScale] and [maxScale]).
-  final ViewLimits? limits;
+  ViewLimits? get limits => _limits;
+  ViewLimits? _limits;
+  set limits(ViewLimits? next) {
+    _limits = next;
+    setView(_scale, _offset);
+  }
 
   double _scale;
   Offset _offset;

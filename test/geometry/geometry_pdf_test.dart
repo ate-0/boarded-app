@@ -71,9 +71,10 @@ DrawingSurface surfaceOf(WidgetTester tester, Finder f) =>
     tester.widget<DrawingSurface>(f);
 
 Future<void> addTool(WidgetTester tester, GeometryKind kind) async {
-  await tapKey(tester, 'tool-ruler');
+  await tapKey(tester, 'tool-more');
+  await tapKey(tester, 'more-geometry');
   await tapKey(tester, 'geometry-${kind.name}');
-  await tapKey(tester, 'tool-ruler'); // close the panel
+  await tapKey(tester, 'tool-more'); // close the panel
 }
 
 Future<void> stylusLine(WidgetTester tester, Offset a, Offset b) async {

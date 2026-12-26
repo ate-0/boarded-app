@@ -5,14 +5,13 @@ import 'package:flutter/foundation.dart';
 import '../drawing/items.dart';
 import 'palette.dart';
 
-/// The tools on the left toolbar, top to bottom as in the concept.
+/// The tools on the main bar, in order as in the concept.
 enum Tool {
   select('Select'),
   hand('Hand'),
   pen('Pen'),
   marker('Marker'),
   eraser('Eraser'),
-  ruler('Ruler'),
   text('Text'),
   shapes('Shapes'),
   arrow('Arrow'),

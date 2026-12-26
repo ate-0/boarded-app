@@ -240,18 +240,18 @@ void main() {
         expect(find.byKey(const ValueKey('trouble-notice')), findsOneWidget);
         expect(find.text('Copy crash report'), findsOneWidget);
 
-        // The actions menu: Crash report, with the safe graphics switch.
+        // The side panel: safe graphics in Settings, the crash log in Debug.
         await tester.tap(find.byKey(const ValueKey('actions-handle')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('action-crash-report')));
+        await tester.tap(find.byKey(const ValueKey('tab-settings')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('crash-report')), findsOneWidget);
-        expect(find.textContaining('It stopped answering'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('safe-graphics')));
         await tester.pumpAndSettle();
         expect(native.safe, isTrue);
 
-        await tester.tap(find.byKey(const ValueKey('copy-crash-report')));
+        await tester.tap(find.byKey(const ValueKey('tab-debug')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('action-crash-report')));
         await tester.pumpAndSettle();
         expect(copied, isNotNull);
         expect(copied, contains('Boarded crash report'));

@@ -6,6 +6,7 @@ import 'package:boarded/more/dice_window.dart';
 import 'package:boarded/more/insert_image.dart';
 import 'package:boarded/storage/board_store.dart';
 import 'package:boarded/storage/settings_store.dart';
+import 'package:boarded/tools/more_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +42,15 @@ Future<Rig> pumpApp(WidgetTester tester) async {
 Future<void> openMore(WidgetTester tester, String name) async {
   await tester.tap(find.byKey(const ValueKey('tool-more')));
   await tester.pumpAndSettle();
+  final list = MoreTool.tools.any((t) => t.name == name)
+      ? 'tools'
+      : MoreTool.dateAndTime.any((t) => t.name == name)
+      ? 'dateAndTime'
+      : null;
+  if (list != null) {
+    await tester.tap(find.byKey(ValueKey('more-$list')));
+    await tester.pumpAndSettle();
+  }
   await tester.tap(find.byKey(ValueKey('more-$name')));
   await tester.pump();
 }

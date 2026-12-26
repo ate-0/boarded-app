@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../tools/panels/more_panel.dart';
+import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
 
-/// The grey bar on the right edge of the board (concept: "Actions menu").
-/// Tapping it, or swiping in from the right edge, opens [ActionsDrawer].
+/// The grey bar on the edge of the board; tapping it opens [ActionsDrawer].
 class ActionsHandle extends StatelessWidget {
-  const ActionsHandle({super.key, required this.onOpen});
+  const ActionsHandle({super.key, required this.onOpen, this.left = false});
+
+  /// On the left edge (the main bar is on the right).
+  final bool left;
 
   final VoidCallback onOpen;
 
@@ -27,10 +30,10 @@ class ActionsHandle extends StatelessWidget {
           width: 28,
           height: height,
           child: Align(
-            alignment: Alignment.centerRight,
+            alignment: left ? Alignment.centerLeft : Alignment.centerRight,
             child: Container(
               width: 6,
-              margin: const EdgeInsets.only(right: 6),
+              margin: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 color: BoardedColors.handle,
                 borderRadius: BorderRadius.circular(3),
@@ -64,55 +67,150 @@ class BoardAction {
   final VoidCallback onTap;
 }
 
-/// The actions menu sliding in from the right; the board dims behind it.
-/// From the concept: PDF mode first (board -> PDF picker, PDF mode -> board);
-/// then split screen, and what fits the mode the app is in.
+/// The side panel sliding in over the dimmed board, in three tabs: Quick
+/// actions (what fits the mode the app is in), Debug and Settings.
 class ActionsDrawer extends StatelessWidget {
-  const ActionsDrawer({super.key, required this.actions, this.onExit});
+  const ActionsDrawer({
+    super.key,
+    required this.actions,
+    required this.debug,
+    required this.settings,
+    this.onExit,
+    this.left = false,
+  });
 
-  final List<BoardAction> actions;
+  final List<BoardAction> actions, debug;
+  final List<Widget> settings;
 
   /// The red Exit button (computers only).
   final VoidCallback? onExit;
 
+  /// Slides in from the left (the main bar is on the right).
+  final bool left;
+
+  static const _corner = Radius.circular(18);
+
   @override
   Widget build(BuildContext context) => Drawer(
     width: 320,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.horizontal(left: Radius.circular(18)),
+    shape: RoundedRectangleBorder(
+      borderRadius: left
+          ? const BorderRadius.horizontal(right: _corner)
+          : const BorderRadius.horizontal(left: _corner),
     ),
     child: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Text(
-              'Boarded',
-              style: TextStyle(color: BoardedColors.onPanelMuted, fontSize: 13),
+      child: DefaultTabController(
+        length: 3,
+        child: Column(
+          children: [
+            const TabBar(
+              labelPadding: EdgeInsets.symmetric(horizontal: 4),
+              labelColor: BoardedColors.onPanel,
+              unselectedLabelColor: BoardedColors.onPanelMuted,
+              indicatorColor: BoardedColors.accent,
+              dividerColor: BoardedColors.panelRaised,
+              tabs: [
+                Tab(key: ValueKey('tab-actions'), text: 'Quick actions'),
+                Tab(key: ValueKey('tab-debug'), text: 'Debug'),
+                Tab(key: ValueKey('tab-settings'), text: 'Settings'),
+              ],
             ),
-          ),
-          for (final a in actions)
-            _ActionTile(
-              key: ValueKey(a.key),
-              icon: a.icon,
-              title: a.title,
-              subtitle: a.subtitle,
-              onTap: a.onTap,
-              mirrored: a.mirrored,
-            ),
-          if (onExit != null) ...[
-            const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: ExitButton(
-                key: const ValueKey('action-exit'),
-                onExit: onExit!,
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _page([
+                    ...actions.map(_tile),
+                    if (onExit != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
+                        child: ExitButton(
+                          key: const ValueKey('action-exit'),
+                          onExit: onExit!,
+                        ),
+                      ),
+                  ]),
+                  _page(debug.map(_tile).toList()),
+                  _page(settings),
+                ],
               ),
             ),
           ],
-        ],
+        ),
       ),
+    ),
+  );
+
+  Widget _page(List<Widget> children) =>
+      ListView(padding: const EdgeInsets.all(12), children: children);
+
+  Widget _tile(BoardAction a) => _ActionTile(
+    key: ValueKey(a.key),
+    icon: a.icon,
+    title: a.title,
+    subtitle: a.subtitle,
+    onTap: a.onTap,
+    mirrored: a.mirrored,
+  );
+}
+
+const _titleStyle = TextStyle(
+  color: BoardedColors.onPanel,
+  fontSize: 16,
+  fontWeight: FontWeight.w600,
+);
+const _detailStyle = TextStyle(color: BoardedColors.onPanelMuted, fontSize: 13);
+
+/// A switch in the Settings tab.
+class SettingSwitch extends StatelessWidget {
+  const SettingSwitch({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title, subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+    title: Text(title, style: _titleStyle),
+    subtitle: Text(subtitle, style: _detailStyle),
+    value: value,
+    onChanged: onChanged,
+  );
+}
+
+/// Settings: "Main bar place", left, right or bottom.
+class BarPlaceSetting extends StatelessWidget {
+  const BarPlaceSetting({
+    super.key,
+    required this.place,
+    required this.onChanged,
+  });
+
+  final BarPlace place;
+  final ValueChanged<BarPlace> onChanged;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+    title: const Text('Main bar place', style: _titleStyle),
+    trailing: DropdownButton<BarPlace>(
+      key: const ValueKey('bar-place'),
+      value: place,
+      dropdownColor: BoardedColors.panelRaised,
+      iconEnabledColor: BoardedColors.onPanel,
+      style: Theme.of(context).textTheme.bodyLarge!
+          .copyWith(color: BoardedColors.onPanel),
+      items: [
+        for (final p in BarPlace.values)
+          DropdownMenuItem(value: p, child: Text(p.label)),
+      ],
+      onChanged: (p) => onChanged(p!),
     ),
   );
 }
@@ -139,18 +237,8 @@ class _ActionTile extends StatelessWidget {
     leading: mirrored
         ? Transform.flip(flipX: true, child: SymbolIcon(icon))
         : SymbolIcon(icon),
-    title: Text(
-      title,
-      style: const TextStyle(
-        color: BoardedColors.onPanel,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    subtitle: Text(
-      subtitle,
-      style: const TextStyle(color: BoardedColors.onPanelMuted, fontSize: 13),
-    ),
+    title: Text(title, style: _titleStyle),
+    subtitle: Text(subtitle, style: _detailStyle),
     onTap: onTap,
   );
 }
