@@ -198,7 +198,8 @@ Future<({ui.Image picture, Rect part})?> _written(
 Rect _boundsOf(List<BoardItem> items) =>
     items.map((i) => i.bounds).reduce((a, b) => a.expandToInclude(b));
 
-/// Makes a file with [write], then asks where to keep it and says how it went.
+/// Makes a file with [write], then asks where to keep it. Speaks up only when
+/// that went wrong, or when they did not choose the place themselves.
 Future<void> saveCopy(
   BuildContext context, {
   required String name,
@@ -263,7 +264,8 @@ String writtenFileName(String name) {
 const _storage = MethodChannel('boarded/storage');
 
 /// Android and computers ask where; on an iPhone or iPad it goes to Boarded's
-/// folder in the Files app.
+/// folder in the Files app. Gives what must still be said: nothing when it is
+/// saved where they chose.
 Future<String?> keepOnDevice(File made, String name, String? original) async {
   if (Platform.isAndroid) {
     return _storage.invokeMethod<String>('saveAs', {
@@ -299,7 +301,7 @@ Future<String?> keepOnDevice(File made, String name, String? original) async {
         'Choose another name.';
   }
   await made.copy(to);
-  return 'Saved.';
+  return null;
 }
 
 /// [path], or with a number behind the name when that is taken.

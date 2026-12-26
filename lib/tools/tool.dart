@@ -21,10 +21,6 @@ enum Tool {
   const Tool(this.label);
 
   final String label;
-
-  /// Built so far: every tool now. One still to come returns false here and
-  /// says when it arrives instead of being chosen (see docs/PLAN.md).
-  bool get ready => true;
 }
 
 /// The three eraser types from the concept.

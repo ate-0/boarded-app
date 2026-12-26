@@ -175,7 +175,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('bg-every-page')));
     await tester.pump();
-    expect(find.text('Background used on all 3 pages.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     for (var i = 0; i < 3; i++) {
       expect(
         (await savedBackground(tester, store, page: i))['style'],

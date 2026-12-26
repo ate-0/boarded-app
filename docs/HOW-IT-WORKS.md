@@ -124,6 +124,14 @@ glide on until a touch or the last page (`PdfPaneState._glide`); the board does 
 a time, each with its own notes. No animations, video or sound. Common fonts the device lacks are replaced by ones of the
 same width.
 
+Text that must fit its box is made smaller until it does (`slide_text.dart`). Boarded also makes it smaller, down to 40 %,
+when a table or a chart lies on part of it; PowerPoint leaves that part hidden. Pictures do not count: they are often see
+through, like the writing in a saved copy.
+
+**Messages at the bottom.** Only for trouble: Boarded froze or closed, a file could not be opened or saved, the board is
+not being saved. Two exceptions: *Undo* after deleting pages, and where a copy went when there was no window to choose the
+place. What cannot be done yet is grey in the side panel, with the reason under it.
+
 **Split screen.** Board on one side, file on the other, with a divider to drag. Each side has its own zoom button. While no
 file is open, all the tools lie on the board's side.
 

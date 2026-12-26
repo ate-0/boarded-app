@@ -473,7 +473,7 @@ void shapesAndArrows() {
     await tester.tap(find.byKey(const ValueKey('shape-colour-eyedropper')));
     await tester.pump();
     expect(find.byKey(const ValueKey('panel-shapes')), findsNothing);
-    expect(find.text('Tap the board to pick a color.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     await tester.tapAt(const Offset(600, 402)); // the green line
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),

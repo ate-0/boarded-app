@@ -64,7 +64,9 @@ class BoardAction {
   final bool mirrored;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+
+  /// Null when there is nothing to do yet; the [subtitle] says why.
+  final VoidCallback? onTap;
 }
 
 /// The side panel sliding in over the dimmed board, in three tabs: Quick
@@ -228,18 +230,22 @@ class _ActionTile extends StatelessWidget {
   final String icon;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool mirrored;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    leading: mirrored
-        ? Transform.flip(flipX: true, child: SymbolIcon(icon))
-        : SymbolIcon(icon),
-    title: Text(title, style: _titleStyle),
-    subtitle: Text(subtitle, style: _detailStyle),
-    onTap: onTap,
+  Widget build(BuildContext context) => Opacity(
+    opacity: onTap == null ? 0.5 : 1,
+    child: ListTile(
+      enabled: onTap != null,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: mirrored
+          ? Transform.flip(flipX: true, child: SymbolIcon(icon))
+          : SymbolIcon(icon),
+      title: Text(title, style: _titleStyle),
+      subtitle: Text(subtitle, style: _detailStyle),
+      onTap: onTap,
+    ),
   );
 }
 

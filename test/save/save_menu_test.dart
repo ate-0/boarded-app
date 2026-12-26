@@ -44,12 +44,17 @@ Future<void> action(WidgetTester tester, String key) async {
   await settle(tester);
 }
 
+Future<void> closeMenu(WidgetTester tester) async {
+  await tester.tapAt(const Offset(40, 400)); // beside the menu
+  await tester.pumpAndSettle();
+}
+
 Future<void> pumpBoard(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   kept.clear();
-  answer = 'Saved.';
+  answer = null;
   await tester.pumpWidget(
     MaterialApp(
       home: BoardScreen(
@@ -86,15 +91,15 @@ void main() {
   testWidgets('the board, as a picture and as a PDF', (tester) async {
     await pumpBoard(tester);
     await action(tester, 'action-save-picture');
-    expect(find.text('This page is still empty.'), findsOneWidget);
-    await action(tester, 'action-save-board');
-    expect(find.text('The board is still empty.'), findsOneWidget);
+    expect(find.text('This page is still empty'), findsOneWidget);
+    expect(find.text('The board is still empty'), findsOneWidget);
     expect(kept, isEmpty);
+    await closeMenu(tester);
 
     await write(tester);
     await action(tester, 'action-save-picture');
     expect(find.byKey(const ValueKey('saving')), findsNothing);
-    expect(find.text('Saved.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     await action(tester, 'action-save-board');
     final [(png, pngBytes, _), (pdf, pdfBytes, original)] = kept;
     expect(png, matches(r'^Board \d{4}-\d\d-\d\d\.png$'));
@@ -105,19 +110,16 @@ void main() {
     expect(find.byKey(const ValueKey('action-save-file')), findsNothing);
   });
 
-  testWidgets('changed their mind: nothing is said; a full disk is', (
-    tester,
-  ) async {
+  testWidgets('a full disk is said, and so is where it went', (tester) async {
     await pumpBoard(tester);
     await write(tester);
-    answer = null;
-    await action(tester, 'action-save-picture');
-    expect(kept, hasLength(1));
-    expect(find.byType(SnackBar), findsNothing);
     answer = 'fails';
     await action(tester, 'action-save-picture');
     expect(find.text('That could not be saved.'), findsOneWidget);
     expect(temp.listSync(), isEmpty, reason: 'nothing left behind');
+    answer = 'Saved in Download, as Board.png.';
+    await action(tester, 'action-save-picture');
+    expect(find.text('Saved in Download, as Board.png.'), findsOneWidget);
   });
 
   testWidgets('a PowerPoint, once something is written on it', (tester) async {
@@ -127,13 +129,15 @@ void main() {
     await settle(tester);
     await settle(tester);
     await action(tester, 'action-save-file');
-    expect(find.text('Nothing is written on it yet.'), findsOneWidget);
+    expect(find.text('Nothing is written on it yet'), findsOneWidget);
+    expect(kept, isEmpty);
+    await closeMenu(tester);
     await write(tester);
     await action(tester, 'action-save-file');
     final (name, start, original) = kept.single;
     expect(name, 'text (with writing).pptx');
     expect(start, startsWith('PK'));
     expect(original, endsWith('test/slides/data/text.pptx'));
-    expect(find.text('Saved.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

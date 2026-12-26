@@ -372,7 +372,6 @@ void main() {
         expect(copied, contains('START pid 42'));
         expect(copied, contains('safe graphics on (next start)'));
         expect(copied, contains('E/flutter: system line'));
-        expect(find.textContaining('Crash report copied'), findsOneWidget);
         await tester.pump(const Duration(seconds: 15));
         await tester.pumpAndSettle();
       },

@@ -480,20 +480,27 @@ class _BoardScreenState extends State<BoardScreen> {
         _closePdf();
       },
     );
+    final emptyPage = _document.currentPage.content.items.isEmpty;
+    final emptyBoard = Iterable<int>.generate(_document.pageCount)
+        .every((i) => _document.pageAt(i).content.items.isEmpty);
     final saveBoard = [
       BoardAction(
         key: 'action-save-picture',
         icon: 'image',
         title: 'Save this page as a picture',
-        subtitle: 'What is on the page now, as a PNG file',
-        onTap: _savePicture,
+        subtitle: emptyPage
+            ? 'This page is still empty'
+            : 'What is on the page now, as a PNG file',
+        onTap: emptyPage ? null : _savePicture,
       ),
       BoardAction(
         key: 'action-save-board',
         icon: 'save',
         title: 'Save the board as a PDF',
-        subtitle: 'All its pages, to print or to share',
-        onTap: _saveBoardPdf,
+        subtitle: emptyBoard
+            ? 'The board is still empty'
+            : 'All its pages, to print or to share',
+        onTap: emptyBoard ? null : _saveBoardPdf,
       ),
     ];
     final saveFile = [
@@ -504,8 +511,10 @@ class _BoardScreenState extends State<BoardScreen> {
           title: session is SlideSession
               ? 'Save the PowerPoint with your writing'
               : 'Save the PDF with your writing',
-          subtitle: 'As a new file. This one stays as it is',
-          onTap: () => _saveWritten(session),
+          subtitle: hasNotes(session)
+              ? 'As a new file. This one stays as it is'
+              : 'Nothing is written on it yet',
+          onTap: hasNotes(session) ? () => _saveWritten(session) : null,
         ),
     ];
     return switch (_mode) {
@@ -539,44 +548,29 @@ class _BoardScreenState extends State<BoardScreen> {
   void _savePicture() {
     final page = _document.currentPage;
     _save(
-      empty: page.content.items.isEmpty ? 'This page is still empty.' : null,
       name: boardFileName('png'),
       write: (to) => writeBoardPicture(page, _images, to),
     );
   }
 
   void _saveBoardPdf() => _save(
-    empty:
-        Iterable<int>.generate(_document.pageCount)
-            .every((i) => _document.pageAt(i).content.items.isEmpty)
-        ? 'The board is still empty.'
-        : null,
     name: boardFileName('pdf'),
     write: (to) => writeBoardPdf(_document, _images, to),
   );
 
   void _saveWritten(OpenDocument session) => _save(
-    empty: hasNotes(session) ? null : 'Nothing is written on it yet.',
     name: writtenFileName(session.name),
     write: (to) => writeWithNotes(session, _images, to),
     original: _pdfPath,
   );
 
-  /// Saves a copy, or says why there is nothing to save ([empty]).
   void _save({
-    required String? empty,
     required String name,
     required Future<void> Function(File to) write,
     String? original,
   }) {
     _closeMenu();
     _closePanels();
-    if (empty != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(empty)));
-      return;
-    }
     widget.health?.event('saving a ${name.split('.').last} copy');
     saveCopy(
       context,
@@ -603,7 +597,7 @@ class _BoardScreenState extends State<BoardScreen> {
         subtitle: 'If Boarded froze or closed. No drawings or files in it',
         onTap: () {
           _closeMenu();
-          copyCrashReport(context, widget.health!);
+          copyCrashReport(widget.health!);
         },
       ),
   ];
@@ -730,7 +724,7 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
-  bool _eyedropperHint = false;
+  bool _picking = false;
 
   /// Any panel can start the eyedropper: close the panels so the board is in view.
   Tool? _loggedTool;
@@ -741,15 +735,8 @@ class _BoardScreenState extends State<BoardScreen> {
       widget.health?.event('tool ${_tools.tool.name}');
     }
     final waiting = _tools.eyedropper != null;
-    if (waiting && !_eyedropperHint) {
-      _closePanels();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Tap the board to pick a color.')),
-        );
-    }
-    _eyedropperHint = waiting;
+    if (waiting && !_picking) _closePanels();
+    _picking = waiting;
   }
 
   Future<void> _flush() => Future.wait([
@@ -905,13 +892,6 @@ class _BoardScreenState extends State<BoardScreen> {
     _tools.choose(tool);
     // The shapes tool needs a shape: its panel opens straight away.
     setState(() => _panel = tool == Tool.shapes ? tool : null);
-    if (!tool.ready) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('${tool.label} arrives in a later beta.')),
-        );
-    }
   }
 
   /// True when one was open.
@@ -928,22 +908,6 @@ class _BoardScreenState extends State<BoardScreen> {
     _panel = null;
     _backgroundOpen = true;
   });
-
-  void _useBackgroundOnEveryPage() {
-    _document.useBackgroundOnEveryPage();
-    final n = _document.pageCount;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            n == 1
-                ? 'There is one page; new pages take this background too.'
-                : 'Background used on all $n pages.',
-          ),
-        ),
-      );
-  }
 
   Widget? _panelFor(Tool tool) => switch (tool) {
     Tool.pen || Tool.marker => InkPanel(tool: tool, tools: _tools),
@@ -1105,12 +1069,16 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
-  Widget _sidePanel({required bool left}) => ActionsDrawer(
-    left: left,
-    actions: _actions,
-    debug: _debugActions,
-    settings: _settingsTab,
-    onExit: isDesktop ? _exit : null,
+  /// Made anew each time it opens: what can be saved changes with every stroke,
+  /// which does not build this screen again.
+  Widget _sidePanel({required bool left}) => Builder(
+    builder: (_) => ActionsDrawer(
+      left: left,
+      actions: _actions,
+      debug: _debugActions,
+      settings: _settingsTab,
+      onExit: isDesktop ? _exit : null,
+    ),
   );
 
   Widget _boardPane() {
@@ -1443,7 +1411,7 @@ class _BoardScreenState extends State<BoardScreen> {
     child: BackgroundPanel(
       page: _document.currentPage.background,
       tools: _tools,
-      onEveryPage: _useBackgroundOnEveryPage,
+      onEveryPage: _document.useBackgroundOnEveryPage,
     ),
   );
 }

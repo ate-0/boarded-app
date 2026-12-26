@@ -170,12 +170,12 @@ class MainActivity : FlutterActivity() {
             contentResolver.openOutputStream(to, "wt")!!.use { out ->
                 file.inputStream().use { it.copyTo(out) }
             }
-            "Saved."
+            null
         }
     }
 
     /** Answers with what [work] gives, or that it went wrong. */
-    private fun reply(result: MethodChannel.Result, work: () -> String) {
+    private fun reply(result: MethodChannel.Result, work: () -> String?) {
         Thread {
             val answer = runCatching(work)
             runOnUiThread {
