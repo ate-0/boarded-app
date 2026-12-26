@@ -88,6 +88,9 @@ void main() {
       view,
     );
     final origin = tester.getTopLeft(find.byType(DrawingSurface));
+    await tester.tapAt(origin + at); // the first touch closes the menu
+    await tester.pumpAndSettle();
+    expect(geometry(tester).tools, hasLength(1));
     await tester.tapAt(origin + at);
     await tester.pumpAndSettle();
     expect(geometry(tester).tools, isEmpty);

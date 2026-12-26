@@ -26,7 +26,7 @@ int? parsePageNumber(String text, int count) {
   return n >= 1 ? n : null;
 }
 
-/// `‹  Page 3 / 12  ›` for a PDF, where the board has its next / new page
+/// `‹  3 / 12  ›` for a PDF, where the board has its next / new page
 /// button: ‹ and › go to the page before and after; tapping the number opens
 /// "Go to page".
 class PdfPageButton extends StatelessWidget {
@@ -38,7 +38,8 @@ class PdfPageButton extends StatelessWidget {
     this.noun = 'Page',
   });
 
-  /// What the pages are called: "Page", or "Slide" for a PowerPoint.
+  /// What the pages are called in tooltips and "Go to page": "Page", or
+  /// "Slide" for a PowerPoint.
   final String noun;
 
   /// The page shown, from 1.
@@ -70,7 +71,7 @@ class PdfPageButton extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               child: Text(
-                '$noun $page / $count',
+                '$page / $count',
                 style: const TextStyle(
                   color: BoardedColors.onPanel,
                   fontSize: 14,

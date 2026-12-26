@@ -83,7 +83,7 @@ void main() {
   testWidgets('the button shows the page and moves', (tester) async {
     await pumpApp(tester);
     await openPdf(tester);
-    expect(find.text('Page 1 / 12'), findsOneWidget);
+    expect(find.text('1 / 12'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('page-next')),
       findsNothing,
@@ -91,11 +91,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('pdf-page-next')));
     await tester.pumpAndSettle();
-    expect(find.text('Page 2 / 12'), findsOneWidget);
+    expect(find.text('2 / 12'), findsOneWidget);
     expect(topOnScreen(tester, 1), closeTo(32, 1));
     await tester.tap(find.byKey(const ValueKey('pdf-page-prev')));
     await tester.pumpAndSettle();
-    expect(find.text('Page 1 / 12'), findsOneWidget);
+    expect(find.text('1 / 12'), findsOneWidget);
     expect(topOnScreen(tester, 0), closeTo(32, 1));
   });
 
@@ -114,7 +114,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pdf-goto-go')));
     await tester.pumpAndSettle();
     expect(find.text('Go to page'), findsNothing);
-    expect(find.text('Page 7 / 12'), findsOneWidget);
+    expect(find.text('7 / 12'), findsOneWidget);
     expect(topOnScreen(tester, 6), closeTo(32, 1));
   });
 
@@ -123,13 +123,13 @@ void main() {
     await openPdf(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
     await tester.pumpAndSettle();
-    expect(find.text('Page 2 / 12'), findsOneWidget);
+    expect(find.text('2 / 12'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(find.text('Page 3 / 12'), findsOneWidget);
+    expect(find.text('3 / 12'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
-    expect(find.text('Page 2 / 12'), findsOneWidget);
+    expect(find.text('2 / 12'), findsOneWidget);
   });
 
   testWidgets('in split screen the board keeps its own page switcher', (
@@ -170,7 +170,7 @@ void main() {
         const Offset(0, 900),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Page 12 / 12'), findsOneWidget);
+      expect(find.text('12 / 12'), findsOneWidget);
     });
 
     testWidgets('tapping the track jumps there', (tester) async {

@@ -123,6 +123,8 @@ void main() {
     final origin = tester.getTopLeft(pdfSurface);
     Offset screen(Offset local) =>
         origin + pdf.viewport.toScreen(toPage(ruler, local, g.unitsPerCm));
+    await tester.tapAt(const Offset(1100, 700)); // closes the pen's panel
+    await tester.pumpAndSettle();
     await stylusLine(
       tester,
       screen(const Offset(-4, -1.6)) + const Offset(0, -10),

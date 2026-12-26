@@ -25,9 +25,10 @@ class FloatingWindow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: BoardedColors.panel,
-    elevation: 8,
-    shadowColor: const Color(0x80000000),
-    borderRadius: BorderRadius.circular(16),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: thinEdge,
+    ),
     clipBehavior: Clip.antiAlias,
     child: SizedBox(
       width: width,

@@ -28,7 +28,7 @@ class PdfScrollBar extends StatefulWidget {
   final double margin;
 
   /// The pane was touched (it becomes the side the tools work on).
-  final VoidCallback? onTouched;
+  final bool Function()? onTouched;
 
   static const double width = 44, strip = 24, minThumb = 48;
 

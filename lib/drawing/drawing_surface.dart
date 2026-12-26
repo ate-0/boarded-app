@@ -61,8 +61,9 @@ class DrawingSurface extends StatefulWidget {
   /// Pictures on the page; null when the page has none to show.
   final ImageLibrary? images;
 
-  /// Called when a pointer goes down on the surface (e.g. to close open panels).
-  final VoidCallback? onTouched;
+  /// Called when a pointer goes down on the surface. True when that closed an
+  /// open panel: the touch is then used up, no tool does anything with it.
+  final bool Function()? onTouched;
 
   /// What the select tool has chosen; the surface makes its own when not given.
   final Selection? selection;
@@ -334,11 +335,12 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   Duration _tapStamp = Duration.zero;
 
   void _down(PointerDownEvent e) {
-    widget.onTouched?.call();
+    final closedPanel = widget.onTouched?.call() ?? false;
     // Only a pointer that goes down alone can be a tap; a second one down
     // (a pinch) means the first was not one either.
     _tapPointer =
-        widget.onTap != null &&
+        !closedPanel &&
+            widget.onTap != null &&
             _touches.isEmpty &&
             _actionPointer == null &&
             _hold == null &&
@@ -365,6 +367,14 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     if (!touch && e.kind != PointerDeviceKind.mouse) {
       _stylusSeen = true;
       _stylusDown = e.pointer;
+    }
+    if (closedPanel) {
+      // Still a finger on the glass: a second one can pinch with it.
+      if (touch) {
+        _touches[e.pointer] = e.localPosition;
+        _waitForAllUp = true;
+      }
+      return;
     }
     final geometry = widget.geometry;
     if (geometry != null && !geometry.isEmpty && _geometryDown(e, geometry)) {
@@ -600,12 +610,19 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     return (a, b) => ShapeItem(
       kind: kind,
       a: a,
-      b: b,
+      b: kind == ShapeKind.ellipse ? _squareCorner(a, b) : b,
       color: colour,
       width: width,
       fill: fill,
       line: shape.lineStyle ?? tools.shapeLine,
     );
+  }
+
+  /// The corner a square from [a] reaches when dragged to [b]: a circle's box.
+  static Offset _squareCorner(Offset a, Offset b) {
+    final d = b - a;
+    final side = math.max(d.dx.abs(), d.dy.abs());
+    return a + Offset(d.dx < 0 ? -side : side, d.dy < 0 ? -side : side);
   }
 
   /// The selection's frame on screen, if something is selected.

@@ -25,6 +25,10 @@ class SymbolIcon extends StatelessWidget {
   );
 }
 
+/// The thin line around the dark controls and windows, in place of a shadow:
+/// it keeps their edge visible on dark pages.
+const BorderSide thinEdge = BorderSide(color: Color(0x29FFFFFF));
+
 /// The dark rounded container used for every floating control.
 class Pill extends StatelessWidget {
   const Pill({
@@ -39,9 +43,10 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: BoardedColors.panel,
-    elevation: 3,
-    shadowColor: const Color(0x66000000),
-    borderRadius: BorderRadius.circular(12),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: thinEdge,
+    ),
     child: Padding(padding: padding, child: child),
   );
 }

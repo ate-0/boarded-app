@@ -17,7 +17,22 @@ Future<MemoryBoardStore> pumpApp(WidgetTester tester) async {
   return store;
 }
 
+/// Closes an open panel, as a touch beside it does.
+Future<void> closePanel(WidgetTester tester) async {
+  final open = find.byWidgetPredicate(
+    (w) => switch (w.key) {
+      ValueKey(:final String value) => value.startsWith('panel-'),
+      _ => false,
+    },
+  );
+  if (open.evaluate().isEmpty) return;
+  await tester.tapAt(const Offset(1100, 700));
+  await tester.pumpAndSettle();
+  expect(open, findsNothing);
+}
+
 Future<void> drawLine(WidgetTester tester, {double y = 300}) async {
+  await closePanel(tester);
   final g = await tester.startGesture(Offset(500, y));
   await g.moveTo(Offset(600, y));
   await g.moveTo(Offset(700, y));
@@ -192,6 +207,7 @@ void main() {
 // Shapes and arrows
 
 Future<void> dragOnBoard(WidgetTester tester, Offset from, Offset to) async {
+  await closePanel(tester);
   final g = await tester.startGesture(from);
   await g.moveTo(Offset.lerp(from, to, 0.5)!);
   await g.moveTo(to);
@@ -259,6 +275,83 @@ void shapesAndArrows() {
       expect(item['b'], [650, 340]);
     },
   );
+
+  testWidgets('the touch that closes a panel draws nothing', (tester) async {
+    final store = await pumpApp(tester);
+    for (final tool in ['pen', 'marker', 'eraser', 'shapes', 'arrow', 'text']) {
+      final button = find.byKey(ValueKey('tool-$tool'));
+      final panel = find.byKey(ValueKey('panel-$tool'));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      if (panel.evaluate().isEmpty) {
+        await tester.tap(button); // the first tap only chose it
+        await tester.pumpAndSettle();
+      }
+      expect(panel, findsOneWidget, reason: tool);
+      await tester.tapAt(const Offset(900, 600));
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing, reason: tool);
+      expect(find.byKey(const ValueKey('text-editor')), findsNothing);
+    }
+    // The 3-dot menu too, with the pen in hand, even when the finger slides.
+    await tester.tap(find.byKey(const ValueKey('tool-pen')));
+    await tester.tap(find.byKey(const ValueKey('tool-more')));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(900, 600), const Offset(80, 40));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-more')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(store.saves, 0, reason: 'nothing was drawn');
+    // The next touch draws.
+    await tester.dragFrom(const Offset(900, 600), const Offset(80, 40));
+    expect((await lastSaved(tester, store))['type'], 'stroke');
+  });
+
+  testWidgets('two fingers that close a panel still zoom', (tester) async {
+    final store = await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('tool-more')));
+    await tester.pumpAndSettle();
+    final a = await tester.startGesture(const Offset(700, 500), pointer: 7);
+    final b = await tester.startGesture(const Offset(800, 500), pointer: 8);
+    await b.moveTo(const Offset(900, 500));
+    await tester.pump();
+    await a.up();
+    await b.up();
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(find.text('200%'), findsOneWidget);
+    expect(store.saves, lessThanOrEqualTo(1)); // the view, not a drawing
+    expect(find.byTooltip('Undo'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.descendant(
+              of: find.byKey(const ValueKey('undo')),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+      reason: 'nothing to undo',
+    );
+  });
+
+  testWidgets('dragging the circle makes a perfect circle, every way round', (
+    tester,
+  ) async {
+    final store = await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('tool-shapes')));
+    await tester.pumpAndSettle();
+    await tapShape(tester, 'ellipse');
+    for (final (to, corner) in const [
+      (Offset(900, 450), [900, 700]),
+      (Offset(550, 250), [450, 250]),
+    ]) {
+      await dragOnBoard(tester, const Offset(600, 400), to);
+      final item = await lastSaved(tester, store);
+      expect(item['a'], [600, 400]);
+      expect(item['b'], corner);
+    }
+  });
 
   testWidgets('a tap with the shapes tool places a shape of standard size', (
     tester,

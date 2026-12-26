@@ -136,7 +136,7 @@ enum ShapeTool {
   containerEllipse(
     ShapeKind.ellipse,
     group: ShapeGroup.containers,
-    label: 'Oval container',
+    label: 'Circle container',
   ),
   dashedContainer(
     ShapeKind.rectangle,
@@ -147,7 +147,7 @@ enum ShapeTool {
   dashedEllipse(
     ShapeKind.ellipse,
     group: ShapeGroup.containers,
-    label: 'Dashed oval',
+    label: 'Dashed circle',
     lineStyle: LineStyle.dashed,
   ),
   lane(ShapeKind.swimlane, group: ShapeGroup.containers),

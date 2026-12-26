@@ -278,9 +278,11 @@ class _Tile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x22000000), blurRadius: 6),
-                ],
+              ),
+              // Over the picture: a white page still shows its edge.
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0x33000000)),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),

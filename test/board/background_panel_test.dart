@@ -195,6 +195,8 @@ void main() {
     expect(find.byKey(const ValueKey('panel-pen')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pen-colour-10'))); // red
     await tester.pump();
+    await tester.tapAt(const Offset(1100, 700)); // closes the panel
+    await tester.pumpAndSettle();
     final g = await tester.startGesture(const Offset(500, 300));
     await g.moveTo(const Offset(600, 300));
     await g.moveTo(const Offset(700, 300));

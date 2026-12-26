@@ -180,9 +180,12 @@ class _BoardScreenState extends State<BoardScreen> {
   /// The side that was touched last, in screen coordinates.
   Rect get _activeRect => _onPdf ? _pdfRect : _boardRect;
 
-  void _touched({required bool pdf}) {
-    _closePanels();
+  /// A side was touched. True when that closed a panel (see
+  /// [DrawingSurface.onTouched]).
+  bool _touched({required bool pdf}) {
+    final closed = _closePanels();
     if (_pdfActive != pdf) setState(() => _pdfActive = pdf);
+    return closed;
   }
 
   /// How much memory PDF pages may use on this device (read when the board opens).
@@ -818,13 +821,14 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
-  void _closePanels() {
-    if (_panel != null || _backgroundOpen) {
-      setState(() {
-        _panel = null;
-        _backgroundOpen = false;
-      });
-    }
+  /// True when one was open.
+  bool _closePanels() {
+    if (_panel == null && !_backgroundOpen) return false;
+    setState(() {
+      _panel = null;
+      _backgroundOpen = false;
+    });
+    return true;
   }
 
   void _openBackground() => setState(() {

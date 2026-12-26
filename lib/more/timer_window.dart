@@ -15,7 +15,7 @@ String formatClock(Duration d, {bool tenths = false}) {
   return tenths ? '$main.${d.inMilliseconds % 1000 ~/ 100}' : main;
 }
 
-/// A countdown: pick the time, start, pause, reset; it rings and turns red at zero.
+/// A countdown: pick the time, start, pause, reset; it buzzes (no sound) and turns red at zero.
 /// It only redraws a few times a second while running (light on the battery).
 class TimerWindow extends StatefulWidget {
   const TimerWindow({super.key});
@@ -83,7 +83,6 @@ class _TimerWindowState extends State<TimerWindow> {
       _left = Duration.zero;
       _finished = true;
     });
-    SystemSound.play(SystemSoundType.alert).catchError((_) {});
     HapticFeedback.heavyImpact().catchError((_) {});
   }
 

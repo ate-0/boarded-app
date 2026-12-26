@@ -45,7 +45,7 @@ class SlidePane extends StatefulWidget {
   final Selection selection;
   final EditRequests edits;
   final ImageLibrary? images;
-  final VoidCallback? onTouched;
+  final bool Function()? onTouched;
 
   /// The geometry tools lying on this presentation.
   final GeometryTools? geometry;
