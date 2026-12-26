@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:boarded/pdf/page_button.dart';
 import 'package:boarded/pdf/pdf_pane.dart';
 import 'package:boarded/app.dart';
 import 'package:boarded/board/board_document.dart';
+import 'package:boarded/board/page_switcher.dart';
 import 'package:boarded/drawing/items.dart';
 import 'package:boarded/pdf/pdf_layout.dart';
 import 'package:boarded/pdf/pdf_library.dart';
@@ -13,6 +15,7 @@ import 'package:boarded/pdf/pdf_pages.dart';
 import 'package:boarded/pdf/pdf_session.dart';
 import 'package:boarded/storage/board_store.dart';
 import 'package:boarded/storage/settings_store.dart';
+import 'package:boarded/tools/toolbar.dart';
 import 'package:boarded/widgets/controls.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,15 +55,19 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-Future<Rig> pumpApp(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(1280, 800);
+Future<Rig> pumpApp(
+  WidgetTester tester, {
+  SettingsStore? settings,
+  Size size = const Size(1280, 800),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final rig = Rig();
   await tester.pumpWidget(
     BoardedApp(
       store: rig.store,
-      settings: MemorySettingsStore(),
+      settings: settings ?? MemorySettingsStore(),
       pdfLibrary: rig.library,
       pdfNotes: rig.notes,
       pdfOpener: (path) async {
@@ -298,21 +305,123 @@ void main() {
       expect(boardItems(), 2);
     });
 
-    testWidgets('split screen: the toolbar stays beside the chooser', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await action(tester, 'action-split-right'); // the chooser on the left
-      await settle(tester);
-      expect(find.byKey(const ValueKey('pdf-picker')), findsOneWidget);
-      expect(find.byKey(const ValueKey('tool-pen')), findsOneWidget);
-      expect(find.byType(ZoomPill), findsOneWidget);
-      // Under the toolbar: the chooser keeps clear of it.
-      expect(
-        tester.getTopLeft(find.text('Choose a PDF or PowerPoint')).dx,
-        greaterThanOrEqualTo(84),
-      );
-    });
+    for (final size in const [Size(1280, 800), Size(1000, 600)]) {
+      for (final place in BarPlace.values) {
+        for (final side in ['left', 'right']) {
+          testWidgets('split screen on $size, board $side, bar ${place.name}: '
+              'the tools lie on the board until a file is open', (
+            tester,
+          ) async {
+            final settings = MemorySettingsStore({'barPlace': place.name});
+            await pumpApp(tester, settings: settings, size: size);
+            await action(tester, 'action-split-$side');
+            await settle(tester);
+            Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+            Rect bar() => tester.getRect(find.byType(Toolbar));
+            void nothingOverlaps(List<Rect> all) {
+              for (var i = 0; i < all.length; i++) {
+                for (var j = 0; j < i; j++) {
+                  expect(all[i].overlaps(all[j]), isFalse, reason: '$j $i');
+                }
+              }
+            }
+
+            nothingOverlaps([
+              rect('pdf-picker'),
+              bar(),
+              tester.getRect(find.byType(ZoomPill)),
+              tester.getRect(find.byType(UndoRedoPill)),
+              tester.getRect(find.byType(PageSwitcher)),
+            ]);
+            // Its panels stay on the screen.
+            await tester.tap(find.byKey(const ValueKey('tool-more')));
+            await tester.pumpAndSettle();
+            final screen = Offset.zero & size;
+            expect(rect('panel-more').expandToInclude(screen), screen);
+            await tester.tap(find.byKey(const ValueKey('tool-more')));
+            await tester.pumpAndSettle();
+
+            // With a file open the bar goes back to its place on the screen.
+            await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+            await settle(tester);
+            expect(switch (place) {
+              BarPlace.left => bar().left,
+              BarPlace.right => size.width - bar().right,
+              BarPlace.bottom => (bar().center.dx - size.width / 2).abs(),
+            }, place == BarPlace.bottom ? 0 : 12);
+            nothingOverlaps([
+              bar(),
+              for (final e in find.byType(ZoomPill).evaluate())
+                tester.getRect(find.byWidget(e.widget)),
+              tester.getRect(find.byType(UndoRedoPill)),
+              tester.getRect(find.byType(PageSwitcher)),
+              tester.getRect(find.byType(PdfPageButton)),
+            ]);
+          });
+        }
+      }
+    }
+
+    for (final side in ['left', 'right']) {
+      testWidgets('split screen, board $side: each side has its own zoom', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        await action(tester, 'action-split-$side');
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+        await settle(tester);
+        final pane = tester.getRect(find.byKey(const ValueKey('pdf-pane')));
+        // The number shown on the PDF's side, or on the board's.
+        Finder pill({required bool pdf}) => find
+            .byWidgetPredicate((w) => w is ZoomPill)
+            .at(
+              tester
+                  .widgetList(find.byType(ZoomPill))
+                  .toList()
+                  .indexWhere(
+                    (w) =>
+                        pane.contains(tester.getCenter(find.byWidget(w))) ==
+                        pdf,
+                  ),
+            );
+        double zoom({required bool pdf}) =>
+            tester.widget<ZoomPill>(pill(pdf: pdf)).zoom;
+        final fitted = zoom(pdf: true);
+        expect(zoom(pdf: false), 1);
+
+        Future<void> pinchIn(Offset middle) async {
+          const near = Offset(40, 0), far = Offset(80, 0);
+          final a = await tester.startGesture(middle - far, pointer: 21);
+          final b = await tester.startGesture(middle + far, pointer: 22);
+          await a.moveTo(middle - near);
+          await b.moveTo(middle + near);
+          await a.up();
+          await b.up();
+          await tester.pumpAndSettle();
+        }
+
+        final board = Offset(1280 - pane.center.dx, 400);
+        await pinchIn(pane.center);
+        final smaller = zoom(pdf: true);
+        expect(smaller, lessThan(fitted));
+        expect(zoom(pdf: false), 1, reason: 'the board does not follow');
+
+        await pinchIn(board);
+        expect(zoom(pdf: false), closeTo(0.5, 0.01));
+        expect(zoom(pdf: true), smaller, reason: 'nor does the PDF');
+
+        // Each button puts its own side back.
+        await tester.tap(pill(pdf: false));
+        await tester.pumpAndSettle();
+        expect(zoom(pdf: false), 1);
+        expect(zoom(pdf: true), smaller);
+        await tester.tap(pill(pdf: true));
+        await tester.pumpAndSettle();
+        expect(zoom(pdf: true), closeTo(fitted, 1e-9));
+        expect(zoom(pdf: false), 1);
+      });
+    }
 
     testWidgets('"Open a PDF..." opens a file from the system dialog', (
       tester,

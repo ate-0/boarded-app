@@ -19,7 +19,6 @@ class PdfPicker extends StatefulWidget {
     required this.thumbnails,
     required this.onOpen,
     this.onClose,
-    this.inset = const EdgeInsets.fromLTRB(24, 16, 24, 0),
   });
 
   final PdfLibrary library;
@@ -28,9 +27,6 @@ class PdfPicker extends StatefulWidget {
 
   /// Back to the board (null in split screen, where the board is beside it).
   final VoidCallback? onClose;
-
-  /// Room at the edges: wide where the main bar floats over the chooser.
-  final EdgeInsets inset;
 
   @override
   State<PdfPicker> createState() => _PdfPickerState();
@@ -99,7 +95,7 @@ class _PdfPickerState extends State<PdfPicker> {
       color: const Color(0xFFF1F3F4),
       child: SafeArea(
         child: Padding(
-          padding: widget.inset.copyWith(bottom: 0),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -220,9 +216,8 @@ class _PdfPickerState extends State<PdfPicker> {
                               .copyWith(scrollbars: false),
                           child: GridView.builder(
                             controller: _scroll,
-                            // The files scroll on under a bar at the bottom.
-                            padding: EdgeInsets.only(
-                              bottom: 24 + widget.inset.bottom,
+                            padding: const EdgeInsets.only(
+                              bottom: 24,
                               right: 16,
                             ),
                             gridDelegate:
@@ -274,7 +269,7 @@ class _Tile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: DecoratedBox(
+            child: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),

@@ -1039,29 +1039,34 @@ class _BoardScreenState extends State<BoardScreen> {
   /// undo pills are: its page button goes above them.
   bool get _pdfBesidePills => _pdfRect.left < 1 && _pdfRect.width < 560;
 
+  /// Where the main bar and the zoom and undo pills lie: the whole screen, or
+  /// in split screen the board's side until a file is open beside it (they are
+  /// for the board alone then, and must not cover the chooser).
+  Rect get _toolsRect => _mode == _Mode.split && _pdf == null
+      ? _boardRect
+      : Offset.zero & _screenSize;
+
+  /// The board's page button goes above the pills where its side is too narrow
+  /// for both.
+  bool get _boardBesidePills =>
+      _toolsRect.left >= _boardRect.left &&
+      _toolsRect.left < _boardRect.right &&
+      _boardRect.width < 460;
+
   /// How far a main bar at the bottom lies from the edge: beside the pills
-  /// where the screen is wide, else above them (and the page buttons).
+  /// where there is room, else above them (and the page buttons).
   double get _barBottom {
     if (_mode != _Mode.split && _screenSize.width >= 940) return 12;
-    return _mode != _Mode.board && _pdfBesidePills ? 140 : 76;
-  }
-
-  /// Room for the main bar only where it floats over the chooser.
-  EdgeInsets get _pickerInset {
-    final split = _mode == _Mode.split;
-    return EdgeInsets.fromLTRB(
-      split && _bar == BarPlace.left && _pdfRect.left < 1 ? 84 : 24,
-      16,
-      split && _bar == BarPlace.right && _pdfAtRight ? 84 : 24,
-      split && _bar == BarPlace.bottom ? _barBottom + Toolbar.width : 0,
-    );
+    final raised =
+        (_mode != _Mode.board && _pdf != null && _pdfBesidePills) ||
+        (_mode != _Mode.pdf && _boardBesidePills);
+    return raised ? 140 : 76;
   }
 
   Widget _pdfSide() {
     final session = _pdf;
     if (session == null) {
       return PdfPicker(
-        inset: _pickerInset,
         library: _pdfLibrary,
         thumbnails: _thumbnails,
         onOpen: _openPdf,
@@ -1150,21 +1155,33 @@ class _BoardScreenState extends State<BoardScreen> {
   Widget _board(Size size) {
     _screenSize = size;
     final panes = _panes(size);
-    final content = _content, view = _viewport;
+    final content = _content;
     final boardShown = _mode != _Mode.pdf;
     final clean = _cleanNow;
     // PDF mode before a PDF is chosen: nothing to draw on, so no tools (they
-    // come with the PDF). Split screen keeps them for the board. The clean
-    // slide show hides them all.
+    // come with the PDF). Split screen keeps them, on the board's side. The
+    // clean slide show hides them all.
     final toolsShown = (boardShown || _pdf != null) && !clean;
+    final area = _toolsRect;
+    final barLeft = area.left + 12, barRight = size.width - area.right + 12;
+    // The sides of the split screen each have their own zoom: the button beside
+    // undo is for the side it lies on, the other side has one of its own.
+    final split = _mode == _Mode.split && _pdf != null;
+    final pillsOnPdf =
+        _pdf != null && (_mode == _Mode.pdf || (split && !_boardLeft));
+    // Panels open towards the middle, or where there is room for them.
+    const panelRoom = 14.0 + 300;
+    final panelsRight = _bar == BarPlace.left
+        ? barLeft + Toolbar.width + panelRoom <= size.width
+        : size.width - barRight - Toolbar.width - panelRoom < 0;
     return Stack(
       key: _stack,
       children: [
         Positioned.fill(child: panes),
         if (toolsShown)
           Positioned(
-            left: _bar == BarPlace.right ? null : 12,
-            right: _bar == BarPlace.left ? null : 12,
+            left: _bar == BarPlace.right ? null : barLeft,
+            right: _bar == BarPlace.left ? null : barRight,
             top: _bar == BarPlace.bottom ? null : 12,
             // Beside: keep clear of the zoom, undo and page pills.
             bottom: _bar == BarPlace.bottom ? _barBottom : 76,
@@ -1177,30 +1194,20 @@ class _BoardScreenState extends State<BoardScreen> {
               ),
             ),
           ),
+        if (split)
+          if (_zoomPill(pdf: !pillsOnPdf) case final pill?)
+            // Left out where the side is too narrow for it and its page button.
+            if ((pillsOnPdf ? _boardRect : _pdfRect) case final side
+                when side.width >= 300)
+              Positioned(left: side.left + 12, bottom: 12, child: pill),
         if (toolsShown)
           Positioned(
-            left: 12,
+            left: barLeft,
             bottom: 12,
             child: Row(
               children: [
-                // Slides always fill their part of the screen: no zoom.
-                if (!(_onPdf && _pdf is SlideSession)) ...[
-                  ListenableBuilder(
-                    listenable: view,
-                    builder: (context, _) => ZoomPill(
-                      zoom: view.scale,
-                      onReset: () => switch (_onPdf ? _pdf : null) {
-                        final SlideSession s => s.fit(),
-                        final PdfSession s => PdfPane.fitWidth(
-                          s,
-                          _pdfRect.width,
-                        ),
-                        _ => view.resetZoom(
-                          _boardRect.size.center(Offset.zero),
-                        ),
-                      },
-                    ),
-                  ),
+                if (_zoomPill(pdf: pillsOnPdf) case final pill?) ...[
+                  pill,
                   const SizedBox(width: 10),
                 ],
                 ListenableBuilder(
@@ -1219,7 +1226,7 @@ class _BoardScreenState extends State<BoardScreen> {
         if (boardShown)
           Positioned(
             right: size.width - _boardRect.right + 12,
-            bottom: 12,
+            bottom: _boardBesidePills ? 76 : 12,
             child: PageSwitcher(document: _document),
           ),
         if (!clean)
@@ -1270,8 +1277,16 @@ class _BoardScreenState extends State<BoardScreen> {
             _aboveBar(_backgroundPanel())
           else
             Positioned(
-              left: _bar == BarPlace.left ? 12 + Toolbar.width + 14 : null,
-              right: _bar == BarPlace.right ? 12 + Toolbar.width + 14 : null,
+              left: !panelsRight
+                  ? null
+                  : _bar == BarPlace.left
+                  ? barLeft + Toolbar.width + 14
+                  : size.width - barRight + 14,
+              right: panelsRight
+                  ? null
+                  : _bar == BarPlace.right
+                  ? barRight + Toolbar.width + 14
+                  : size.width - barLeft + 14,
               top: 12,
               bottom: 12,
               child: Center(child: _backgroundPanel()),
@@ -1292,13 +1307,13 @@ class _BoardScreenState extends State<BoardScreen> {
                 top: 0,
                 child: CompositedTransformFollower(
                   link: _links[tool]!,
-                  targetAnchor: _bar == BarPlace.left
+                  targetAnchor: panelsRight
                       ? Alignment.centerRight
                       : Alignment.centerLeft,
-                  followerAnchor: _bar == BarPlace.left
+                  followerAnchor: panelsRight
                       ? Alignment.centerLeft
                       : Alignment.centerRight,
-                  offset: Offset(_bar == BarPlace.left ? 14 : -14, 0),
+                  offset: Offset(panelsRight ? 14 : -14, 0),
                   child: KeyedSubtree(
                     key: ValueKey('panel-${tool.name}'),
                     child: panel,
@@ -1306,6 +1321,23 @@ class _BoardScreenState extends State<BoardScreen> {
                 ),
               ),
       ],
+    );
+  }
+
+  /// How far the board or the PDF is zoomed; a tap puts it back. Null for
+  /// slides, which always fill their part of the screen.
+  Widget? _zoomPill({required bool pdf}) {
+    final session = pdf ? _pdf : null;
+    if (session is SlideSession) return null;
+    final view = session?.viewport ?? _document.currentPage.viewport;
+    return ListenableBuilder(
+      listenable: view,
+      builder: (context, _) => ZoomPill(
+        zoom: view.scale,
+        onReset: () => session is PdfSession
+            ? PdfPane.fitWidth(session, _pdfRect.width)
+            : view.resetZoom(_boardRect.size.center(Offset.zero)),
+      ),
     );
   }
 
