@@ -23,14 +23,11 @@ class InkPanel extends StatelessWidget {
       final current = tools.colourOf(tool);
       return ToolPanel(
         children: [
-          if (pen) ...[
-            PanelLabel('Type: ${tools.penType.label}'),
-            PenTypeChoice(
-              value: tools.penType,
-              onPick: (type) => tools.penType = type,
-            ),
-          ],
-          PanelLabel('Standard colors', top: pen ? 14 : 0),
+          PanelLabel(
+            'Type: ${pen ? tools.penType.label : tools.markerType.label}',
+          ),
+          InkTypeChoice(tool: tool, tools: tools),
+          const PanelLabel('Standard colors', top: 14),
           Wrap(
             spacing: 6,
             runSpacing: 6,

@@ -39,7 +39,7 @@ Stroke flat(List<Offset> points, {Color color = seeThrough}) => Stroke(
   color: color,
   width: 24,
   points: points,
-  nib: ToolController.markerNib,
+  nib: MarkerType.flat.nib,
 );
 
 void main() {
@@ -80,7 +80,7 @@ void main() {
         color: seeThrough,
         width: 24,
         withPressure: false,
-        nib: ToolController.markerNib,
+        nib: MarkerType.flat.nib,
       );
       for (final p in points) {
         live.add(p, 0.5);
@@ -205,13 +205,15 @@ void main() {
 
     tools.choose(Tool.marker);
     final marker = await draw(8);
-    expect(marker.nib, ToolController.markerNib);
+    expect(marker.nib, MarkerType.flat.nib);
     expect(marker.kind, StrokeKind.highlighter);
+
+    tools.markerType = MarkerType.round;
+    final round = await draw(8);
+    expect((round.nib, round.kind), (null, StrokeKind.highlighter));
   });
 
-  testWidgets('the pen panel offers the types; the marker panel has none', (
-    tester,
-  ) async {
+  testWidgets('the pen and marker panels offer their types', (tester) async {
     final tools = ToolController();
     Future<void> show(Tool tool) => tester.pumpWidget(
       MaterialApp(
@@ -230,5 +232,10 @@ void main() {
     expect(find.text('Type: Brush'), findsOneWidget);
     await show(Tool.marker);
     expect(find.byKey(const ValueKey('pen-type-brush')), findsNothing);
+    expect(find.text('Type: Flat tip'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('marker-type-round')));
+    await tester.pumpAndSettle();
+    expect(tools.markerType, MarkerType.round);
+    expect(find.text('Type: Round tip'), findsOneWidget);
   });
 }

@@ -697,7 +697,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         tools.markerColor,
         tools.markerWidth,
         false,
-        nib: ToolController.markerNib,
+        nib: tools.markerType.nib,
       ),
       Tool.eraser => _EraseAction(
         this,

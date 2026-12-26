@@ -70,11 +70,11 @@ thicker. The colour, size and opacity are kept by `ToolController` (`tools/tool.
 
 **Tips.** A line remembers its own tip (`Stroke.nib`, `Stroke.brush`), so changing the tools never changes old writing.
 `PenType` is what the pen panel offers: *Pen* (round), *Fountain pen* (flat, held at 35°) and *Brush* (pressure changes the
-width a lot; a finger or mouse has no pressure, so a fast line is thinner). The marker is always flat, almost upright
-(80°): a line across is as wide as the weight, a line down about a third of it. A flat line is everything the tip passes
-over, as one path (`flatPieces` in `drawing/stroke_painter.dart`), so a see-through line is even where it crosses itself.
-Lines drawn along a geometry tool are always round and even. To change how a tip feels, change the angles in
-`tools/tool.dart` and `_nibThickness`.
+width a lot; a finger or mouse has no pressure, so a fast line is thinner). `MarkerType` is the same for the marker: *Flat
+tip*, almost upright (80°), so a line across is as wide as the weight and a line down about a third of it, and *Round tip*.
+A flat line is everything the tip passes over, as one path (`flatPieces` in `drawing/stroke_painter.dart`), so a see-through
+line is even where it crosses itself. Lines drawn along a geometry tool are always round and even. To change how a tip
+feels, change the angles in `tools/tool.dart` and `_nibThickness`.
 
 **Erasers.** *Part* removes a whole thing. *Lasso* removes what you circle. *Pixel* rubs out lines and shapes where it
 passes; text, notes and pictures stay whole.

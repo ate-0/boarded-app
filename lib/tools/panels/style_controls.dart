@@ -133,44 +133,72 @@ class ColourEditor extends StatelessWidget {
   }
 }
 
-/// The pen types, each drawn as it writes. Keys: `pen-type-brush` and so on.
-class PenTypeChoice extends StatelessWidget {
-  const PenTypeChoice({super.key, required this.value, required this.onPick});
+/// The types of the pen or the marker, each drawn as it writes. Keys:
+/// `pen-type-brush`, `marker-type-round` and so on.
+class InkTypeChoice extends StatelessWidget {
+  const InkTypeChoice({super.key, required this.tool, required this.tools});
 
-  final PenType value;
-  final ValueChanged<PenType> onPick;
+  /// [Tool.pen] or [Tool.marker].
+  final Tool tool;
+  final ToolController tools;
 
-  static final Map<PenType, Stroke> _samples = {
-    for (final type in PenType.values)
-      type: Stroke(
+  static final List<Offset> _wave = [
+    for (var i = 0; i <= 28; i++)
+      Offset(4 + i.toDouble(), 9 - 5.5 * math.sin(i / 28 * 2 * math.pi)),
+  ];
+
+  Widget _box(
+    Enum type,
+    String label, {
+    required bool chosen,
+    required VoidCallback onTap,
+    double width = 6,
+    double? nib,
+    bool brush = false,
+  }) => OptionBox(
+    key: ValueKey('${tool.name}-type-${type.name}'),
+    tooltip: label,
+    chosen: chosen,
+    onTap: onTap,
+    child: _Preview(
+      Stroke(
         kind: StrokeKind.pen,
         color: BoardedColors.onPanel,
-        width: type == PenType.pen ? 2 : 6,
-        points: [
-          for (var i = 0; i <= 28; i++)
-            Offset(4 + i.toDouble(), 9 - 5.5 * math.sin(i / 28 * 2 * math.pi)),
-        ],
-        pressures: [
-          for (var i = 0; i <= 28; i++)
-            type == PenType.brush ? 0.9 * math.sin(i / 28 * math.pi) : 0.7,
-        ],
-        nib: type.nib,
-        brush: type == PenType.brush,
+        width: width,
+        points: _wave,
+        pressures: brush
+            ? [for (var i = 0; i <= 28; i++) 0.9 * math.sin(i / 28 * math.pi)]
+            : null,
+        nib: nib,
+        brush: brush,
       ),
-  };
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 4,
     children: [
-      for (final type in PenType.values)
-        OptionBox(
-          key: ValueKey('pen-type-${type.name}'),
-          tooltip: type.label,
-          chosen: value == type,
-          onTap: () => onPick(type),
-          child: _Preview(_samples[type]!),
-        ),
+      if (tool == Tool.pen)
+        for (final type in PenType.values)
+          _box(
+            type,
+            type.label,
+            chosen: tools.penType == type,
+            onTap: () => tools.penType = type,
+            width: type == PenType.pen ? 2 : 6,
+            nib: type.nib,
+            brush: type == PenType.brush,
+          )
+      else
+        for (final type in MarkerType.values)
+          _box(
+            type,
+            type.label,
+            chosen: tools.markerType == type,
+            onTap: () => tools.markerType = type,
+            nib: type.nib,
+          ),
     ],
   );
 }

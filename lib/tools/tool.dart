@@ -52,6 +52,18 @@ enum PenType {
   final double? nib;
 }
 
+/// The marker's tips. The flat one stands almost upright, leaning right: a line
+/// across is as wide as the chosen weight, a line down about a third of it.
+enum MarkerType {
+  flat('Flat tip', nib: -80 * math.pi / 180),
+  round('Round tip');
+
+  const MarkerType(this.label, {this.nib});
+
+  final String label;
+  final double? nib;
+}
+
 /// The groups of the shape panel; each can be folded away.
 enum ShapeGroup {
   basic('Basic shapes'),
@@ -152,6 +164,7 @@ class ToolController extends ChangeNotifier {
   Color _markerColor;
   double _penWidth = 3;
   PenType _penType = PenType.pen;
+  MarkerType _markerType = MarkerType.flat;
   double _markerWidth = 22;
   EraserMode _eraserMode = EraserMode.part;
   double _partEraserSize = defaultPartEraserSize;
@@ -176,10 +189,6 @@ class ToolController extends ChangeNotifier {
 
   static const double minPenWidth = 1, maxPenWidth = 20;
   static const double minMarkerWidth = 8, maxMarkerWidth = 60;
-
-  /// The marker's flat tip stands almost upright, leaning right: a line across
-  /// is as wide as the chosen weight, a line down about a third of it.
-  static const double markerNib = -80 * math.pi / 180;
   static const double minArrowWidth = 1, maxArrowWidth = 20;
   static const double minShapeWidth = 1, maxShapeWidth = 20;
 
@@ -244,6 +253,7 @@ class ToolController extends ChangeNotifier {
   double get penWidth => _penWidth;
   double get markerWidth => _markerWidth;
   PenType get penType => _penType;
+  MarkerType get markerType => _markerType;
   EraserMode get eraserMode => _eraserMode;
 
   /// How big [mode] rubs, in screen pixels across; null for the lasso eraser,
@@ -325,6 +335,7 @@ class ToolController extends ChangeNotifier {
   set markerColor(Color v) =>
       v == _markerColor ? null : _set(() => _markerColor = v);
   set penType(PenType v) => _set(() => _penType = v);
+  set markerType(MarkerType v) => _set(() => _markerType = v);
   set penWidth(double v) =>
       _set(() => _penWidth = v.clamp(minPenWidth, maxPenWidth));
   set markerWidth(double v) =>
