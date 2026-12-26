@@ -152,8 +152,7 @@ List<(Rect, SlideLink)> linkBoxes(
   double px,
   FontChoice fonts,
 ) {
-  final p = body.props;
-  final (l, t, r, b) = p.insetsEmu;
+  final (l, t, r, b) = body.props.insetsEmu;
   final inner = Rect.fromLTRB(
     box.left + l,
     box.top + t,
@@ -161,14 +160,8 @@ List<(Rect, SlideLink)> linkBoxes(
     box.bottom - b,
   );
   if (inner.width <= 0) return null;
-  final width = inner.width * px;
-  final laid = <_Laid>[];
-  var total = 0.0;
-  for (final para in body.paragraphs) {
-    final item = _layout(para, p, width, px, fonts, first: laid.isEmpty);
-    laid.add(item);
-    total += item.before + item.height + item.after;
-  }
+  final p = _fitted(body, inner.size, fonts);
+  final (laid, total) = _layoutAll(body, p, inner.width * px, px, fonts);
   final room = inner.height * px;
   var y = switch (p.anchor) {
     TextAnchor.top => 0.0,
@@ -182,6 +175,46 @@ List<(Rect, SlideLink)> linkBoxes(
     y += item.height + item.after;
   }
   return (inner: inner, paragraphs: placed);
+}
+
+/// [body]'s paragraphs laid out [width] device px wide with [p], and how tall
+/// they are together.
+(List<_Laid>, double) _layoutAll(
+  TextBody body,
+  BodyProps p,
+  double width,
+  double px,
+  FontChoice fonts,
+) {
+  final laid = <_Laid>[];
+  var total = 0.0;
+  for (final para in body.paragraphs) {
+    final item = _layout(para, p, width, px, fonts, first: laid.isEmpty);
+    laid.add(item);
+    total += item.before + item.height + item.after;
+  }
+  return (laid, total);
+}
+
+/// How each text was shrunk last, and the room (EMU) that was for.
+final _fits = Expando<(Size, BodyProps)>();
+
+/// [body]'s own properties, or smaller ones where its text must fit [room]
+/// (EMU) and does not. Always measured at the same size, so the text does not
+/// change with the zoom.
+BodyProps _fitted(TextBody body, Size room, FontChoice fonts) {
+  var p = body.props;
+  if (!p.shrink || room.height <= 0) return p;
+  if (_fits[body] case (final size, final fit) when size == room) return fit;
+  const px = 1 / 9525; // about 96 pixels to the inch
+  // Our lines are not PowerPoint's to the pixel: a hair too tall still fits.
+  final most = room.height * px * 1.03;
+  while (p.fontScale > BodyProps.smallestScale &&
+      _layoutAll(body, p, room.width * px, px, fonts).$2 > most) {
+    p = p.smaller;
+  }
+  _fits[body] = (room, p);
+  return p;
 }
 
 /// One paragraph laid out: its text, its bullet, the space around it.

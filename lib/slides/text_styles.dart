@@ -149,6 +149,13 @@ BodyProps _bodyProps(XmlElement txBody, TextSources from) {
   double inset(String name, double orElse) =>
       double.tryParse(first(name) ?? '') ?? orElse;
   final fit = child(child(txBody, 'bodyPr'), 'normAutofit');
+  // The nearest of the shape, its layout and its master that says how its
+  // text fits decides; the saved scale is only the shape's own.
+  final fits = props
+      .expand((p) => p.childElements)
+      .map((e) => e.name.local)
+      .where(const {'normAutofit', 'spAutoFit', 'noAutofit'}.contains)
+      .firstOrNull;
   return BodyProps(
     insetsEmu: (
       inset('lIns', 91440),
@@ -162,6 +169,7 @@ BodyProps _bodyProps(XmlElement txBody, TextSources from) {
       _ => TextAnchor.top,
     },
     wrap: first('wrap') != 'none',
+    shrink: fits == 'normAutofit',
     fontScale: intAttr(fit, 'fontScale', 100000) / 100000,
     lineSpaceReduction: intAttr(fit, 'lnSpcReduction', 0) / 100000,
   );

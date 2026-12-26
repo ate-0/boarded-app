@@ -244,4 +244,41 @@ void main() {
     expect(ink(d, within: const ui.Rect.fromLTWH(96, 96, 80, 40)), isNotNull);
     expect(ink(d, within: const ui.Rect.fromLTWH(384, 192, 80, 40)), isNotNull);
   });
+
+  group('text that must fit its shape', () {
+    const small = ui.Rect.fromLTWH(0, 0, 4 * inch, 2 * inch);
+    List<TextParagraph> lines(int n) => [
+      for (var i = 0; i < n; i++) para('Line $i'),
+    ];
+    Future<ui.Rect> drawn(
+      int n, {
+      required bool shrink,
+      int width = 960,
+    }) async => ink(
+      await draw(
+        slide([textBox(small, lines(n), props: BodyProps(shrink: shrink))]),
+        width: width,
+      ),
+    )!;
+
+    test('gets smaller until it fits', () async {
+      expect((await drawn(12, shrink: false)).bottom, greaterThan(300));
+      expect((await drawn(12, shrink: true)).bottom, lessThanOrEqualTo(192));
+    });
+
+    test('stays as it is when it fits', () async {
+      expect(await drawn(3, shrink: true), await drawn(3, shrink: false));
+    });
+
+    test('is as small at every zoom', () async {
+      final one = await drawn(9, shrink: true);
+      final two = await drawn(9, shrink: true, width: 1920);
+      expect(two.bottom, closeTo(one.bottom * 2, 6));
+      expect(two.right, closeTo(one.right * 2, 6));
+    });
+
+    test('stops at a quarter of its size', () async {
+      expect((await drawn(80, shrink: true)).bottom, greaterThan(192));
+    });
+  });
 }

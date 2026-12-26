@@ -213,4 +213,24 @@ void main() {
     // Its text looks like the master's body text.
     expect(shape.text!.paragraphs.single.runs.first.sizePt, 32);
   });
+
+  test('text shrinks to fit when the shape or its master says so', () {
+    TextBody body(String bodyPr) => texts(
+      parsePptx(
+        withSlide(bytes('text'), 1, '''
+<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>
+<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr/>
+<p:txBody>$bodyPr<a:p><a:r><a:t>Fractions</a:t></a:r></a:p></p:txBody></p:sp>
+</p:spTree></p:cSld></p:sld>'''),
+      ).slides[0],
+    ).single.text!;
+
+    expect(body('<a:bodyPr/>').props.shrink, isTrue, reason: 'the master');
+    expect(body('<a:bodyPr><a:noAutofit/></a:bodyPr>').props.shrink, isFalse);
+    final saved = body(
+      '<a:bodyPr><a:normAutofit fontScale="77500" lnSpcReduction="20000"/></a:bodyPr>',
+    ).props;
+    expect((saved.shrink, saved.fontScale), (true, 0.775));
+    expect(saved.smaller.fontScale, closeTo(0.7, 1e-9));
+  });
 }

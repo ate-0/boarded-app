@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Color, Rect, Size, TextAlign;
 
@@ -404,20 +405,36 @@ enum TextAnchor { top, middle, bottom }
 
 /// How text sits in its shape: insets (EMU: left, top, right, bottom),
 /// anchor, wrapping, and the shrink PowerPoint saved for text that is too
-/// long (font scale, and how much less line spacing).
+/// long (font scale, and how much less line spacing). With [shrink] the text
+/// must fit its shape: it gets smaller still when it does not.
 class BodyProps {
   const BodyProps({
     this.insetsEmu = (91440, 45720, 91440, 45720),
     this.anchor = TextAnchor.top,
     this.wrap = true,
+    this.shrink = false,
     this.fontScale = 1,
     this.lineSpaceReduction = 0,
   });
 
   final (double, double, double, double) insetsEmu;
   final TextAnchor anchor;
-  final bool wrap;
+  final bool wrap, shrink;
   final double fontScale, lineSpaceReduction;
+
+  /// The smallest text PowerPoint shrinks to.
+  static const double smallestScale = 0.25;
+
+  /// One step smaller, in PowerPoint's own steps: 92.5 % with a tenth less
+  /// line spacing, then 7.5 % less each time with a fifth less.
+  BodyProps get smaller => BodyProps(
+    insetsEmu: insetsEmu,
+    anchor: anchor,
+    wrap: wrap,
+    shrink: shrink,
+    fontScale: math.max(smallestScale, fontScale - 0.075),
+    lineSpaceReduction: math.max(lineSpaceReduction, fontScale < 1 ? 0.2 : 0.1),
+  );
 }
 
 class TextBody {
