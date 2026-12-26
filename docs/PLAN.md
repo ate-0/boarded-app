@@ -3,7 +3,7 @@
 > "A school board app that is made to be easy to use, light in resources and has some handy features
 > like a main board and a pdf viewer." Very early beta. The concept sketches are in [`design/concept/`](../design/concept).
 
-Status: **M1–M4, your extra requests, M6 (PDF mode + split screen), the first two improvement steps (0.4.1: speed + PDF navigation; 0.4.2: page backgrounds + eraser size), the 0.4.3 fixes, the geometry tools (0.5.0), your 0.5.1 requests, PowerPoint inside Boarded (I3, 0.6.0), the 0.6.1 fixes, the crash report (0.6.2) and the clean slide show with working PowerPoint buttons (0.6.3) are done.** Next, in your order (2026-12-09): PowerPoint text that shrinks to fit, opening where you left off and restarting after a freeze (every platform), handwriting to typed text (Boarded's own reader or Google's, chosen in settings), then 3D shapes; M7 waits for the changes you want to make to it; the web version (M8) comes after M7. Answers to the open questions are in section 5.
+Status: **M1–M4, your extra requests, M6 (PDF mode + split screen), the first two improvement steps (0.4.1: speed + PDF navigation; 0.4.2: page backgrounds + eraser size), the 0.4.3 fixes, the geometry tools (0.5.0), your 0.5.1 requests, PowerPoint inside Boarded (I3, 0.6.0), the 0.6.1 fixes, the crash report (0.6.2) and the clean slide show with working PowerPoint buttons (0.6.3) are done.** Version 0.7.0 (2026-12-26) added pen types, turning, the pages popup, PDF gliding and tidier menus. Next, in this order: languages (Arabic first) and a shorter README; PowerPoint text that shrinks to fit; opening where you left off and restarting after a freeze (every platform); handwriting to typed text (Boarded's own reader or Google's, chosen in settings); 3D shapes; saving boards, and writing on PDFs and PowerPoints, to files (M7); the web version (M8). Answers to the open questions are in section 5.
 
 ## 1. What the concept asks for
 
@@ -22,7 +22,7 @@ Every control in the annotated sketch, with what it does:
 | Toolbar (left) | select, hand, pen, marker, eraser, ruler, text, shapes, arrow, more | **M2**: buttons and selection; tools work from M3 on |
 | Select | "Choose from lasso select or part select" | M4 |
 | Pen | Settings: standard colours (6 × 4), custom colours (+, eyedropper), weight | M3 drawing, M4 panel |
-| Marker | Settings: 6 highlighter inks, custom colours, weight, **Smart Drawing** | M3 drawing, M4 panel, M7 Smart Drawing |
+| Marker | Settings: 6 highlighter inks, custom colours, weight (the concept's Smart Drawing was dropped on 2026-12-26) | M3 drawing, M4 panel |
 | Chosen pen or marker | "becomes a bit bigger and gets colored the chosen color" | **M2** done |
 | Eraser | "Choose from the three eraser types": **part** (removes a whole stroke or shape it touches), lasso, pixel | M3 |
 | Ruler | "contains geometric tools" | **M5a** done (0.5.0) |
@@ -97,12 +97,12 @@ Each milestone ends with green CI and installable builds for all six platforms.
 | Q ✅ | Your requests (0.5.1, 2026-12-08) | Hand tool back; *Delete everything* (asks, one undo step); PDFs always centred left to right, zoom from 1.5 pages tall to the page width, zooming from the fingers' height; panes keep their middle (left to right) when they change size, the top stays (so the on-screen keyboard moves nothing); lasso eraser cuts like the lasso select; select arrow 20% bigger; pen and highlighter always tinted. Geometry fixes: × just outside each tool, a selection under a tool moves first, the nearer of needle and pencil wins on a closed-up compass |
 | M5b | 3D shapes (after handwriting and the PDF fixes) | Cube, cuboid, cylinder, cone, sphere, pyramid, prism in the Shapes panel; turnable in 3D with a handle, hidden edges dashed |
 | M6 ✅ | PDF + split screen | Picker grid (thumbnail + name), PDF mode with the same tools, annotations kept per PDF, per-platform discovery. **Split screen** (actions menu): the board takes the side you choose (left or right), the other side shows the PDF picker and then the PDF; a draggable divider sets the split; the same toolbar works on both sides |
-| M7 | Polish | Smart Drawing (shape recognition), export PNG/PDF, settings (including drawing with fingers after a stylus), tested on a tablet |
+| M7 | Saving to files | A board saved as a picture or a PDF; your writing saved into a PDF or a PowerPoint. (Smart Drawing and the switch for drawing with fingers after a stylus were dropped on 2026-12-26) |
 | M8 | Web version (after M7, your request 2026-12-08) | Boarded in a browser, nothing to install, at a free GitHub Pages link (heshamhassan12345678-eng.github.io/boarded-app) that each release updates. Same board, tools, PDFs and PowerPoints as the apps. Boards and notes are kept inside the browser on that computer; PDFs and PowerPoints open with an *Open file* button or by dragging them in, and the recent ones stay listed in the chooser. Works offline once opened and can be added to the home screen or desktop like an app. Stylus pressure, mouse and touch as in the apps. Work: the file and saving code gets a browser version next to today's (21 places use device files), the PDF reader's web build, slides read without a second thread, and a Pages step in the release workflow |
 
 ## 4. Choices I made where the concept is silent (easy to change)
 - Drawing: one finger draws, two fingers zoom and move. **After a stylus is used, fingers only move the board**
-  (palm rejection) until the app restarts; a setting to change this comes in M7.
+  (palm rejection) until another page or file is opened; there is no setting for it.
 - The back end of a stylus erases whole strokes.
 - Erasers: tap the eraser again to open the three types; the panel closes when you draw.
 - Tools not built yet (now only the ruler) say when they arrive, and meanwhile move the board.
