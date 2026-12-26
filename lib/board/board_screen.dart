@@ -7,17 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../drawing/clock_text.dart';
 import '../drawing/drawing_surface.dart';
 import '../drawing/edit_requests.dart';
 import '../drawing/image_library.dart';
 import '../drawing/items.dart';
-import '../more/calculator_window.dart';
-import '../more/dice_window.dart';
-import '../more/floating_window.dart';
 import '../more/insert_image.dart';
-import '../more/name_picker_window.dart';
-import '../more/timer_window.dart';
+import '../more/tool_windows.dart';
 import '../drawing/page_content.dart';
 import '../drawing/zoom_pan.dart';
 import '../geometry/geometry_tool.dart';
@@ -43,10 +38,12 @@ import '../platform.dart';
 import '../tools/tool.dart';
 import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
+import '../health/crash_report.dart';
 import '../health/health.dart';
 import 'actions_menu.dart';
 import 'background_panel.dart';
 import 'board_document.dart';
+import 'page_inserts.dart';
 import 'page_switcher.dart';
 import '../document/document_source.dart';
 import '../document/open_document.dart';
@@ -129,8 +126,8 @@ class _BoardScreenState extends State<BoardScreen> {
       widget.images ?? ImageLibrary(_imagesFolder);
   final _edits = EditRequests();
 
-  /// Open floating windows (calculator, timer...) and where they are; the last is on top.
-  final Map<WindowTool, Offset> _windows = {};
+  /// The floating windows (calculator, timer...).
+  final _windows = GlobalKey<ToolWindowsState>();
   Size _screenSize = Size.zero;
 
   // --- PDF mode and split screen ---------------------------------------------
@@ -428,7 +425,7 @@ class _BoardScreenState extends State<BoardScreen> {
         subtitle: 'If Boarded froze or closed. No drawings or files in it',
         onTap: () {
           _closeMenu();
-          _copyCrashReport();
+          copyCrashReport(context, widget.health!);
         },
       ),
   ];
@@ -438,41 +435,6 @@ class _BoardScreenState extends State<BoardScreen> {
     if (meter == null) return;
     setState(() => meter.value = !meter.value);
     _keep('showSpeed', meter.value);
-  }
-
-  /// Boarded froze, crashed or met errors last time: offer the report.
-  void _troubleNotice() {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const ValueKey('trouble-notice'),
-          duration: const Duration(seconds: 12),
-          content: const Text('Boarded froze or closed last time.'),
-          action: SnackBarAction(
-            label: 'Copy crash report',
-            onPressed: _copyCrashReport,
-          ),
-        ),
-      );
-  }
-
-  Future<void> _copyCrashReport() async {
-    final health = widget.health;
-    if (health == null) return;
-    final text = await health.report();
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Crash report copied. Paste it in a message to send it.',
-          ),
-        ),
-      );
   }
 
   // --- Settings ---------------------------------------------------------------
@@ -570,8 +532,10 @@ class _BoardScreenState extends State<BoardScreen> {
     );
     _tools.addListener(_toolsChanged);
     _load();
-    if (widget.health?.last.troubled ?? false) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _troubleNotice());
+    if (widget.health case final health? when health.last.troubled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showTroubleNotice(context, health);
+      });
     }
     _settings.load().then(_useSettings, onError: (Object _) {});
     if (widget.health?.native case final native?
@@ -697,144 +661,37 @@ class _BoardScreenState extends State<BoardScreen> {
 
   void _openWindow(WindowTool tool) {
     _closePanels();
-    // Opening an open window brings it to the front.
-    setState(() => _windows[tool] = _windows.remove(tool) ?? _windowSpot());
+    _windows.currentState?.open(tool);
   }
+
+  /// The side touched last, for what is put on a page.
+  PageSide get _side => (
+    content: _content,
+    view: _viewport,
+    selection: _activeSelection,
+    edits: _activeEdits,
+    area: _activeRect.size,
+    dark: !_onPdf && _document.currentPage.background.value.isDark,
+  );
 
   void _addToPage(PageTool tool) {
     _closePanels();
     switch (tool) {
       case PageTool.time:
-        _addClock(ClockKind.time);
+        addClock(context, _side, _tools, ClockKind.time);
       case PageTool.date:
-        _addClock(ClockKind.date);
+        addClock(context, _side, _tools, ClockKind.date);
       case PageTool.day:
-        _addClock(ClockKind.day);
+        addClock(context, _side, _tools, ClockKind.day);
       case PageTool.note:
-        _addNote();
+        addNote(_side, _tools);
       case PageTool.image:
-        _insertImage();
-    }
-  }
-
-  /// Where a new window goes: beside the toolbar, each one a little lower.
-  Offset _windowSpot() {
-    final n = _windows.length.toDouble();
-    return Offset(96 + 28 * n, 24 + 28 * n);
-  }
-
-  void _moveWindow(WindowTool tool, Offset delta) {
-    final at = _windows[tool];
-    if (at == null) return;
-    setState(
-      () => _windows[tool] = Offset(
-        (at.dx + delta.dx).clamp(-200, math.max(0, _screenSize.width - 100)),
-        (at.dy + delta.dy).clamp(0, math.max(0, _screenSize.height - 56)),
-      ),
-    );
-  }
-
-  void _raiseWindow(WindowTool tool) {
-    if (_windows.keys.last == tool) return;
-    setState(() => _windows[tool] = _windows.remove(tool)!);
-  }
-
-  Widget _windowBody(WindowTool tool) => switch (tool) {
-    WindowTool.calculator => const CalculatorWindow(),
-    WindowTool.timer => const TimerWindow(),
-    WindowTool.stopwatch => const StopwatchWindow(),
-    WindowTool.picker => NamePickerWindow(
-      settings: _settings,
-      random: widget.random,
-    ),
-    WindowTool.dice => DiceWindow(random: widget.random),
-  };
-
-  /// The time, date or day as text in the middle of what is on screen (below
-  /// the ones already there), selected: ready to move, resize and recolour.
-  void _addClock(ClockKind kind) {
-    final content = _content, view = _viewport, selection = _activeSelection;
-    var style = _tools.textStyle.copyWith(size: 72 / view.scale);
-    // Black on a blackboard would not be seen.
-    if (!_onPdf &&
-        _document.currentPage.background.value.isDark &&
-        style.color.computeLuminance() < 0.3) {
-      style = style.copyWith(color: const Color(0xFFFFFFFF));
-    }
-    var item = TextItem(
-      position: Offset.zero,
-      text: clockText(context, kind),
-      style: style,
-      clock: kind,
-    );
-    item = item.transformed(
-      delta:
-          view.toPage(_activeRect.size.center(Offset.zero)) -
-          item.bounds.center,
-    );
-    bool taken(BoardItem i) =>
-        i is TextItem && i.clock != null && i.bounds.overlaps(item.bounds);
-    while (content.items.any(taken)) {
-      item = item.transformed(delta: Offset(0, item.bounds.height));
-    }
-    content.add(item);
-    _tools.choose(Tool.select);
-    selection.set([item]);
-  }
-
-  /// A sticky note in the middle of what is on screen, ready to type in.
-  void _addNote() {
-    final content = _content, view = _viewport;
-    final side = 220 / view.scale;
-    final note = NoteItem(
-      rect: Rect.fromCenter(
-        center: view.toPage(_activeRect.size.center(Offset.zero)),
-        width: side,
-        height: side,
-      ),
-      text: '',
-      color: _tools.noteColor,
-    );
-    content.add(note);
-    _activeEdits.edit(note);
-  }
-
-  /// A picture from the gallery or a file, in the middle of the screen and
-  /// selected, so it can be moved and resized straight away.
-  Future<void> _insertImage() async {
-    final content = _content, view = _viewport, selection = _activeSelection;
-    final area = _activeRect.size;
-    try {
-      final picked = await (widget.pickImage ?? pickImageFromDevice)();
-      if (picked == null || !mounted) return;
-      final image = await boardImageFrom(picked);
-      final size = await ImageLibrary.sizeOf(image.bytes);
-      final id = await _images.add(image.bytes, image.type);
-      if (!mounted || size.isEmpty) return;
-      final longest = math.max(size.width, size.height);
-      final fit = math.min(area.width, area.height) * 0.6;
-      // Big pictures fit 60% of the screen; small ones show at least 160 px.
-      final shown =
-          (longest > fit ? fit : math.max(longest, 160.0)) / view.scale;
-      final k = shown / longest;
-      final item = ImageItem(
-        rect: Rect.fromCenter(
-          center: view.toPage(area.center(Offset.zero)),
-          width: size.width * k,
-          height: size.height * k,
-        ),
-        imageId: id,
-      );
-      content.add(item);
-      _tools.choose(Tool.select);
-      selection.set([item]);
-    } catch (e) {
-      debugPrint('Boarded: could not insert the picture ($e).');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('That picture could not be opened.')),
+        insertImage(
+          context,
+          _side,
+          _tools,
+          _images,
+          widget.pickImage ?? pickImageFromDevice,
         );
     }
   }
@@ -1317,32 +1174,13 @@ class _BoardScreenState extends State<BoardScreen> {
               ),
             ),
           ),
-        for (final MapEntry(key: tool, value: at) in _windows.entries)
-          Positioned(
-            key: ValueKey('window-${tool.name}'),
-            left: at.dx,
-            top: at.dy,
-            child: Listener(
-              onPointerDown: (_) => _raiseWindow(tool),
-              child: ConstrainedBox(
-                // Small screens: the window shrinks to fit rather than being cut off.
-                constraints: BoxConstraints(
-                  maxWidth: math.max(200, size.width - 16),
-                  maxHeight: math.max(200, size.height - 16),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.topLeft,
-                  child: FloatingWindow(
-                    tool: tool,
-                    onDrag: (delta) => _moveWindow(tool, delta),
-                    onClose: () => setState(() => _windows.remove(tool)),
-                    child: _windowBody(tool),
-                  ),
-                ),
-              ),
-            ),
+        Positioned.fill(
+          child: ToolWindows(
+            key: _windows,
+            settings: _settings,
+            random: widget.random,
           ),
+        ),
         // Page background: beside the main bar, in the middle of the screen
         // (it is tall: it scrolls when the screen is short).
         if (_backgroundOpen && boardShown)
