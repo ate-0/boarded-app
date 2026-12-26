@@ -2,7 +2,7 @@
 
 An open source school whiteboard app that is designed to be easy to use pretty light on resources and has many handy features like it's own PowerPoint and pdf reader for teaching your students in every OS possible, except apple it isn't even tested and needs to be sideloaded.
 
-**Beta (0.7.0).** Runs on Android, iOS/iPadOS, Windows, macOS and Linux, installed by sideloading (no app stores).
+**Beta (0.8.0).** Runs on Android, iOS/iPadOS, Windows, macOS and Linux, installed by sideloading (no app stores).
 
 ## Status
 
