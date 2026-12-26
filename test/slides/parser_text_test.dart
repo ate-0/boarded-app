@@ -77,6 +77,57 @@ void main() {
     expect(ps[0].spaceBefore, isA<SpacingPercent>());
   });
 
+  test('bullets of symbol fonts become characters every device has', () {
+    CharBullet bulletOf(String own, {String inherited = ''}) {
+      final deck = parsePptx(
+        withSlide(
+          bytes('text'),
+          3,
+          '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+          'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+          '<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/>'
+          '<p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr>'
+          '<p:cNvPr id="2" name=""/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>'
+          '<a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm>'
+          '</p:spPr><p:txBody><a:bodyPr/><a:lstStyle><a:lvl1pPr>$inherited'
+          '</a:lvl1pPr></a:lstStyle><a:p><a:pPr>$own</a:pPr>'
+          '<a:r><a:t>x</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld>'
+          '</p:sld>',
+        ),
+      );
+      return texts(deck.slides[2]).single.text!.paragraphs.single.bullet
+          as CharBullet;
+    }
+
+    String font(String name) => '<a:buFont typeface="$name" charset="2"/>';
+    String char(String c) => '<a:buChar char="$c"/>';
+    for (final (name, from, to) in [
+      ('Wingdings', '§', '▪'),
+      ('Wingdings', 'Ø', '➢'),
+      ('Wingdings', 'ü', '✓'),
+      ('Wingdings', 'v', '❖'),
+      ('Wingdings', 'q', '❑'),
+      ('Wingdings', 'Ÿ', '•'), // Windows-1252's 0x9F
+      ('Wingdings', '&#xF0D8;', '➢'), // the private characters
+      ('Wingdings', '%', '•'), // not listed
+      ('Symbol', '·', '•'),
+      ('Wingdings 2', '—', '●'),
+      ('Wingdings 3', '}', '►'),
+      ('Webdings', '4', '►'),
+    ]) {
+      final b = bulletOf('${font(name)}${char(from)}');
+      expect((b.char, b.font), (to, 'Arial'), reason: '$name $from');
+    }
+    // Ordinary fonts keep their characters.
+    final o = bulletOf('${font('Courier New')}${char('o')}');
+    expect((o.char, o.font), ('o', 'Courier New'));
+    // A dash in the text's own font, where the list has Wingdings.
+    final list = '${font('Wingdings')}${char('§')}';
+    expect(bulletOf('', inherited: list).char, '▪');
+    final dash = bulletOf('<a:buFontTx/>${char('-')}', inherited: list);
+    expect((dash.char, dash.font), ('-', null));
+  });
+
   test('numbering, shrink to fit, anchored at the bottom', () {
     final boxes = texts(parse('text').slides[2]);
     final numbered = boxes[0].text!.paragraphs;

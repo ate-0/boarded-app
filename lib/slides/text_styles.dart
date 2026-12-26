@@ -5,6 +5,7 @@ import 'package:xml/xml.dart';
 import 'drawingml.dart';
 import 'ooxml.dart';
 import 'slide_model.dart';
+import 'symbol_bullets.dart';
 import 'theme.dart';
 
 /// The theme's fonts: headings (major) and body (minor), for Latin text and
@@ -225,7 +226,16 @@ TextParagraph _paragraph(
       .firstOrNull;
   if (kind != null && kind.name.local != 'buNone') {
     final colour = colourChild(c('buClr'));
-    final font = fonts.resolve(attr(c('buFont'), 'typeface'));
+    // "The text's own font" (buFontTx) undoes a bullet font set further away.
+    final buFont = levelProps
+        .expand((e) => e.childElements)
+        .where((e) => const {'buFont', 'buFontTx'}.contains(e.name.local))
+        .firstOrNull;
+    final font = fonts.resolve(attr(buFont, 'typeface'));
+    final char = kind.name.local == 'buChar' ? attr(kind, 'char') ?? '•' : '•';
+    final symbol = kind.name.local == 'buChar'
+        ? symbolBullet(font, char)
+        : null;
     final size = intAttr(c('buSzPct'), 'val', 100000) / 100000;
     final resolved = colour == null ? null : resolveColor(colour, ctx.colours);
     bullet = kind.name.local == 'buAutoNum'
@@ -237,8 +247,8 @@ TextParagraph _paragraph(
             sizePercent: size,
           )
         : CharBullet(
-            kind.name.local == 'buChar' ? (attr(kind, 'char') ?? '•') : '•',
-            font: font,
+            symbol ?? char,
+            font: symbol == null ? font : 'Arial',
             color: resolved,
             sizePercent: size,
           );
