@@ -31,7 +31,7 @@ class BoardedApp extends StatefulWidget {
   /// Where the board is kept; the app's data folder unless a test passes its own.
   final BoardStore? store;
 
-  /// Closes the app (computers); tests pass their own.
+  /// Closes the app; tests pass their own.
   final Future<void> Function()? exitApp;
 
   /// Settings, pictures and the picture chooser; tests pass their own.

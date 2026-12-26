@@ -517,14 +517,22 @@ class _BoardScreenState extends State<BoardScreen> {
           onTap: hasNotes(session) ? () => _saveWritten(session) : null,
         ),
     ];
+    final exit = BoardAction(
+      key: 'action-exit',
+      icon: 'close',
+      title: 'Exit Boarded',
+      subtitle: 'Everything is saved first',
+      onTap: _exit,
+    );
     return switch (_mode) {
-      _Mode.board => [pdfMode, splitLeft, splitRight, ...saveBoard],
+      _Mode.board => [pdfMode, splitLeft, splitRight, ...saveBoard, exit],
       _Mode.pdf => [
         board,
         splitLeft,
         splitRight,
         if (_pdf != null) other,
         ...saveFile,
+        exit,
       ],
       _Mode.split => [
         board,
@@ -539,6 +547,7 @@ class _BoardScreenState extends State<BoardScreen> {
         if (_pdf != null) other,
         ...saveFile,
         ...saveBoard,
+        exit,
       ],
     };
   }
@@ -819,14 +828,16 @@ class _BoardScreenState extends State<BoardScreen> {
     Tool.shapes,
   };
 
-  /// Exit (computers): save, then quit.
+  /// Exit: save, then close the app the way each system can.
   Future<void> _exit() async {
     await _flush();
-    final exit = widget.exitApp;
-    if (exit != null) {
-      await exit();
-    } else {
+    if (widget.exitApp case final close?) return close();
+    if (isDesktop) {
       await ServicesBinding.instance.exitApplication(AppExitType.required);
+    } else if (Platform.isIOS) {
+      exit(0); // Apple gives apps no other way to close themselves
+    } else {
+      await SystemNavigator.pop();
     }
   }
 
@@ -922,7 +933,6 @@ class _BoardScreenState extends State<BoardScreen> {
       onAdd: _addToPage,
       geometry: _activeGeometry,
       onToggleGeometry: _toggleGeometry,
-      onExit: isDesktop ? _exit : null,
       onBackground: _mode == _Mode.pdf ? null : _openBackground,
     ),
   };
@@ -1077,7 +1087,6 @@ class _BoardScreenState extends State<BoardScreen> {
       actions: _actions,
       debug: _debugActions,
       settings: _settingsTab,
-      onExit: isDesktop ? _exit : null,
     ),
   );
 

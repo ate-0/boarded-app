@@ -1,6 +1,5 @@
 import 'package:boarded/app.dart';
 import 'package:boarded/storage/board_store.dart';
-import 'package:boarded/theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,56 +44,34 @@ void main() {
     }
   });
 
-  testWidgets(
-    'phones and tablets have no Exit button (the system closes apps)',
-    (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.byKey(const ValueKey('tool-more')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('exit-app')), findsNothing);
-    },
-  );
-
-  for (final platform in [
-    TargetPlatform.windows,
-    TargetPlatform.macOS,
-    TargetPlatform.linux,
-  ]) {
-    testWidgets(
-      'on ${platform.name} the 3-dot menu has a blue Exit that saves first',
-      (tester) async {
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          final (_, exited) = await pumpApp(tester);
-          await drawLine(tester);
-          await tester.tap(find.byKey(const ValueKey('tool-more')));
-          await tester.pumpAndSettle();
-          final exit = find.byKey(const ValueKey('exit-app'));
-          expect(exit, findsOneWidget);
-          final button = tester.widget<Material>(
-            find.descendant(of: exit, matching: find.byType(Material)).first,
-          );
-          expect(button.color, BoardedColors.button, reason: 'never red');
-          await tester.tap(exit);
-          await tester.pump();
-          await tester.pump();
-          expect(exited, [true], reason: 'saved before exiting');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      },
-    );
+  for (final platform in TargetPlatform.values) {
+    testWidgets('on ${platform.name} Quick actions ends with Exit, which saves '
+        'first; the 3-dot menu has none', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        final (_, exited) = await pumpApp(tester);
+        await drawLine(tester);
+        await tester.tap(find.byKey(const ValueKey('tool-more')));
+        await tester.pumpAndSettle();
+        expect(find.text('Exit Boarded'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('tool-more')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('actions-handle')));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widgetList<ListTile>(find.byType(ListTile)).last.title,
+          isA<Text>().having((t) => t.data, 'text', 'Exit Boarded'),
+        );
+        final exit = find.byKey(const ValueKey('action-exit'));
+        await tester.ensureVisible(exit);
+        await tester.pump();
+        await tester.tap(exit);
+        await tester.pump();
+        await tester.pump();
+        expect(exited, [true], reason: 'saved before exiting');
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   }
-
-  testWidgets('on desktop the actions menu has Exit too', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    try {
-      await pumpApp(tester);
-      await tester.tap(find.byKey(const ValueKey('actions-handle')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('action-exit')), findsOneWidget);
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
-    }
-  });
 }

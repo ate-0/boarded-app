@@ -2,7 +2,6 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
-import '../tools/panels/more_panel.dart';
 import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
 
@@ -77,15 +76,11 @@ class ActionsDrawer extends StatelessWidget {
     required this.actions,
     required this.debug,
     required this.settings,
-    this.onExit,
     this.left = false,
   });
 
   final List<BoardAction> actions, debug;
   final List<Widget> settings;
-
-  /// The Exit button (computers only).
-  final VoidCallback? onExit;
 
   /// Slides in from the left (the main bar is on the right).
   final bool left;
@@ -120,17 +115,7 @@ class ActionsDrawer extends StatelessWidget {
             Expanded(
               child: TabBarView(
                 children: [
-                  _page([
-                    ...actions.map(_tile),
-                    if (onExit != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
-                        child: ExitButton(
-                          key: const ValueKey('action-exit'),
-                          onExit: onExit!,
-                        ),
-                      ),
-                  ]),
+                  _page(actions.map(_tile).toList()),
                   _page(debug.map(_tile).toList()),
                   _page(settings),
                 ],

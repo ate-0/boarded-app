@@ -19,8 +19,7 @@ enum _List {
 }
 
 /// The 3-dot menu: Tools, Date & time and Geometry tools each swap the menu for
-/// a list to choose from; the rest does its thing at once. On computers it ends
-/// with the Exit button.
+/// a list to choose from; the rest does its thing at once.
 class MorePanel extends StatefulWidget {
   const MorePanel({
     super.key,
@@ -28,7 +27,6 @@ class MorePanel extends StatefulWidget {
     required this.onAdd,
     required this.geometry,
     required this.onToggleGeometry,
-    this.onExit,
     this.onBackground,
   });
 
@@ -41,9 +39,6 @@ class MorePanel extends StatefulWidget {
 
   /// Opens "Page background"; null when no board page is shown (PDF only).
   final VoidCallback? onBackground;
-
-  /// Null on phones and tablets.
-  final VoidCallback? onExit;
 
   @override
   State<MorePanel> createState() => _MorePanelState();
@@ -99,10 +94,6 @@ class _MorePanelState extends State<MorePanel> {
         label: 'Page background',
         onTap: open,
       ),
-    if (widget.onExit case final exit?) ...[
-      const SizedBox(height: 8),
-      ExitButton(key: const ValueKey('exit-app'), onExit: exit),
-    ],
   ];
 
   Widget _swap(_List list, String icon) => _Entry(
@@ -165,31 +156,6 @@ class _Entry extends StatelessWidget {
             if (ticked)
               const SymbolIcon('check', size: 20, color: BoardedColors.accent),
           ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// The Exit button (computers only).
-class ExitButton extends StatelessWidget {
-  const ExitButton({super.key, required this.onExit});
-
-  final VoidCallback onExit;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: FilledButton.icon(
-      onPressed: onExit,
-      icon: const SymbolIcon('close', size: 20, color: Colors.white),
-      label: const Text('Exit Boarded'),
-      style: ButtonStyle(
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(vertical: 14),
-        ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
     ),
