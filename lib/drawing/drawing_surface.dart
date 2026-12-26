@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../geometry/geometry_gestures.dart';
 import '../geometry/geometry_painter.dart';
+import '../geometry/geometry_tool.dart';
 import '../geometry/geometry_tools.dart';
 import '../theme.dart';
 import '../tools/panels/item_style_panel.dart';
@@ -38,7 +40,8 @@ import 'zoom_pan.dart';
 ///    and touches are ignored while the stylus is down;
 ///  * the back of a stylus erases whole strokes;
 ///  * right or middle mouse button, the mouse wheel and trackpads move; Ctrl or
-///    Cmd + wheel zooms.
+///    Cmd + wheel zooms. Over a geometry tool the right button and the wheel
+///    turn it.
 class DrawingSurface extends StatefulWidget {
   const DrawingSurface({
     super.key,
@@ -177,6 +180,10 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     // length or angle label must not stay behind on that page's tools.
     _hold?.cancel();
     _hold = null;
+    if (_wheelLabel?.isActive ?? false) {
+      _wheelLabel!.cancel();
+      widget.geometry?.feedback = null;
+    }
     _cancelAction();
     widget.content.removeListener(_contentChanged);
     widget.viewport.removeListener(_snapshot.viewChanged);
@@ -435,24 +442,29 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
 
   /// A pointer went down on the geometry tools: true when they took it.
   bool _geometryDown(PointerDownEvent e, GeometryTools geometry) {
-    if (e.kind == PointerDeviceKind.mouse && e.buttons & kPrimaryButton == 0) {
-      return false; // other mouse buttons move the board
-    }
+    // The mouse's right button turns the tool under it; the middle one moves
+    // the board, as the right one does away from the tools.
+    final turning =
+        e.kind == PointerDeviceKind.mouse && e.buttons & kPrimaryButton == 0;
+    if (turning && e.buttons & kSecondaryButton == 0) return false;
     final touch = _isTouch(e.kind);
     final tool = widget.tools.tool;
     // Something chosen with the select tool, lying under a tool: inside its
     // frame (and on its resize handle) the selection moves, not the tool.
     if (tool == Tool.select &&
+        !turning &&
         _hold == null &&
         _onSelection(e.localPosition) != null) {
       return false;
     }
     final mayDraw =
         (tool == Tool.pen || tool == Tool.marker) &&
+        !turning &&
         e.kind != PointerDeviceKind.invertedStylus &&
         (!touch || !_stylusSeen);
     final hold = _hold;
-    final hit = hitTest(geometry, _view, e.localPosition, mayDraw: mayDraw);
+    final under = hitTest(geometry, _view, e.localPosition, mayDraw: mayDraw);
+    final hit = turning && under != null ? TurnHit(under.kind) : under;
     if (hold != null && touch && hit is! DrawHit) {
       // A second finger: it turns the held tool, or it is ignored (no pinch
       // while a tool is held).
@@ -479,7 +491,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
           );
         }
         return true;
-      case DrawHit() || CompassOpenHit() || CompassTurnHit():
+      case DrawHit() || CompassOpenHit() || CompassTurnHit() || TurnHit():
         if (!touch) _endPinch();
         _cancelAction();
         final gesture = GeometryGesture(
@@ -746,12 +758,37 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
       final keys = HardwareKeyboard.instance;
       if (keys.isControlPressed || keys.isMetaPressed) {
         _view.zoomAt(e.localPosition, math.exp(-e.scrollDelta.dy / 300));
-      } else {
+      } else if (!_wheelTurns(e)) {
         _view.panBy(-e.scrollDelta);
       }
     } else if (e is PointerScaleEvent) {
       _view.zoomAt(e.localPosition, e.scale);
     }
+  }
+
+  /// The tool the wheel turned last, and where the mouse was: a turning compass
+  /// leaves the pointer, but it stays the wheel's until the mouse moves.
+  (GeometryKind, Offset)? _wheelOn;
+  Timer? _wheelLabel;
+
+  /// The wheel over a geometry tool turns it (a usual step, 100 px, is 5°).
+  bool _wheelTurns(PointerScrollEvent e) {
+    final g = widget.geometry, by = e.scrollDelta.dy;
+    if (g == null || g.isEmpty || _action != null || by == 0) return false;
+    final kind = switch (_wheelOn) {
+      (final last, final at) when at == e.localPosition && g.of(last) != null =>
+        last,
+      _ => hitTest(g, _view, e.localPosition, mayDraw: false)?.kind,
+    };
+    _wheelOn = kind == null ? null : (kind, e.localPosition);
+    if (kind == null) return false;
+    turnByWheel(g, _view, kind, e.localPosition, by * 0.05 * math.pi / 180);
+    _wheelLabel?.cancel();
+    _wheelLabel = Timer(
+      const Duration(milliseconds: 900),
+      () => g.feedback = null,
+    );
+    return true;
   }
 
   @override

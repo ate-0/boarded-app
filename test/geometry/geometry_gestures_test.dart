@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:boarded/geometry/geometry_tool.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'geometry_rig.dart';
@@ -81,7 +82,7 @@ void main() {
     expect(r.of(GeometryKind.ruler).centre, const Offset(400, 300));
   });
 
-  testWidgets('a mouse slides a tool with the left button; right pans', (
+  testWidgets('a mouse slides a tool with the left button; right turns it', (
     tester,
   ) async {
     final r = GeometryRig()..place(GeometryKind.ruler, const Offset(400, 300));
@@ -95,17 +96,96 @@ void main() {
     await tester.pump();
     expect(r.of(GeometryKind.ruler).centre, const Offset(440, 300));
 
+    // From the right of its middle to 44° below: it clicks into 45°.
     final right = await tester.startGesture(
-      const Offset(440, 310),
+      const Offset(540, 300),
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryButton,
     );
-    await right.moveTo(const Offset(500, 310));
+    const degree = math.pi / 180;
+    Offset round(double degrees) =>
+        const Offset(440, 300) + Offset.fromDirection(degrees * degree, 100);
+    await right.moveTo(round(37));
+    expect(r.of(GeometryKind.ruler).angle, closeTo(37 * degree, 1e-9));
+    expect(r.geometry.feedback!.label, '37°');
+    await right.moveTo(round(44));
     await right.up();
     await tester.pump();
-    expect(r.viewport.offset, const Offset(60, 0));
+    expect(r.of(GeometryKind.ruler).angle, closeTo(45 * degree, 1e-9));
     expect(r.of(GeometryKind.ruler).centre, const Offset(440, 300));
+    expect(r.geometry.feedback, isNull);
+    expect(r.viewport.offset, Offset.zero, reason: 'the board stays');
+    expect(r.content.items, isEmpty);
+
+    // Away from the tool the right button still moves the board.
+    final pan = await tester.startGesture(
+      const Offset(100, 100),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await pan.moveTo(const Offset(160, 100));
+    await pan.up();
+    expect(r.viewport.offset, const Offset(60, 0));
   });
+
+  testWidgets(
+    'the wheel turns the tool under the mouse, else moves the board',
+    (tester) async {
+      final r = GeometryRig()
+        ..place(GeometryKind.ruler, const Offset(400, 300))
+        ..place(GeometryKind.compass, const Offset(200, 500));
+      await r.pump(tester);
+      const degree = math.pi / 180;
+      Future<void> wheel(Offset at, double by, {int times = 1}) async {
+        final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(at);
+        for (var i = 0; i < times; i++) {
+          await tester.sendEventToBinding(mouse.scroll(Offset(0, by)));
+        }
+        await tester.pump();
+      }
+
+      // Near the ruler's end: that end stays under the mouse all the way round.
+      const end = Offset(560, 310);
+      final under = toLocal(
+        r.of(GeometryKind.ruler),
+        end,
+        r.geometry.unitsPerCm,
+      );
+      await wheel(end, 100, times: 9);
+      expect(r.of(GeometryKind.ruler).angle, closeTo(45 * degree, 1e-9));
+      expect(
+        (toPage(r.of(GeometryKind.ruler), under, r.geometry.unitsPerCm) - end)
+            .distance,
+        lessThan(1e-6),
+      );
+      expect(r.geometry.feedback!.label, '45°');
+      await wheel(end, -100, times: 3);
+      expect(r.of(GeometryKind.ruler).angle, closeTo(30 * degree, 1e-9));
+      expect(r.viewport.offset, Offset.zero);
+      await tester.pump(const Duration(seconds: 1));
+      expect(r.geometry.feedback, isNull, reason: 'the angle goes away');
+
+      // The compass turns around its needle, and stays the wheel's meanwhile.
+      final needle = r.of(GeometryKind.compass).centre;
+      await wheel(needle + const Offset(4, -8), 100, times: 18);
+      expect(
+        r.of(GeometryKind.compass).pencilAngle,
+        closeTo(90 * degree, 1e-9),
+      );
+      expect(r.of(GeometryKind.compass).centre, needle);
+      expect(r.viewport.offset, Offset.zero);
+
+      // Ctrl + wheel over a tool still zooms; away from tools it moves.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await wheel(const Offset(700, 80), -100);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(r.viewport.scale, greaterThan(1));
+      final was = r.viewport.offset;
+      await wheel(const Offset(700, 80), 100);
+      expect(r.viewport.offset, was + const Offset(0, -100));
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
 
   testWidgets('after a stylus: a finger still slides a tool; off it, it pans', (
     tester,

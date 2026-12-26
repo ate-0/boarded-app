@@ -30,6 +30,20 @@ void main() {
     expect(snapAngle(-136 * deg), closeTo(-135 * deg, 1e-12));
   });
 
+  test('a wheel step stops at the first multiple of 30° or 45° on its way', () {
+    double turned(double from, double by) => turnBy(from * deg, by * deg) / deg;
+    expect(turned(0, 5), closeTo(5, 1e-9));
+    expect(turned(27.3, 5), closeTo(30, 1e-9));
+    expect(turned(30, 5), closeTo(35, 1e-9), reason: 'and leaves it again');
+    expect(turned(42.3, 5), closeTo(45, 1e-9));
+    expect(turned(47.7, -5), closeTo(45, 1e-9));
+    expect(turned(45, -5), closeTo(40, 1e-9));
+    expect(turned(2, -5), closeTo(0, 1e-9));
+    expect(turned(-28, -50), closeTo(-30, 1e-9));
+    // Small steps get out of it too.
+    expect(turned(90, 0.2), closeTo(90.2, 1e-9));
+  });
+
   test('page and tool coordinates turn into each other', () {
     const t = GeometryTool(
       kind: GeometryKind.ruler,

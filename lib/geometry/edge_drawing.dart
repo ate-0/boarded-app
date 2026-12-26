@@ -22,6 +22,20 @@ double snapAngle(double radians) {
   return best * _degree;
 }
 
+/// [radians] turned by [by], but no further than the first multiple of 30° or
+/// 45° on the way: the steps of a mouse wheel would jump over it.
+double turnBy(double radians, double by) {
+  final from = radians / _degree, forward = by > 0;
+  var to = from + by / _degree;
+  for (final step in const [30.0, 45.0]) {
+    final next = forward
+        ? ((from + 1e-6) / step).floorToDouble() * step + step
+        : ((from - 1e-6) / step).ceilToDouble() * step - step;
+    if (forward ? next < to : next > to) to = next;
+  }
+  return to * _degree;
+}
+
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
 
 /// The straight line drawn along [e] of tool [t] by a pen that went down at

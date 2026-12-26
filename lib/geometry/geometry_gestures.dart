@@ -45,6 +45,11 @@ class CompassTurnHit extends GeometryHit {
   const CompassTurnHit() : super(GeometryKind.compass);
 }
 
+/// Anywhere on a tool with the mouse's right button: turn it around its middle.
+class TurnHit extends GeometryHit {
+  const TurnHit(super.kind);
+}
+
 /// Is the page point [page] on the body of [t]?
 bool _onBody(GeometryTool t, double unitsPerCm, ZoomPan view, Offset page) {
   if (t.kind == GeometryKind.compass) {
@@ -97,6 +102,40 @@ GeometryHit? hitTest(
   }
   return null;
 }
+
+/// The mouse wheel over tool [kind]: turns it by [by] radians around the pointer
+/// at [screen], so it stays under it (the compass turns around its needle), and
+/// shows its angle there.
+void turnByWheel(
+  GeometryTools g,
+  ZoomPan view,
+  GeometryKind kind,
+  Offset screen,
+  double by,
+) {
+  final tool = g.of(kind)!, page = view.toPage(screen);
+  final double angle;
+  if (kind == GeometryKind.compass) {
+    angle = turnBy(tool.pencilAngle, by);
+    g.update(tool.copyWith(pencilAngle: angle));
+  } else {
+    angle = turnBy(tool.angle, by);
+    final under = toLocal(tool, page, g.unitsPerCm);
+    final turned = tool.copyWith(angle: angle);
+    final moved = toPage(turned, under, g.unitsPerCm) - page;
+    g.update(turned.copyWith(centre: turned.centre - moved));
+  }
+  g.feedback = _angleLabel(angle, page);
+}
+
+/// "45°" at [at] (page coordinates), nothing drawn.
+GeometryFeedback _angleLabel(double radians, Offset at) => (
+  ink: const [],
+  colour: const Color(0xFF000000),
+  width: 0,
+  label: '${(radians * 180 / math.pi).round() % 360}°',
+  labelAt: at,
+);
 
 /// How far outside an edge (screen px) a pen still draws along it, and how far
 /// inside it.
@@ -165,6 +204,12 @@ class GeometryGesture {
       _pencilStart = _tool.pencilAngle;
       _handleAngle = _angleAroundNeedle(_startPage);
     }
+    if (hit is TurnHit) {
+      _toolAngle0 = hit.kind == GeometryKind.compass
+          ? _tool.pencilAngle
+          : _tool.angle;
+      _handleAngle = _angleAroundNeedle(_startPage);
+    }
   }
 
   /// Drawing along an edge: where the pointer went down and where it is now.
@@ -175,7 +220,8 @@ class GeometryGesture {
   double _arcStart = 0, _arcNow = 0;
 
   /// Turning the compass: its pencil's angle when the turn started, and how
-  /// far the handle has gone round since (radians, either way).
+  /// far the handle has gone round since (radians, either way). The mouse's
+  /// right button turns every tool the same way.
   double _pencilStart = 0, _turned = 0;
   double _handleAngle = 0;
 
@@ -312,6 +358,21 @@ class GeometryGesture {
       );
       return;
     }
+    if (hit is TurnHit) {
+      final page = view.toPage(screen);
+      final now = _angleAroundNeedle(page);
+      _turned += _wrap(now - _handleAngle);
+      _handleAngle = now;
+      final angle = snapAngle(_toolAngle0 + _turned);
+      g
+        ..update(
+          hit.kind == GeometryKind.compass
+              ? _tool.copyWith(pencilAngle: angle)
+              : _tool.copyWith(angle: angle),
+        )
+        ..feedback = _angleLabel(angle, page);
+      return;
+    }
     if (hit is! MoveHit) return;
     if (_pointers.length == 1) {
       final delta = (screen - before) / view.scale;
@@ -328,18 +389,7 @@ class GeometryGesture {
         (toPage(turned, _anchor!, g.unitsPerCm) - turned.centre);
     g
       ..update(turned.copyWith(centre: centre))
-      ..feedback = (
-        ink: const [],
-        colour: ink.colour,
-        width: 0,
-        label: '${_degrees(angle)}°',
-        labelAt: view.toPage(Offset.lerp(a, b, 0.5)!),
-      );
-  }
-
-  static int _degrees(double radians) {
-    final d = (radians * 180 / math.pi).round() % 360;
-    return d < 0 ? d + 360 : d;
+      ..feedback = _angleLabel(angle, view.toPage(Offset.lerp(a, b, 0.5)!));
   }
 
   /// [pointer] went up. True when the gesture is over.
