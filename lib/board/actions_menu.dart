@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../look/controls.dart';
 import '../look/look.dart';
 import '../theme.dart';
-import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
 
 /// The grey bar on the edge of the board; tapping it opens [ActionsDrawer].
@@ -99,16 +99,11 @@ class ActionsDrawer extends StatelessWidget {
         length: 3,
         child: Column(
           children: [
-            TabBar(
-              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-              labelColor: context.colors.onSurface,
-              unselectedLabelColor: context.colors.onSurfaceVariant,
-              indicatorColor: context.colors.secondary,
-              dividerColor: context.colors.outlineVariant,
-              tabs: const [
-                Tab(key: ValueKey('tab-actions'), text: 'Quick actions'),
-                Tab(key: ValueKey('tab-debug'), text: 'Debug'),
-                Tab(key: ValueKey('tab-settings'), text: 'Settings'),
+            const LookTabs(
+              tabs: [
+                ('tab-actions', 'Quick actions'),
+                ('tab-debug', 'Debug'),
+                ('tab-settings', 'Settings'),
               ],
             ),
             Expanded(
@@ -157,39 +152,67 @@ class SettingSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => SwitchListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-    title: Text(title, style: _titleStyle),
-    subtitle: Text(subtitle, style: _detailStyle),
-    value: value,
-    onChanged: onChanged,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+      title: Text(title, style: _titleStyle),
+      subtitle: Text(subtitle, style: _detailStyle),
+      trailing: ExcludeFocus(
+        child: LookSwitch(value: value, onChanged: onChanged),
+      ),
+      onTap: () => onChanged(!value),
+    ),
   );
 }
 
-/// Settings: "Main bar place", left, right or bottom.
-class BarPlaceSetting extends StatelessWidget {
-  const BarPlaceSetting({
+/// One of a few options in the Settings tab, all of them in view.
+class SettingChoice<T> extends StatelessWidget {
+  const SettingChoice({
     super.key,
-    required this.place,
+    required this.title,
+    required this.options,
+    required this.value,
     required this.onChanged,
   });
 
-  final BarPlace place;
-  final ValueChanged<BarPlace> onChanged;
+  final String title;
+
+  /// Of each option: its value, its key and its name.
+  final List<(T, String, String)> options;
+  final T value;
+  final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-    title: const Text('Main bar place', style: _titleStyle),
-    trailing: DropdownButton<BarPlace>(
-      key: const ValueKey('bar-place'),
-      value: place,
-      style: Theme.of(context).textTheme.bodyLarge,
-      items: [
-        for (final p in BarPlace.values)
-          DropdownMenuItem(value: p, child: Text(p.label)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: _titleStyle),
+        const SizedBox(height: 8),
+        Row(
+          spacing: 6,
+          children: [
+            for (final (option, key, name) in options)
+              Expanded(
+                child: Choice(
+                  key: ValueKey(key),
+                  chosen: option == value,
+                  onTap: () => onChanged(option),
+                  height: 40,
+                  edge: true,
+                  child: (ink) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      name,
+                      style: TextStyle(color: ink, fontSize: 14),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
-      onChanged: (p) => onChanged(p!),
     ),
   );
 }

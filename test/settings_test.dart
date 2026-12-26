@@ -50,24 +50,22 @@ void main() {
     expect(bar(tester).left, 12);
     expect(rect(tester, 'actions-handle').right, 1280);
 
-    Future<void> choose(String label) async {
+    Future<void> choose(String place) async {
       await tap(tester, 'actions-handle');
       await tap(tester, 'tab-settings');
-      await tap(tester, 'bar-place');
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+      await tap(tester, 'bar-place-$place');
       await tester.tapAt(const Offset(640, 400)); // beside the side panel
       await tester.pumpAndSettle();
     }
 
-    await choose('Right');
+    await choose('right');
     expect(bar(tester).right, 1280 - 12);
     expect(rect(tester, 'actions-handle').left, 0);
     expect(settings.values['barPlace'], 'right');
     await tap(tester, 'tool-pen'); // its panel opens on the inner side
     expect(rect(tester, 'panel-pen').right, lessThan(bar(tester).left));
 
-    await choose('Bottom');
+    await choose('bottom');
     expect(bar(tester).bottom, 800 - 12);
     expect(bar(tester).width, greaterThan(bar(tester).height));
     expect(rect(tester, 'actions-handle').right, 1280);

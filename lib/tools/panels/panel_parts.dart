@@ -42,7 +42,7 @@ class PanelLabel extends StatelessWidget {
   );
 }
 
-/// A rounded colour square; the chosen one has an accent ring (as in the concept).
+/// A colour to choose; the chosen one has a blue ring (as in the concept).
 class Swatch extends StatelessWidget {
   const Swatch({
     super.key,
@@ -119,7 +119,7 @@ class SquareIconButton extends StatelessWidget {
   );
 }
 
-/// A labelled slider in the accent colour.
+/// A labelled slider (how it looks is in the theme).
 class PanelSlider extends StatelessWidget {
   const PanelSlider({
     super.key,
@@ -142,21 +142,12 @@ class PanelSlider extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: context.colors.primary,
-            inactiveTrackColor: context.colors.surfaceContainerHighest,
-            thumbColor: context.colors.primary,
-            overlayShape: SliderComponentShape.noOverlay,
-            trackHeight: 4,
-          ),
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            onChanged: onChanged,
-            onChangeEnd: onChangeEnd,
-          ),
+        child: Slider(
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          onChanged: onChanged,
+          onChangeEnd: onChangeEnd,
         ),
       ),
       if (valueLabel != null)

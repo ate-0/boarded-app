@@ -28,6 +28,7 @@ import '../pdf/pdf_session.dart';
 import '../storage/settings_store.dart';
 import '../drawing/selection.dart';
 import '../storage/board_store.dart';
+import '../look/controls.dart';
 import '../look/look.dart';
 import '../theme.dart';
 import '../tools/eraser_panel.dart';
@@ -273,15 +274,15 @@ class _BoardScreenState extends State<BoardScreen> {
     if (values['slidesNoticeSeen'] == true || !mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => LookDialog(
         key: const ValueKey('slides-notice'),
-        title: const Text('PowerPoint in Boarded'),
+        title: 'PowerPoint in Boarded',
         content: const Text(
           'Boarded draws the slides itself. This is experimental: some slides '
           'may not look exactly as in PowerPoint. Animations, video and sound '
           'are not shown.',
         ),
-        actions: [
+        buttons: [
           FilledButton(
             key: const ValueKey('slides-notice-ok'),
             onPressed: () => Navigator.pop(context),
@@ -692,7 +693,14 @@ class _BoardScreenState extends State<BoardScreen> {
         value: looks.value.dark,
         onChanged: (on) => _setDark(looks, on),
       ),
-    BarPlaceSetting(place: _bar, onChanged: _setBar),
+    SettingChoice(
+      title: 'Main bar place',
+      options: [
+        for (final p in BarPlace.values) (p, 'bar-place-${p.name}', p.label),
+      ],
+      value: _bar,
+      onChanged: _setBar,
+    ),
     SettingSwitch(
       key: const ValueKey('pdf-free-zoom'),
       title: 'PDF zooms like the board',

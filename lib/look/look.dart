@@ -33,15 +33,19 @@ class Look extends ThemeExtension<Look> {
     required this.swatch,
   });
 
+  /// Half a circle at each end, whatever the height.
+  static const double _round = 100;
+
+  /// Google's Material 3.
   static const android = Look(
     kind: AppLook.android,
-    bar: 14,
-    pill: 12,
-    panel: 12,
-    window: 16,
-    button: 10,
-    choice: 9,
-    swatch: 9,
+    bar: _round,
+    pill: _round,
+    panel: 20,
+    window: 28,
+    button: _round,
+    choice: 12,
+    swatch: _round,
   );
 
   static Look of(AppLook kind) => switch (kind) {

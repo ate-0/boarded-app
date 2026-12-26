@@ -240,11 +240,11 @@ Future<bool> confirmDelete(
 }) async {
   final yes = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => LookDialog(
       key: const ValueKey('clear-all-dialog'),
-      title: Text(question),
+      title: question,
       content: const Text('You can undo this.'),
-      actions: [
+      buttons: [
         TextButton(
           key: const ValueKey('clear-all-cancel'),
           onPressed: () => Navigator.pop(context, false),

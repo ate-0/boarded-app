@@ -59,6 +59,17 @@ ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
         shape: buttonShape,
       ),
     ),
+    sliderTheme: SliderThemeData(
+      // Google's new slider: a thick line and an upright handle.
+      // ignore: deprecated_member_use
+      year2023: false,
+      trackHeight: 12,
+      thumbSize: const WidgetStatePropertyAll(Size(4, 28)),
+      activeTrackColor: colors.primary,
+      inactiveTrackColor: colors.surfaceContainerHighest,
+      thumbColor: colors.primary,
+      overlayShape: SliderComponentShape.noOverlay,
+    ),
     textSelectionTheme: TextSelectionThemeData(cursorColor: colors.secondary),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
