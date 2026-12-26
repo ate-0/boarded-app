@@ -96,11 +96,11 @@ class DevicePdfLibrary implements PdfLibrary {
   @override
   Stream<List<PdfEntry>> scan() async* {
     if (_known.isNotEmpty) yield newestFirst(_known);
-    final found = <String, DateTime>{};
+    final roots = await _roots(), found = <String, DateTime>{};
     final port = ReceivePort();
     final search = await Isolate.spawn(_search, (
       port.sendPort,
-      await _roots(),
+      roots,
     ), onExit: port.sendPort);
     try {
       await for (final batch in port) {

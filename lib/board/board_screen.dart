@@ -1247,7 +1247,12 @@ class _BoardScreenState extends State<BoardScreen> {
             // Left out where the side is too narrow for it and its page button.
             if ((pillsOnPdf ? _boardRect : _pdfRect) case final side
                 when side.width >= 300)
-              Positioned(left: side.left + 12, bottom: 12, child: pill),
+              Positioned(
+                left: side.left + 12,
+                bottom: 12,
+                height: 52, // level with the page button's middle
+                child: Center(child: pill),
+              ),
         if (toolsShown)
           Positioned(
             left: barLeft,

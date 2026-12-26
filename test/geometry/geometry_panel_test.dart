@@ -36,7 +36,7 @@ ToolController toolsOf(WidgetTester tester) =>
     tester.widget<Toolbar>(find.byType(Toolbar)).tools;
 
 void main() {
-  testWidgets('the geometry tools are text in the 3-dot menu; the pen stays', (
+  testWidgets('the geometry tools are in the 3-dot menu; the pen stays', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -48,7 +48,7 @@ void main() {
       expect(find.text(kind.label), findsOneWidget);
       expect(
         find.descendant(of: entry, matching: find.byType(SymbolIcon)),
-        findsNothing,
+        findsOneWidget,
       );
     }
     expect(toolsOf(tester).tool, Tool.pen);
