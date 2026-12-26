@@ -20,6 +20,7 @@ import 'erasers.dart';
 import 'geometry.dart';
 import 'page_content.dart';
 import 'selection.dart';
+import 'solids.dart';
 import 'items.dart';
 import 'lasso_cut.dart';
 import 'live_stroke.dart';
@@ -119,6 +120,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     final at = _stylusAt;
     return at != null && now - at <= DrawingSurface.stylusRest;
   }
+
   _Action? _action;
   int? _actionPointer;
   _Pinch? _pinch;
@@ -718,7 +720,11 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         this,
         eraser ? EraserMode.part : tools.eraserMode,
       ),
-      Tool.shapes => _ShapeAction(this, _shapeMaker(tools), tapSize: 120),
+      Tool.shapes => _ShapeAction(
+        this,
+        _shapeMaker(tools),
+        tapSize: _tapSize(tools.shape.kind),
+      ),
       Tool.arrow => _ShapeAction(
         this,
         (a, b) => LineItem(
@@ -764,7 +770,11 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     return (a, b) => ShapeItem(
       kind: kind,
       a: a,
-      b: kind == ShapeKind.ellipse ? _squareCorner(a, b) : b,
+      b: switch (kind) {
+        ShapeKind.ellipse || ShapeKind.sphere => _squareCorner(a, b),
+        ShapeKind.cube3d => _squareCorner(a, b, solidSize(kind, textbookView)),
+        _ => b,
+      },
       color: colour,
       width: width,
       fill: fill,
@@ -772,11 +782,28 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     );
   }
 
-  /// The corner a square from [a] reaches when dragged to [b]: a circle's box.
-  static Offset _squareCorner(Offset a, Offset b) {
+  /// The corner a square from [a] reaches when dragged to [b]: a circle's box
+  /// (or a box shaped like [like]: a cube's).
+  static Offset _squareCorner(Offset a, Offset b, [Size like = _square]) {
     final d = b - a;
-    final side = math.max(d.dx.abs(), d.dy.abs());
-    return a + Offset(d.dx < 0 ? -side : side, d.dy < 0 ? -side : side);
+    final side = math.max(d.dx.abs() / like.width, d.dy.abs() / like.height);
+    final w = side * like.width, h = side * like.height;
+    return a + Offset(d.dx < 0 ? -w : w, d.dy < 0 ? -h : h);
+  }
+
+  static const Size _square = Size(1, 1);
+
+  /// How big (screen pixels) a tap places a shape: 3D ones in their own
+  /// proportions, so that a cuboid is not a cube.
+  static Size _tapSize(ShapeKind? kind) {
+    const box = Size(120, 120);
+    return kind == null || !kind.solid
+        ? box
+        : applyBoxFit(
+            BoxFit.contain,
+            solidSize(kind, textbookView),
+            box,
+          ).destination;
   }
 
   /// The frame of a selection being turned (it turns with it, also around
@@ -808,13 +835,27 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   }
 
   /// Where that handle is: on screen, also when neither side has room.
-  Offset _turnHandle(_Frame frame) {
-    final at = frame.turnHandle(below: _turnBelow);
-    return Offset(
-      at.dx.clamp(20, math.max(20, _paneSize.width - 20)),
-      at.dy.clamp(20, math.max(20, _paneSize.height - 20)),
-    );
+  Offset _turnHandle(_Frame frame) =>
+      _onPane(frame.turnHandle(below: _turnBelow));
+
+  /// The handle that turns a 3D shape in space, beside its frame (on the side
+  /// where there is room); null when something else is selected.
+  Offset? _spinHandle(_Frame frame) {
+    if (_selection.items.singleOrNull case ShapeItem(:final kind)
+        when kind.solid) {
+      final right = frame.spinHandle(left: false);
+      final at = right.dx <= _paneSize.width - 20
+          ? right
+          : frame.spinHandle(left: true);
+      return _onPane(at);
+    }
+    return null;
   }
+
+  Offset _onPane(Offset at) => Offset(
+    at.dx.clamp(20, math.max(20, _paneSize.width - 20)),
+    at.dy.clamp(20, math.max(20, _paneSize.height - 20)),
+  );
 
   /// The part of the selection's frame under [screen], if any.
   _SelectionPart? _onSelection(Offset screen) {
@@ -825,6 +866,10 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     }
     if ((screen - frame.resizeHandle).distance <= 22) {
       return _SelectionPart.resize;
+    }
+    if (_spinHandle(frame) case final spin?
+        when (screen - spin).distance <= 22) {
+      return _SelectionPart.spin;
     }
     return frame.contains(screen) ? _SelectionPart.frame : null;
   }
@@ -1153,11 +1198,15 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         return const SizedBox.shrink();
       }
       final turnAt = _turnHandle(frame), resizeAt = frame.resizeHandle;
+      final spinAt = _spinHandle(frame);
       // Everything the frame covers on screen, with the handle that turns it:
       // the bar and the popup lie clear of it.
-      final box = frame.bounds.expandToInclude(
+      var box = frame.bounds.expandToInclude(
         Rect.fromCircle(center: turnAt, radius: 14),
       );
+      if (spinAt != null) {
+        box = box.expandToInclude(Rect.fromCircle(center: spinAt, radius: 14));
+      }
       return Stack(
         children: [
           // A light edge outside the frame, so it shows on dark pages too.
@@ -1212,6 +1261,34 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
               ),
             ),
           ),
+          if (spinAt != null)
+            Positioned(
+              left: spinAt.dx - 13,
+              top: spinAt.dy - 13,
+              child: IgnorePointer(
+                child: Container(
+                  key: const ValueKey('select-spin'),
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: BoardedColors.accent, width: 2.5),
+                  ),
+                  child: const Text(
+                    '3D',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      color: BoardedColors.button,
+                      fontSize: 11,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: resizeAt.dx - 9,
             top: resizeAt.dy - 9,
@@ -1404,7 +1481,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
 // What a pointer is doing.
 
 /// The selection frame's parts a pointer can take hold of.
-enum _SelectionPart { frame, resize, turn }
+enum _SelectionPart { frame, resize, turn, spin }
 
 /// The selection's frame on screen: [rect] turned by [angle] around its middle.
 class _Frame {
@@ -1424,6 +1501,12 @@ class _Frame {
     below
         ? rect.bottomCenter + const Offset(0, 30)
         : rect.topCenter - const Offset(0, 30),
+  );
+
+  Offset spinHandle({required bool left}) => _turned(
+    left
+        ? rect.centerLeft - const Offset(30, 0)
+        : rect.centerRight + const Offset(30, 0),
   );
 
   Rect get bounds {
@@ -1626,7 +1709,7 @@ class _ShapeAction extends _Action {
 
   final _DrawingSurfaceState s;
   final BoardItem Function(Offset a, Offset b) make;
-  final double? tapSize;
+  final Size? tapSize;
   Offset? _a, _b;
 
   @override
@@ -1646,7 +1729,7 @@ class _ShapeAction extends _Action {
     if (dragged) {
       s.widget.content.add(make(a, b));
     } else if (tapSize != null) {
-      final half = Offset(tapSize!, tapSize!) / (2 * s._view.scale);
+      final half = tapSize!.bottomRight(Offset.zero) / (2 * s._view.scale);
       s.widget.content.add(make(a - half, a + half));
     }
     s._live.clear();
@@ -1702,6 +1785,14 @@ class _TransformAction extends _Action {
         );
         s._turning = (box: frame.box, angle: angle);
         return (item) => item.turned(angle - frame.angle, middle);
+      case _SelectionPart.spin:
+        // Half a degree for each pixel: the side in front follows the finger.
+        final d =
+            turnAround(p - from, Offset.zero, -frame.angle) *
+            (s._view.scale / 2);
+        return (item) => item is ShapeItem
+            ? item.seenFrom(item.view.yaw + d.dx, item.view.pitch + d.dy)
+            : item;
     }
   }
 

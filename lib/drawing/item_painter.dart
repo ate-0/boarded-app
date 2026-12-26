@@ -99,7 +99,15 @@ void _paintShape(Canvas canvas, ShapeItem s) {
     ..strokeJoin = StrokeJoin.round
     ..strokeCap = StrokeCap.round
     ..color = s.color;
-  canvas.drawPath(styledPath(outline, s.line, s.width), pen);
+  if (s.behind case final back?) {
+    // Dashed as in a maths book; dotted where the lines in front are dashed.
+    final hidden = s.line == LineStyle.solid
+        ? LineStyle.dashed
+        : LineStyle.dotted;
+    canvas.drawPath(styledPath(back, hidden, s.width), pen);
+  } else {
+    canvas.drawPath(styledPath(outline, s.line, s.width), pen);
+  }
   if (inner != null) canvas.drawPath(styledPath(inner, s.line, s.width), pen);
 }
 

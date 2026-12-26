@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/items.dart';
+import '../../drawing/solids.dart';
 import '../../theme.dart';
 import '../../widgets/controls.dart';
 import '../tool.dart';
@@ -276,7 +277,7 @@ class _ShapeCell extends StatelessWidget {
 
 /// The shape as its panel icon: the real shape, drawn small in white.
 BoardItem shapeIcon(ShapeTool shape) {
-  const box = Rect.fromLTRB(2, 3, 26, 21);
+  var box = const Rect.fromLTRB(2, 3, 26, 21);
   final kind = shape.kind;
   if (kind == null) {
     return LineItem(
@@ -287,6 +288,18 @@ BoardItem shapeIcon(ShapeTool shape) {
       end: shape.end,
       curve: shape.curve,
       elbow: shape.elbow,
+    );
+  }
+  if (kind.solid) {
+    final size = applyBoxFit(
+      BoxFit.contain,
+      solidSize(kind, textbookView),
+      const Size(24, 20),
+    ).destination;
+    box = Rect.fromCenter(
+      center: box.center,
+      width: size.width,
+      height: size.height,
     );
   }
   return ShapeItem(

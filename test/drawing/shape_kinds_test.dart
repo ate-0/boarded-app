@@ -42,8 +42,8 @@ Rect drawnBounds(Path path) {
 void main() {
   const box = Rect.fromLTWH(10, 20, 160, 90);
 
-  test('every shape is drawn inside its box, mirrored or not', () {
-    for (final kind in ShapeKind.values) {
+  test('every flat shape is drawn inside its box, mirrored or not', () {
+    for (final kind in ShapeKind.values.where((k) => !k.solid)) {
       for (final flip in [false, true]) {
         final outline = shapePath(kind, box, flipX: flip, flipY: flip);
         final b = drawnBounds(outline);
@@ -72,7 +72,8 @@ void main() {
     for (final group in ShapeGroup.values) {
       expect(ShapeTool.inGroup(group), isNotEmpty, reason: '$group');
     }
-    expect(ShapeTool.inGroup(ShapeGroup.basic), hasLength(17));
+    expect(ShapeTool.inGroup(ShapeGroup.basic), hasLength(16));
+    expect(ShapeTool.inGroup(ShapeGroup.solids), hasLength(7));
     expect(ShapeTool.inGroup(ShapeGroup.equations), hasLength(6));
     expect(ShapeTool.inGroup(ShapeGroup.connectors), hasLength(4));
     for (final s in ShapeTool.values) {
@@ -83,7 +84,7 @@ void main() {
   test('a board with shapes the panel no longer offers still opens', () {
     final offered = {for (final s in ShapeTool.values) s.kind};
     final gone = ShapeKind.values.where((k) => !offered.contains(k)).toList();
-    expect(gone, contains(ShapeKind.cylinder));
+    expect(gone, containsAll([ShapeKind.cylinder, ShapeKind.cube]));
     final page = BoardDocument();
     for (final kind in ShapeKind.values) {
       page.currentPage.content.add(

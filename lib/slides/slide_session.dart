@@ -177,7 +177,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
   String encode() => encodeWithItems(
     (lists) => {
       'format': format,
-      'version': BoardDocument.version,
+      'version': BoardDocument.versionFor(_slides.map((s) => s.items)),
       'name': name,
       'current': _current,
       'slides': [...lists, ..._beyond],

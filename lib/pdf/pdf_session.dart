@@ -140,7 +140,7 @@ class PdfSession implements OpenDocument {
 
   Map<String, dynamic> _json(Object items) => {
     'format': format,
-    'version': BoardDocument.version,
+    'version': BoardDocument.versionFor([content.items]),
     'name': name,
     'items': items,
     'view': spot,

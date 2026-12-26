@@ -109,7 +109,15 @@ class BoardDocument extends ChangeNotifier {
   /// 3: colours carry their opacity (highlighter ink too); new shapes and tips.
   /// 4: each page has a background (colour and paper style).
   /// 5: shapes, lines, texts, notes and pictures can be turned ("angle").
-  static const int version = 5;
+  /// 6: 3D shapes.
+  static const int version = 6;
+
+  /// The version to save [pages] as: 6 only where there is a 3D shape, so that
+  /// other boards still open in Boarded 0.7.0.
+  static int versionFor(Iterable<List<BoardItem>> pages) =>
+      pages.any((p) => p.any((i) => i is ShapeItem && i.kind.solid))
+      ? version
+      : 5;
 
   final List<BoardPage> _pages;
   int _index;
@@ -202,7 +210,7 @@ class BoardDocument extends ChangeNotifier {
 
   Map<String, dynamic> _json(List<Object> pages) => {
     'format': format,
-    'version': version,
+    'version': versionFor(_pages.map((p) => p.content.items)),
     'pageIndex': _index,
     'pages': pages,
   };

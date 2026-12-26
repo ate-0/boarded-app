@@ -151,8 +151,7 @@ void main() {
   });
 
   group('pages and the board file', () {
-    test('format 5; a page saved without a background is white and plain', () {
-      expect(BoardDocument.version, 5);
+    test('a page saved without a background is white and plain', () {
       final doc = BoardDocument.fromJson(boardJson(3, [pageJson()]));
       expect(doc.currentPage.background.value, const PageBackground());
     });

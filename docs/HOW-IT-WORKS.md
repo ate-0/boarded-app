@@ -86,7 +86,10 @@ recoloured, copied, deleted and turned (the round handle above the frame; it cli
 touches one asks it for its own upright view of the point (`own`, `ownLoop`), so erasing, cutting and choosing need no
 second version. Ink has no angle: its points are turned. While typing, a turned text or note is shown upright.
 
-**Shapes.** `ShapeTool` is what the panel offers, `ShapeKind` is what is saved. The circle is always round.
+**Shapes.** `ShapeTool` is what the panel offers, `ShapeKind` is what is saved. The circle is always round. A 3D shape
+(`drawing/solids.dart`) also keeps from where it is seen (`ShapeItem.view`, turned with the round 3D handle beside its
+frame); the lines behind are worked out from that and drawn dashed. Only a board that holds one is saved as format 6, so
+every other board still opens in 0.7.0.
 
 **Text, time and date.** A text knows its font, size and colour. The time, date and day are texts with a small mark
 (`ClockKind`); the surface rewrites them every second, without an undo step. Older versions show them as plain text.

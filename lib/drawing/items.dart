@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart';
 
 import 'geometry.dart';
 import 'shape_paths.dart';
+import 'solids.dart';
 
 /// Anything on a page: ink strokes, shapes, lines and arrows, text, sticky notes
 /// and pictures. Items are immutable; moving, resizing and erasing make new ones,
@@ -589,11 +590,22 @@ enum ShapeKind {
   swimlane('Lane'),
   frame('Frame'),
   frameAngled('Frame (angled tab)'),
-  fragment('Frame with divider');
+  fragment('Frame with divider'),
+  // 3D shapes (see solids.dart).
+  cube3d('Cube', solid: true),
+  cuboid('Cuboid', solid: true),
+  cylinder3d('Cylinder', solid: true),
+  cone('Cone', solid: true),
+  sphere('Sphere', solid: true),
+  pyramid('Pyramid', solid: true),
+  prism('Triangular prism', solid: true);
 
-  const ShapeKind(this.label);
+  const ShapeKind(this.label, {this.solid = false});
 
   final String label;
+
+  /// A 3D shape: it has a [ShapeItem.view].
+  final bool solid;
 
   /// Shapes made only of lines (braces, axes) have no inside to fill.
   bool get fillable => switch (this) {
@@ -617,6 +629,7 @@ final class ShapeItem extends BoardItem {
     this.line = LineStyle.solid,
     this.cuts = const [],
     this.angle = 0,
+    this.view = textbookView,
   });
 
   final ShapeKind kind;
@@ -642,6 +655,9 @@ final class ShapeItem extends BoardItem {
   /// Parts rubbed out or cut away.
   final List<Cut> cuts;
 
+  /// From where a 3D shape is seen; flat shapes do not use it.
+  final SolidView view;
+
   /// Has a fill that shows (shapes made only of lines cannot be filled).
   bool get filled => fill != null && kind.fillable;
 
@@ -652,6 +668,9 @@ final class ShapeItem extends BoardItem {
 
   /// Lines drawn inside the outline (a database's rim, a table's grid), if any.
   Path? get inner => innerOfShape(this);
+
+  /// The lines behind a 3D shape, if any.
+  Path? get behind => kind.solid ? solidOfShape(this).back : null;
 
   /// The area of the whole shape while upright, cuts or not.
   Rect get wholeBounds => rect.inflate(width / 2);
@@ -668,7 +687,7 @@ final class ShapeItem extends BoardItem {
 
   _ShapeSamples get _samples => _shapeSamples[this] ??= () {
     final outline = <Offset>[];
-    for (final p in [path, ?inner]) {
+    for (final p in [path, ?inner, ?behind]) {
       for (final metric in p.computeMetrics()) {
         for (var d = 0.0; d <= metric.length; d += 2) {
           outline.add(metric.getTangentForOffset(d)!.position);
@@ -713,6 +732,30 @@ final class ShapeItem extends BoardItem {
     return v.fill.isEmpty ? v.outline : [...v.outline, ...v.fill];
   }
 
+  /// A 3D shape turned to [yaw] and [pitch]: it stays where it is and as big
+  /// as it is, so its frame gets wider and narrower as it turns.
+  ShapeItem seenFrom(double yaw, double pitch) {
+    final next = (yaw: yaw % 360, pitch: pitch.clamp(-maxPitch, maxPitch));
+    final was = solidSize(kind, view), now = solidSize(kind, next);
+    final frame = Rect.fromCenter(
+      center: rect.center,
+      width: rect.width * now.width / was.width,
+      height: rect.height * now.height / was.height,
+    );
+    return ShapeItem(
+      kind: kind,
+      a: frame.topLeft,
+      b: frame.bottomRight,
+      color: color,
+      width: width,
+      fill: fill,
+      line: line,
+      cuts: cuts,
+      angle: angle,
+      view: next,
+    );
+  }
+
   ShapeItem withCut(Cut cut) => withCuts([...cuts, cut]);
 
   ShapeItem withCuts(List<Cut> cuts) => ShapeItem(
@@ -725,6 +768,7 @@ final class ShapeItem extends BoardItem {
     line: line,
     cuts: cuts,
     angle: angle,
+    view: view,
   );
 
   /// A restyled copy; pass `fill: null` to take the fill away.
@@ -743,6 +787,7 @@ final class ShapeItem extends BoardItem {
     line: line ?? this.line,
     cuts: cuts,
     angle: angle,
+    view: view,
   );
 
   /// Touched where it can be seen: on its lines, or inside it when filled.
@@ -796,6 +841,7 @@ final class ShapeItem extends BoardItem {
     line: line,
     cuts: [for (final c in cuts) c.transformed(delta, scale, origin)],
     angle: _wrap(angle + turn),
+    view: view,
   );
 
   @override
@@ -806,6 +852,7 @@ final class ShapeItem extends BoardItem {
     'b': _offsetJson(b),
     'color': colorToJson(color),
     'width': _round(width, 100),
+    if (kind.solid) 'view': [_round(view.yaw, 10), _round(view.pitch, 10)],
     if (fill != null) 'fill': colorToJson(fill!),
     if (line != LineStyle.solid) 'line': line.name,
     if (cuts.isNotEmpty) 'cuts': [for (final c in cuts) c.toJson()],
@@ -831,6 +878,13 @@ final class ShapeItem extends BoardItem {
       line: _enumFrom(LineStyle.values, json['line'], LineStyle.solid),
       cuts: _cutsFrom(json['cuts']),
       angle: _angleFrom(json),
+      view: switch (json['view']) {
+        [num yaw, num pitch] when yaw.isFinite && pitch.isFinite => (
+          yaw: yaw.toDouble(),
+          pitch: pitch.toDouble().clamp(-maxPitch, maxPitch),
+        ),
+        _ => textbookView,
+      },
     );
   }
 }

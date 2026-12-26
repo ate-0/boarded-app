@@ -3,22 +3,38 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'items.dart';
+import 'solids.dart';
 
 final Expando<Path> _paths = Expando('shape paths');
 final Expando<List<Path?>> _inners = Expando('inner shape lines');
+final Expando<SolidDrawing> _solids = Expando('3D shapes');
+
+/// The 3D shape [s] as drawn, made once per shape. It is not mirrored when
+/// drawn upwards: a cone stands on its base.
+SolidDrawing solidOfShape(ShapeItem s) =>
+    _solids[s] ??= drawSolid(s.kind, s.rect, s.view);
 
 /// The outline of [s] as drawn, made once per shape.
-Path pathOfShape(ShapeItem s) => _paths[s] ??= shapePath(
-  s.kind,
-  s.rect,
-  flipX: s.b.dx < s.a.dx,
-  flipY: s.b.dy < s.a.dy,
-);
+Path pathOfShape(ShapeItem s) => s.kind.solid
+    ? solidOfShape(s).outline
+    : _paths[s] ??= shapePath(
+        s.kind,
+        s.rect,
+        flipX: s.b.dx < s.a.dx,
+        flipY: s.b.dy < s.a.dy,
+      );
 
 /// The lines drawn inside [s] (null when it has none), made once per shape.
-Path? innerOfShape(ShapeItem s) => (_inners[s] ??= [
-  shapeInner(s.kind, s.rect, flipX: s.b.dx < s.a.dx, flipY: s.b.dy < s.a.dy),
-]).first;
+Path? innerOfShape(ShapeItem s) => s.kind.solid
+    ? solidOfShape(s).front
+    : (_inners[s] ??= [
+        shapeInner(
+          s.kind,
+          s.rect,
+          flipX: s.b.dx < s.a.dx,
+          flipY: s.b.dy < s.a.dy,
+        ),
+      ]).first;
 
 /// Maps the unit square onto [r], mirrored when asked.
 Float64List _unitTo(Rect r, bool flipX, bool flipY) {

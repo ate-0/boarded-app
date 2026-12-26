@@ -67,6 +67,7 @@ enum MarkerType {
 /// The groups of the shape panel; each can be folded away.
 enum ShapeGroup {
   basic('Basic shapes'),
+  solids('3D shapes'),
   equations('Equations'),
   connectors('Connectors');
 
@@ -91,12 +92,19 @@ enum ShapeTool {
   pentagon(ShapeKind.pentagon),
   hexagon(ShapeKind.hexagon),
   star(ShapeKind.star),
-  cube(ShapeKind.cube),
   blockArrow(ShapeKind.blockArrow),
   doubleArrow(ShapeKind.doubleArrow),
   leftBrace(ShapeKind.leftBrace),
   rightBrace(ShapeKind.rightBrace),
   axes(ShapeKind.axes),
+  // 3D shapes
+  cube(ShapeKind.cube3d, group: ShapeGroup.solids),
+  cuboid(ShapeKind.cuboid, group: ShapeGroup.solids),
+  cylinder(ShapeKind.cylinder3d, group: ShapeGroup.solids),
+  cone(ShapeKind.cone, group: ShapeGroup.solids),
+  sphere(ShapeKind.sphere, group: ShapeGroup.solids),
+  pyramid(ShapeKind.pyramid, group: ShapeGroup.solids),
+  prism(ShapeKind.prism, group: ShapeGroup.solids),
   // Equations
   plus(ShapeKind.cross, group: ShapeGroup.equations),
   minus(ShapeKind.minus, group: ShapeGroup.equations),
