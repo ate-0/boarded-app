@@ -1296,7 +1296,11 @@ class _BoardScreenState extends State<BoardScreen> {
           Positioned(
             right: size.width - _boardRect.right + 12,
             bottom: _boardBesidePills ? 76 : 12,
-            child: PageSwitcher(document: _document),
+            child: PageSwitcher(
+              document: _document,
+              pane: _boardRect.size,
+              images: _images,
+            ),
           ),
         if (!clean)
           Positioned(

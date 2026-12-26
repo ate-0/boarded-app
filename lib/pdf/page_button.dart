@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../platform.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
+import '../widgets/pages_popup.dart';
 
 /// [text] as a page number from 1 to [count], or null. Western digits and both
 /// kinds of Arabic-Indic digits (٣ and ۳) are read.
@@ -28,18 +30,24 @@ int? parsePageNumber(String text, int count) {
 
 /// `‹  3 / 12  ›` for a PDF, where the board has its next / new page
 /// button: ‹ and › go to the page before and after; tapping the number opens
-/// "Go to page".
+/// all the pages, with "Go to page".
 class PdfPageButton extends StatelessWidget {
   const PdfPageButton({
     super.key,
     required this.page,
     required this.count,
+    required this.shape,
+    required this.picture,
     required this.onGoTo,
   });
 
   /// The page shown, from 1.
   final int page;
   final int count;
+
+  /// Of the small pictures: see [PagesPopup].
+  final double shape;
+  final Widget Function(int index) picture;
 
   /// Called with the page to show, from 1.
   final ValueChanged<int> onGoTo;
@@ -49,21 +57,29 @@ class PdfPageButton extends StatelessWidget {
     keys: const ('pdf-page-prev', 'pdf-page', 'pdf-page-next'),
     page: page,
     count: count,
-    label: 'Page $page of $count. Go to page',
+    label: 'Page $page of $count. Show all pages',
     onPrevious: page > 1 ? () => onGoTo(page - 1) : null,
     onNext: page < count ? () => onGoTo(page + 1) : null,
-    onNumber: () => _ask(context),
+    onNumber: () => _showPages(context),
   );
 
-  Future<void> _ask(BuildContext context) async {
+  Future<void> _showPages(BuildContext context) async {
     final chosen = await showDialog<int>(
       context: context,
-      builder: (_) => _GoToPage(count: count),
+      builder: (context) => PagesPopup(
+        count: count,
+        current: page - 1,
+        shape: shape,
+        picture: picture,
+        onTap: (i) => Navigator.pop(context, i + 1),
+        header: _GoToPage(count: count),
+      ),
     );
     if (chosen != null) onGoTo(chosen);
   }
 }
 
+/// "Go to page [ ] of 12  Go": closes the popup with the page typed.
 class _GoToPage extends StatefulWidget {
   const _GoToPage({required this.count});
 
@@ -93,85 +109,56 @@ class _GoToPageState extends State<_GoToPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: BoardedColors.panel,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 280),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    const words = TextStyle(color: BoardedColors.onPanel, fontSize: 15);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
-              'Go to page',
-              style: TextStyle(
-                color: BoardedColors.onPanel,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+            const Text('Go to page', style: words),
+            SizedBox(
+              width: 80,
+              child: TextField(
+                key: const ValueKey('pdf-goto-field'),
+                controller: _text,
+                // On a tablet the keyboard would cover the pictures.
+                autofocus: isDesktop,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                textInputAction: TextInputAction.go,
+                onSubmitted: (_) => _go(),
+                style: words.copyWith(fontSize: 18),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: BoardedColors.panelRaised,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                SizedBox(
-                  width: 96,
-                  child: TextField(
-                    key: const ValueKey('pdf-goto-field'),
-                    controller: _text,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    textInputAction: TextInputAction.go,
-                    onSubmitted: (_) => _go(),
-                    style: const TextStyle(
-                      color: BoardedColors.onPanel,
-                      fontSize: 20,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: true,
-                      fillColor: BoardedColors.panelRaised,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'of ${widget.count}',
-                  style: const TextStyle(
-                    color: BoardedColors.onPanel,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-            if (_problem != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _problem!,
-                  style: const TextStyle(
-                    color: Color(0xFFFF8A80),
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                key: const ValueKey('pdf-goto-go'),
-                onPressed: _go,
-                child: const Text('Go'),
-              ),
+            Text('of ${widget.count}', style: words),
+            FilledButton(
+              key: const ValueKey('pdf-goto-go'),
+              onPressed: _go,
+              child: const Text('Go'),
             ),
           ],
         ),
-      ),
-    ),
-  );
+        if (_problem != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _problem!,
+              style: const TextStyle(color: Color(0xFFFF8A80), fontSize: 13),
+            ),
+          ),
+      ],
+    );
+  }
 }

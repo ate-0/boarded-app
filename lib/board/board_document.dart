@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
@@ -127,23 +128,65 @@ class BoardDocument extends ChangeNotifier {
     page.background.addListener(_edits.ping);
   }
 
-  void previousPage() {
-    if (_index == 0) return;
-    _index--;
+  void _unwatch(BoardPage page) {
+    page.content.removeListener(_edits.ping);
+    page.viewport.removeListener(_edits.ping);
+    page.background.removeListener(_edits.ping);
+  }
+
+  /// Shows page [index] (kept within the board).
+  void goTo(int index) {
+    final next = index.clamp(0, _pages.length - 1);
+    if (next == _index) return;
+    _index = next;
     notifyListeners();
     _edits.ping();
   }
 
-  void nextPage() {
-    if (_index == _pages.length - 1) {
-      // A new page is on the same paper as the page before it.
-      final page = BoardPage(background: currentPage.background.value);
-      _watch(page);
-      _pages.add(page);
+  void previousPage() => goTo(_index - 1);
+
+  void nextPage() => _index == _pages.length - 1 ? addPage() : goTo(_index + 1);
+
+  /// Shows a new page after the last one, on the same paper as that one.
+  void addPage() {
+    final page = BoardPage(background: _pages.last.background.value);
+    _watch(page);
+    _pages.add(page);
+    goTo(_pages.length - 1);
+  }
+
+  /// Takes [gone] off the board (one page must stay). What comes back puts
+  /// them where they were, with their drawings and their undo steps.
+  VoidCallback removePages(Iterable<BoardPage> gone) {
+    final leaving = Set<BoardPage>.identity()..addAll(gone);
+    final taken = [
+      for (final (i, page) in _pages.indexed)
+        if (leaving.contains(page)) (i, page),
+    ];
+    if (taken.length == _pages.length) {
+      throw ArgumentError('a board has at least one page');
     }
-    _index++;
+    final shown = currentPage;
+    // The page after a deleted one takes its place.
+    _index -= taken.where((t) => t.$1 < _index).length;
+    for (final (_, page) in taken) {
+      _pages.remove(page);
+      _unwatch(page);
+    }
+    _index = math.min(_index, _pages.length - 1);
     notifyListeners();
     _edits.ping();
+    return () {
+      if (taken.isEmpty || _pages.contains(taken.first.$2)) return;
+      final front = leaving.contains(shown) ? shown : currentPage;
+      for (final (i, page) in taken) {
+        _watch(page);
+        _pages.insert(math.min(i, _pages.length), page);
+      }
+      _index = _pages.indexOf(front);
+      notifyListeners();
+      _edits.ping();
+    };
   }
 
   /// "Use on every page": every page takes the current page's background.

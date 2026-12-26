@@ -27,12 +27,14 @@ void main() {
   ) async {
     final document = BoardDocument();
     addTearDown(document.dispose);
-    await show(tester, PageSwitcher(document: document));
+    await show(
+      tester,
+      PageSwitcher(document: document, pane: const Size(800, 600)),
+    );
     final alone = tester.getSize(find.byType(PageSwitcher));
     expect(number(tester, PageSwitcher), '1 / 1');
     expect(button(tester, 'page-previous').onPressed, isNull);
     expect(button(tester, 'page-next').tooltip, 'New page');
-    expect(find.byType(InkWell), findsNWidgets(2), reason: 'only the arrows');
 
     await tester.tap(find.byKey(const ValueKey('page-next')));
     await tester.pump();
@@ -42,7 +44,10 @@ void main() {
     await tester.pump();
     expect(number(tester, PageSwitcher), '1 / 2');
     expect(button(tester, 'page-next').tooltip, 'Next page');
-    expect(find.bySemanticsLabel('Page 1 of 2'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Page 1 of 2. Show all pages'),
+      findsOneWidget,
+    );
     expect(tester.getSize(find.byType(PageSwitcher)).height, alone.height);
   });
 
@@ -56,6 +61,8 @@ void main() {
         builder: (context, setState) => PdfPageButton(
           page: page,
           count: 3,
+          shape: 1.4,
+          picture: (_) => const SizedBox(),
           onGoTo: (p) => setState(() => page = p),
         ),
       ),
@@ -63,7 +70,10 @@ void main() {
     expect(button(tester, 'pdf-page-prev').onPressed, isNull);
     expect(button(tester, 'pdf-page-prev').tooltip, 'Previous page');
     expect(button(tester, 'pdf-page-next').tooltip, 'Next page');
-    expect(find.bySemanticsLabel('Page 1 of 3. Go to page'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Page 1 of 3. Show all pages'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('pdf-page')));
     await tester.pumpAndSettle();

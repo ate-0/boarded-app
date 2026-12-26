@@ -7,6 +7,7 @@ import '../geometry/geometry_tools.dart';
 import '../drawing/drawing_surface.dart';
 import '../drawing/edit_requests.dart';
 import '../drawing/image_library.dart';
+import '../drawing/page_picture.dart';
 import '../drawing/selection.dart';
 import '../tools/tool.dart';
 import 'page_button.dart';
@@ -165,6 +166,44 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
     );
   }
 
+  /// The tallest page's height for its width.
+  double get _tallest => widget.session.layout.pages.fold(
+    0,
+    (most, page) => math.max(most, page.height / page.width),
+  );
+
+  /// Page [index], small, with the notes on it.
+  Widget _picture(int index) {
+    final session = widget.session;
+    final area = session.layout.pages[index];
+    return Center(
+      child: AspectRatio(
+        aspectRatio: area.width / area.height,
+        child: PagePicture(
+          area: area,
+          items: session.content.items,
+          images: widget.images,
+          repaint: session.pages,
+          under: (canvas, area, pixelsPerUnit, _) {
+            final image = session.pages.imageFor(
+              index,
+              area.width * pixelsPerUnit,
+            );
+            if (image != null) {
+              paintImage(
+                canvas: canvas,
+                rect: area,
+                image: image,
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.medium,
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   /// The page [by] pages on (back when negative).
   void turnPage(int by) => showPage(currentPage + by);
 
@@ -215,6 +254,8 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
               builder: (context, _) => PdfPageButton(
                 page: currentPage + 1,
                 count: session.layout.pages.length,
+                shape: _tallest.clamp(0.4, 1.6),
+                picture: _picture,
                 onGoTo: (page) => showPage(page - 1),
               ),
             ),
