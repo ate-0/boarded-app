@@ -152,7 +152,8 @@ Each milestone ends with green CI and installable builds for all six platforms.
   one finger moves the board; on a PDF it scrolls up and down.
 - **Shapes** (2026-12-05): every group from your Zoom screenshots except UML, BPMN and entity relationship: basic
   shapes, flowchart, callouts, equations, quadrant chart, containers and connectors (73 in all, drawn by Boarded, not
-  copied). The panel has Shapes and Style tabs; groups fold, Basic shapes is open at first.
+  copied). **Made shorter on 2026-12-26:** 27 shapes in three groups (basic, equations, connectors); boards with the
+  others still open and show them. The panel has Shapes and Style tabs; groups fold, Basic shapes is open at first.
 - **Styles** (2026-12-05): shapes have their own line colour, weight, solid / dashed / dotted line and fill colour;
   arrows have a tip for each end (none, open arrow, triangle, dot, diamond, bar) and a line style; sticky notes have
   8 colours (chosen while typing) and any other colour.

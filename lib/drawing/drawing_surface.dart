@@ -738,9 +738,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         line: tools.shapeLine,
       );
     }
-    final fill = shape.solid
-        ? colour
-        : (kind.fillable ? tools.shapeFill : null);
+    final fill = kind.fillable ? tools.shapeFill : null;
     return (a, b) => ShapeItem(
       kind: kind,
       a: a,
@@ -748,7 +746,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
       color: colour,
       width: width,
       fill: fill,
-      line: shape.lineStyle ?? tools.shapeLine,
+      line: tools.shapeLine,
     );
   }
 

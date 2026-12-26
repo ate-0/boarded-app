@@ -295,8 +295,6 @@ BoardItem shapeIcon(ShapeTool shape) {
     b: box.bottomRight,
     color: BoardedColors.onPanel,
     width: 1.6,
-    fill: shape.solid ? BoardedColors.onPanel : null,
-    line: shape.lineStyle ?? LineStyle.solid,
   );
 }
 

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:boarded/board/board_document.dart';
@@ -71,11 +72,36 @@ void main() {
     for (final group in ShapeGroup.values) {
       expect(ShapeTool.inGroup(group), isNotEmpty, reason: '$group');
     }
-    expect(ShapeTool.inGroup(ShapeGroup.flowchart), hasLength(25));
+    expect(ShapeTool.inGroup(ShapeGroup.basic), hasLength(17));
+    expect(ShapeTool.inGroup(ShapeGroup.equations), hasLength(6));
     expect(ShapeTool.inGroup(ShapeGroup.connectors), hasLength(4));
     for (final s in ShapeTool.values) {
       expect(s.label, isNotEmpty);
     }
+  });
+
+  test('a board with shapes the panel no longer offers still opens', () {
+    final offered = {for (final s in ShapeTool.values) s.kind};
+    final gone = ShapeKind.values.where((k) => !offered.contains(k)).toList();
+    expect(gone, contains(ShapeKind.cylinder));
+    final page = BoardDocument();
+    for (final kind in ShapeKind.values) {
+      page.currentPage.content.add(
+        ShapeItem(
+          kind: kind,
+          a: box.topLeft,
+          b: box.bottomRight,
+          color: black,
+          width: 3,
+        ),
+      );
+    }
+    final back = BoardDocument.fromJson(
+      jsonDecode(jsonEncode(page.toJson())) as Map<String, dynamic>,
+    );
+    expect([
+      for (final i in back.currentPage.content.items) (i as ShapeItem).kind,
+    ], ShapeKind.values);
   });
 
   test('braces and axes are lines only: they cannot be filled', () {

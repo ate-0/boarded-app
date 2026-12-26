@@ -41,11 +41,7 @@ enum EraserMode {
 /// The groups of the shape panel; each can be folded away.
 enum ShapeGroup {
   basic('Basic shapes'),
-  flowchart('Flowchart'),
-  callouts('Callouts'),
   equations('Equations'),
-  quadrant('Quadrant chart'),
-  containers('Containers'),
   connectors('Connectors');
 
   const ShapeGroup(this.label);
@@ -54,68 +50,27 @@ enum ShapeGroup {
 }
 
 /// What the shapes tool draws, group by group. Lines and arrows (connectors)
-/// become [LineItem]s, everything else [ShapeItem]s. A few entries reuse a shape
-/// under the name a flowchart or container uses for it.
+/// become [LineItem]s, everything else [ShapeItem]s. Only this list was made
+/// short: the other [ShapeKind]s stay, for boards that already use them.
 enum ShapeTool {
   // Basic shapes
   rectangle(ShapeKind.rectangle),
+  roundedRectangle(ShapeKind.roundedRectangle),
   ellipse(ShapeKind.ellipse),
+  triangle(ShapeKind.triangle),
+  rightTriangle(ShapeKind.rightTriangle),
   diamond(ShapeKind.diamond),
   parallelogram(ShapeKind.parallelogram),
-  triangle(ShapeKind.triangle),
-  hexagon(ShapeKind.hexagon),
-  cloud(ShapeKind.cloud),
-  doubleArrow(ShapeKind.doubleArrow),
-  blockArrow(ShapeKind.blockArrow),
-  leftArrow(ShapeKind.leftArrow),
-  octagon(ShapeKind.octagon),
-  star(ShapeKind.star),
-  pentagon(ShapeKind.pentagon),
-  heart(ShapeKind.heart),
-  decagon(ShapeKind.decagon),
-  cube(ShapeKind.cube),
-  cross(ShapeKind.cross),
   trapezoid(ShapeKind.trapezoid),
+  pentagon(ShapeKind.pentagon),
+  hexagon(ShapeKind.hexagon),
+  star(ShapeKind.star),
+  cube(ShapeKind.cube),
+  blockArrow(ShapeKind.blockArrow),
+  doubleArrow(ShapeKind.doubleArrow),
   leftBrace(ShapeKind.leftBrace),
   rightBrace(ShapeKind.rightBrace),
-  roundedRectangle(ShapeKind.roundedRectangle),
-  rightTriangle(ShapeKind.rightTriangle),
-  // Flowchart
-  process(ShapeKind.rectangle, group: ShapeGroup.flowchart, label: 'Process'),
-  decision(ShapeKind.diamond, group: ShapeGroup.flowchart, label: 'Decision'),
-  data(ShapeKind.parallelogram, group: ShapeGroup.flowchart, label: 'Data'),
-  database(ShapeKind.cylinder, group: ShapeGroup.flowchart),
-  delay(ShapeKind.delay, group: ShapeGroup.flowchart),
-  storedData(ShapeKind.storedData, group: ShapeGroup.flowchart),
-  document(ShapeKind.document, group: ShapeGroup.flowchart),
-  manualInput(ShapeKind.manualInput, group: ShapeGroup.flowchart),
-  merge(ShapeKind.merge, group: ShapeGroup.flowchart),
-  documents(ShapeKind.multipleDocuments, group: ShapeGroup.flowchart),
-  offPage(ShapeKind.offPage, group: ShapeGroup.flowchart),
-  predefinedProcess(ShapeKind.predefinedProcess, group: ShapeGroup.flowchart),
-  preparation(
-    ShapeKind.hexagon,
-    group: ShapeGroup.flowchart,
-    label: 'Preparation',
-  ),
-  terminator(ShapeKind.terminator, group: ShapeGroup.flowchart),
-  orJunction(ShapeKind.orJunction, group: ShapeGroup.flowchart),
-  summingJunction(ShapeKind.summingJunction, group: ShapeGroup.flowchart),
-  manualOperation(ShapeKind.manualOperation, group: ShapeGroup.flowchart),
-  card(ShapeKind.card, group: ShapeGroup.flowchart),
-  directAccess(ShapeKind.directAccess, group: ShapeGroup.flowchart),
-  internalStorage(ShapeKind.internalStorage, group: ShapeGroup.flowchart),
-  display(ShapeKind.display, group: ShapeGroup.flowchart),
-  loopLimit(ShapeKind.loopLimit, group: ShapeGroup.flowchart),
-  collate(ShapeKind.collate, group: ShapeGroup.flowchart),
-  tableRows(ShapeKind.tableRows, group: ShapeGroup.flowchart),
-  tableColumns(ShapeKind.tableColumns, group: ShapeGroup.flowchart),
-  // Callouts
-  rectangleCallout(ShapeKind.rectangleCallout, group: ShapeGroup.callouts),
-  ovalCallout(ShapeKind.ovalCallout, group: ShapeGroup.callouts),
-  cloudCallout(ShapeKind.cloudCallout, group: ShapeGroup.callouts),
-  speechBubble(ShapeKind.speechBubble, group: ShapeGroup.callouts),
-  burstCallout(ShapeKind.burstCallout, group: ShapeGroup.callouts),
+  axes(ShapeKind.axes),
   // Equations
   plus(ShapeKind.cross, group: ShapeGroup.equations),
   minus(ShapeKind.minus, group: ShapeGroup.equations),
@@ -123,73 +78,29 @@ enum ShapeTool {
   divide(ShapeKind.divide, group: ShapeGroup.equations),
   equals(ShapeKind.equals, group: ShapeGroup.equations),
   notEqual(ShapeKind.notEqual, group: ShapeGroup.equations),
-  // Quadrant chart
-  quadrant(ShapeKind.quadrant, group: ShapeGroup.quadrant),
-  axes(ShapeKind.axes, group: ShapeGroup.quadrant),
-  dot(ShapeKind.ellipse, group: ShapeGroup.quadrant, label: 'Dot', solid: true),
-  // Containers
-  container(
-    ShapeKind.rectangle,
-    group: ShapeGroup.containers,
-    label: 'Container',
-  ),
-  containerEllipse(
-    ShapeKind.ellipse,
-    group: ShapeGroup.containers,
-    label: 'Circle container',
-  ),
-  dashedContainer(
-    ShapeKind.rectangle,
-    group: ShapeGroup.containers,
-    label: 'Dashed container',
-    lineStyle: LineStyle.dashed,
-  ),
-  dashedEllipse(
-    ShapeKind.ellipse,
-    group: ShapeGroup.containers,
-    label: 'Dashed circle',
-    lineStyle: LineStyle.dashed,
-  ),
-  lane(ShapeKind.swimlane, group: ShapeGroup.containers),
-  frame(ShapeKind.frame, group: ShapeGroup.containers),
-  frameAngled(ShapeKind.frameAngled, group: ShapeGroup.containers),
-  fragment(ShapeKind.fragment, group: ShapeGroup.containers),
   // Connectors
   line.connector('Line'),
   arrow.connector('Arrow', end: TipStyle.triangle),
   curvedArrow.connector('Curved arrow', end: TipStyle.triangle, curve: 0.25),
   elbowArrow.connector('Elbow arrow', end: TipStyle.triangle, elbow: true);
 
-  const ShapeTool(
-    ShapeKind this.kind, {
-    this.group = ShapeGroup.basic,
-    String? label,
-    this.lineStyle,
-    this.solid = false,
-  }) : _label = label, // ignore: prefer_initializing_formals (private)
-       end = TipStyle.none,
-       curve = 0,
-       elbow = false;
+  const ShapeTool(ShapeKind this.kind, {this.group = ShapeGroup.basic})
+    : _label = null,
+      end = TipStyle.none,
+      curve = 0,
+      elbow = false;
   const ShapeTool.connector(
     String this._label, {
     this.end = TipStyle.none,
     this.curve = 0,
     this.elbow = false,
   }) : kind = null,
-       group = ShapeGroup.connectors,
-       lineStyle = null,
-       solid = false;
+       group = ShapeGroup.connectors;
 
   /// The shape, or null for lines and arrows.
   final ShapeKind? kind;
   final ShapeGroup group;
   final String? _label;
-
-  /// A line style this entry always uses (the dashed containers).
-  final LineStyle? lineStyle;
-
-  /// Filled solid with the line colour (the quadrant chart's dot).
-  final bool solid;
 
   /// Connectors: the tip at the end, the bend, and elbow steps.
   final TipStyle end;

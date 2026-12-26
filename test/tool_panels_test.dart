@@ -232,10 +232,10 @@ void shapesAndArrows() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('panel-shapes')), findsOneWidget);
     expect(find.byKey(const ValueKey('shape-cube')), findsOneWidget);
-    expect(find.byKey(const ValueKey('shape-database')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('shape-group-flowchart')));
+    expect(find.byKey(const ValueKey('shape-divide')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('shape-group-equations')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('shape-database')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shape-divide')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('shape-group-basic')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('shape-cube')), findsNothing);

@@ -180,7 +180,9 @@ void main() {
 
     test('a board from a newer format is refused (it is set aside, not overwritten)', () {
       expect(
-        () => BoardDocument.fromJson(boardJson(BoardDocument.version + 1, [pageJson()])),
+        () => BoardDocument.fromJson(
+          boardJson(BoardDocument.version + 1, [pageJson()]),
+        ),
         throwsFormatException,
       );
     });
