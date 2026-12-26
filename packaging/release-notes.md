@@ -1,4 +1,43 @@
-**Early beta 0.5.0: geometry tools that work like real ones.** The ruler button now lays a ruler, a protractor, two set squares (45° and 30°/60°) or a compass on the page. Slide a tool with one finger and turn it with two (it clicks into 30°, 45°, 60° and 90°); it zooms with the page, and 1 cm on it is one square of the squares paper (on a PDF, a centimetre of the printed page). With the pen or highlighter, start just outside an edge: the line comes out perfectly straight against it and its length shows, and the protractor's curve draws arcs. Hold the tool with one finger while the pen draws. Open the compass by dragging its pencil leg, then turn its handle to draw arcs and circles. What you draw is ordinary ink; the tools are not saved. Boards from 0.4.x open unchanged, and 0.4.x opens boards saved by 0.5.0. Android updates install over 0.4.0 and newer and keep your boards.
+**Early beta 0.7.0: pen types, turning things, all your pages in one place, smoother PDFs and tidier menus.**
+
+### New
+
+- **Pen types:** tap the pen again to choose *Pen*, *Fountain pen* (thick one way, thin the other) or *Brush* (press harder, or go slower with a finger, for a thicker line).
+- **Marker with a flat tip**, like a real one: wide across, thin down. The round tip is still there: tap the marker again.
+- **Turn anything you select** with the round handle above it: writing, shapes, text, notes and pictures. It clicks into place every 45°.
+- **All pages at a glance:** tap the page number. On the board you can open, add and delete pages (with undo); on a PDF one tap goes to the page.
+- **Double tap for the hand:** two taps on one spot switch to the hand, two more bring your tool back.
+- **Time, date and day** on the page as text that keeps itself up to date. Move it, resize it, change its colour.
+- **Files on USB sticks and SD cards** are found too (not on iPhone and iPad, which do not allow it).
+- **Settings**, in the side panel: the main bar on the left, on the right or at the bottom, and PDFs that zoom freely like the board.
+
+### Better
+
+- **PDFs glide** on when you let go, and stop at a touch.
+- **PowerPoint text** is drawn with the right fonts, or free ones of the same width, so lines no longer run into each other. Bullets such as ✓ and ➢ show as they should, not as letters.
+- **Menus:** the 3-dot menu has short lists (tools, date and time, geometry tools), and the side panel has tabs.
+- **27 shapes** instead of 73, so the useful ones are easy to find. Boards with the others still open and show them.
+- **The file chooser** searches the whole device, shows files as it finds them, and can list names instead of pictures.
+- **Geometry tools with a mouse:** the wheel or the right button turns the tool under it.
+- Blue and white buttons (red only confirms deleting), circles that are always round, a silent timer, and the original app icon.
+
+### Fixed
+
+- A tap that closes a panel no longer leaves a dot on the board.
+- Split screen: each side has its own zoom button, and the tools no longer lie over the file chooser.
+- On low screens the whole tool panel can be reached.
+
+### Good to know
+
+- **Boards saved by 0.7.0 do not open in older versions.** Boards from older versions open in 0.7.0.
+- PowerPoint is still experimental: animations, video and sound are not shown.
+
+### Since 0.6.0, but never in these notes
+
+- **PowerPoint inside Boarded** (0.6.0): open `.pptx` lessons without another app or the internet, and write on every slide.
+- **Slides fill the screen** (0.6.1).
+- **Crash report** (0.6.2): if Boarded froze or closed, it offers a report to copy. Your drawings and files are never in it.
+- **Clean slide show** (0.6.3): one button hides all the others, a tap goes to the next slide, and the slide's own buttons and links work.
 
 ### Which file do I download?
 
