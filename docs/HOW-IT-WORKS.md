@@ -41,13 +41,13 @@ The two are not the same: a sticky note is "click to use" for a teacher, but in 
 | Text | Click to use | Stays chosen | `drawing/drawing_surface.dart` (typing) |
 | Shapes | Click to use | Stays chosen | `drawing/shape_paths.dart` |
 | Lines and arrows | Click to use | Stays chosen | `drawing/item_painter.dart` |
-| Sticky note | Click to use | Put on the page | `board/board_screen.dart` (`_addNote`), `drawing/items.dart` |
+| Sticky note | Click to use | Put on the page | `board/page_inserts.dart` (`addNote`), `drawing/items.dart` |
 | Calculator | Click to appear | Opens a window | `more/calculator_window.dart`, `calculator_engine.dart` |
 | Random name | Click to appear | Opens a window | `more/name_picker_window.dart` |
 | Dice | Click to appear | Opens a window | `more/dice_window.dart` |
 | Timer | Click to appear | Opens a window | `more/timer_window.dart` |
 | Stopwatch | Click to appear | Opens a window | `more/timer_window.dart` |
-| Insert image | Special | Put on the page | `more/insert_image.dart`, `drawing/image_library.dart` |
+| Insert image | Special | Put on the page | `board/page_inserts.dart`, `more/insert_image.dart`, `drawing/image_library.dart` |
 | Time, Date, Day | Special | Put on the page | `drawing/clock_text.dart` |
 | Ruler, protractor, set squares, compass | Special | Switched on and off | `geometry/` |
 | Page background | Special | Opens its panel | `board/background_panel.dart`, `page_background.dart` |
@@ -95,7 +95,8 @@ second version. Ink has no angle: its points are turned. While typing, a turned 
 edge is straight, with its length shown. On the board one square of the squares paper is 1 cm; on a PDF they measure the
 printed page.
 
-**Windows.** All five sit in the same frame (`more/floating_window.dart`): drag by the title, × closes, a touch brings one
+**Windows.** `more/tool_windows.dart` knows which are open, and where. All five sit in the same frame
+(`more/floating_window.dart`): drag by the title, × closes, a touch brings one
 to the front. Panels and menus always open above them.
 
 **Pages and paper.** `BoardDocument` holds the pages. Each page has its own things, zoom and background. *Next* on the last
