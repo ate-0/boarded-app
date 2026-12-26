@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 /// The looks Boarded can have. Only how things look: every button keeps its
 /// place in all of them.
 enum AppLook {
-  android('Android');
+  android('Android'),
+  windows('Windows');
 
   const AppLook(this.label);
 
@@ -48,8 +49,21 @@ class Look extends ThemeExtension<Look> {
     swatch: _round,
   );
 
+  /// Windows 11 (the sizes of Microsoft's own controls).
+  static const windows = Look(
+    kind: AppLook.windows,
+    bar: 8,
+    pill: 8,
+    panel: 8,
+    window: 8,
+    button: 4,
+    choice: 4,
+    swatch: 4,
+  );
+
   static Look of(AppLook kind) => switch (kind) {
     AppLook.android => android,
+    AppLook.windows => windows,
   };
 
   final AppLook kind;

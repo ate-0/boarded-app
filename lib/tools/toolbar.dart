@@ -117,6 +117,7 @@ class Toolbar extends StatelessWidget {
               chosen: chosen,
               width: 38,
               height: 36,
+              line: _flat ? Alignment.bottomCenter : Alignment.centerLeft,
               child: (ink) => SymbolIcon(icon, size: size, color: ink),
             ),
           ),

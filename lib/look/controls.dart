@@ -13,6 +13,7 @@ class ChoiceBox extends StatelessWidget {
     this.height,
     this.padding,
     this.edge = false,
+    this.line,
   });
 
   final bool chosen;
@@ -23,13 +24,19 @@ class ChoiceBox extends StatelessWidget {
   /// A thin line around it, so that it is seen to be a button.
   final bool edge;
 
+  /// On which side Windows puts its small blue line. By default under a small
+  /// box, and beside a row of words.
+  final Alignment? line;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final (fill, ink) = switch (context.look.kind) {
+    final kind = context.look.kind;
+    final (fill, ink) = switch (kind) {
       AppLook.android => (colors.primaryContainer, colors.onPrimaryContainer),
+      AppLook.windows => (colors.surfaceContainerHighest, colors.onSurface),
     };
-    return AnimatedContainer(
+    final box = AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       width: width,
       height: height,
@@ -43,6 +50,30 @@ class ChoiceBox extends StatelessWidget {
             : null,
       ),
       child: child(chosen ? ink : colors.onSurface),
+    );
+    if (kind != AppLook.windows || !chosen) return box;
+    final side =
+        line ??
+        (height == null ? Alignment.centerLeft : Alignment.bottomCenter);
+    final upright = side.x != 0;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        box,
+        Positioned.fill(
+          child: Align(
+            alignment: side,
+            child: Container(
+              width: upright ? 3 : 16,
+              height: upright ? 16 : 3,
+              decoration: BoxDecoration(
+                color: colors.secondary,
+                borderRadius: BorderRadius.circular(1.5),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -120,7 +151,124 @@ class LookSwitch extends StatelessWidget {
             : null,
       ),
     ),
+    AppLook.windows => _WindowsSwitch(value, onChanged),
   };
+}
+
+/// 40 x 20 with a dot of 12, as in Windows 11.
+class _WindowsSwitch extends StatelessWidget {
+  const _WindowsSwitch(this.value, this.onChanged);
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final off = colors.onSurfaceVariant;
+    const time = Duration(milliseconds: 150);
+    return Semantics(
+      toggled: value,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(context.look.button),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: AnimatedContainer(
+            duration: time,
+            width: 40,
+            height: 20,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: value ? colors.primary : colors.primary.withAlpha(0),
+              border: Border.all(color: value ? colors.primary : off),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: AnimatedAlign(
+              duration: time,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: value ? colors.onPrimary : off,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The dot on a slider: a ring of [colour] with a [dot] in it.
+class SliderDot extends SliderComponentShape {
+  const SliderDot({required this.colour, required this.edge, this.dot});
+
+  final Color colour, edge;
+  final Color? dot;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size.square(20);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas
+      ..drawCircle(center, 10, Paint()..color = edge)
+      ..drawCircle(center, 9, Paint()..color = colour);
+    // As in Windows, it grows a little while it is held.
+    if (dot case final dot?) {
+      canvas.drawCircle(
+        center,
+        6 + activationAnimation.value,
+        Paint()..color = dot,
+      );
+    }
+  }
+}
+
+/// The short line under the chosen tab in Windows.
+class _ShortLine extends Decoration {
+  const _ShortLine(this.color);
+
+  final Color color;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _ShortLinePainter(color);
+}
+
+class _ShortLinePainter extends BoxPainter {
+  _ShortLinePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) =>
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          (offset & configuration.size!).bottomCenter - const Offset(8, 3) &
+              const Size(16, 3),
+          const Radius.circular(1.5),
+        ),
+        Paint()..color = color,
+      );
 }
 
 /// Tabs, inside a [DefaultTabController].
@@ -141,6 +289,10 @@ class LookTabs extends StatelessWidget {
       labelColor: colors.onSurface,
       unselectedLabelColor: colors.onSurfaceVariant,
       indicatorColor: colors.secondary,
+      indicator: switch (context.look.kind) {
+        AppLook.android => null,
+        AppLook.windows => _ShortLine(colors.secondary),
+      },
       dividerColor: colors.outlineVariant,
       tabs: [
         for (final (key, name) in tabs)
@@ -165,9 +317,48 @@ class LookDialog extends StatelessWidget {
   final List<Widget> buttons;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: title == null ? null : Text(title!),
-    content: content,
-    actions: buttons,
+  Widget build(BuildContext context) {
+    final words = title == null ? null : Text(title!);
+    switch (context.look.kind) {
+      case AppLook.android:
+        return AlertDialog(title: words, content: content, actions: buttons);
+      case AppLook.windows:
+        return AlertDialog(
+          constraints: const BoxConstraints(minWidth: 320, maxWidth: 548),
+          clipBehavior: Clip.antiAlias,
+          title: words,
+          titleTextStyle: TextStyle(
+            color: context.colors.onSurface,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+          content: content,
+          contentPadding: EdgeInsets.fromLTRB(
+            24,
+            title == null ? 24 : 0,
+            24,
+            24,
+          ),
+          actionsPadding: EdgeInsets.zero,
+          actions: [
+            // The buttons lie in a strip of another gray.
+            if (buttons.isNotEmpty)
+              ColoredBox(
+                color: context.colors.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: _equal(8),
+                ),
+              ),
+          ],
+        );
+    }
+  }
+
+  /// Buttons of the same width, side by side.
+  Widget _equal(double space) => Row(
+    spacing: space,
+    children: [for (final button in buttons) Expanded(child: button)],
   );
 }

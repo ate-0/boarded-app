@@ -161,7 +161,12 @@ class WindowButton extends StatelessWidget {
       enabled: onTap != null,
       child: Material(
         color: fill,
-        borderRadius: corners,
+        shape: RoundedRectangleBorder(
+          borderRadius: corners,
+          side: context.look.kind == AppLook.windows
+              ? edgeOf(context)
+              : BorderSide.none,
+        ),
         child: InkWell(
           onTap: onTap,
           borderRadius: corners,

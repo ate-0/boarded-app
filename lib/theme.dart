@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'look/controls.dart';
 import 'look/look.dart';
 
 /// The colours of what lies on the page itself: the same in every look, dark
@@ -24,16 +25,11 @@ const Color deleteRed = Color(0xFFD93025);
 ///   pages of a PDF or a slide.
 ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
   final style = Look.of(look);
-  final colors = ColorScheme.fromSeed(
-    seedColor: BoardedColors.button,
-    brightness: dark ? Brightness.dark : Brightness.light,
-    primary: BoardedColors.button,
-    onPrimary: Colors.white,
-    secondary: dark ? const Color(0xFF8AB4FF) : const Color(0xFF2360CC),
-    surfaceDim: dark ? null : const Color(0xFFE8EAED),
-  );
+  final colors = _colours(look, dark);
+  final windows = look == AppLook.windows;
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(style.button),
+    side: windows ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
   );
   final windowShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(style.window),
@@ -55,21 +51,14 @@ ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: colors.secondary,
+        foregroundColor: windows ? colors.onSurface : colors.secondary,
+        backgroundColor: windows ? colors.surfaceContainerHighest : null,
         shape: buttonShape,
       ),
     ),
-    sliderTheme: SliderThemeData(
-      // Google's new slider: a thick line and an upright handle.
-      // ignore: deprecated_member_use
-      year2023: false,
-      trackHeight: 12,
-      thumbSize: const WidgetStatePropertyAll(Size(4, 28)),
-      activeTrackColor: colors.primary,
-      inactiveTrackColor: colors.surfaceContainerHighest,
-      thumbColor: colors.primary,
-      overlayShape: SliderComponentShape.noOverlay,
-    ),
+    // Google's ripple; elsewhere what is pressed only turns gray.
+    splashFactory: look == AppLook.android ? null : NoSplash.splashFactory,
+    sliderTheme: _slider(look, colors),
     textSelectionTheme: TextSelectionThemeData(cursorColor: colors.secondary),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -79,3 +68,69 @@ ThemeData boardedTheme({AppLook look = AppLook.android, bool dark = true}) {
     ),
   );
 }
+
+ColorScheme _colours(AppLook look, bool dark) {
+  // From Boarded's blue Android makes these grays, a little blue themselves.
+  final android = ColorScheme.fromSeed(
+    seedColor: BoardedColors.button,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    primary: BoardedColors.button,
+    onPrimary: Colors.white,
+    secondary: dark ? const Color(0xFF8AB4FF) : const Color(0xFF2360CC),
+    surfaceDim: dark ? null : const Color(0xFFE8EAED),
+  );
+  return switch ((look, dark)) {
+    (AppLook.android, _) => android,
+    (AppLook.windows, true) => android.copyWith(
+      surface: const Color(0xFF202020),
+      surfaceDim: const Color(0xFF1C1C1C),
+      surfaceContainerLowest: const Color(0xFF1C1C1C),
+      surfaceContainer: const Color(0xFF2C2C2C),
+      surfaceContainerHighest: const Color(0xFF3D3D3D),
+      secondaryContainer: const Color(0xFF333333),
+      onSecondaryContainer: Colors.white,
+      onSurface: Colors.white,
+      onSurfaceVariant: const Color(0xFFCFCFCF),
+      outline: const Color(0xFF9A9A9A),
+      outlineVariant: const Color(0xFF484848),
+    ),
+    (AppLook.windows, false) => android.copyWith(
+      surface: const Color(0xFFF3F3F3),
+      surfaceDim: const Color(0xFFE6E6E6),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainer: const Color(0xFFF9F9F9),
+      surfaceContainerHighest: const Color(0xFFEAEAEA),
+      secondaryContainer: const Color(0xFFDEDEDE),
+      onSecondaryContainer: const Color(0xFF1B1B1B),
+      onSurface: const Color(0xFF1B1B1B),
+      onSurfaceVariant: const Color(0xFF5D5D5D),
+      outline: const Color(0xFF868686),
+      outlineVariant: const Color(0xFFD1D1D1),
+    ),
+  };
+}
+
+SliderThemeData _slider(AppLook look, ColorScheme colors) => switch (look) {
+  // Google's new slider: a thick line and an upright handle.
+  AppLook.android => SliderThemeData(
+    // ignore: deprecated_member_use
+    year2023: false,
+    trackHeight: 12,
+    thumbSize: const WidgetStatePropertyAll(Size(4, 28)),
+    activeTrackColor: colors.primary,
+    inactiveTrackColor: colors.surfaceContainerHighest,
+    thumbColor: colors.primary,
+    overlayShape: SliderComponentShape.noOverlay,
+  ),
+  AppLook.windows => SliderThemeData(
+    trackHeight: 4,
+    activeTrackColor: colors.primary,
+    inactiveTrackColor: colors.outline,
+    thumbShape: SliderDot(
+      colour: colors.surfaceContainerHighest,
+      edge: colors.outlineVariant,
+      dot: colors.primary,
+    ),
+    overlayShape: SliderComponentShape.noOverlay,
+  ),
+};
