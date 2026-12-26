@@ -98,6 +98,57 @@ class _PdfPickerState extends State<PdfPicker> {
     if (path != null) widget.onOpen(path);
   }
 
+  /// The title with the buttons beside it, or under it on a phone or a narrow
+  /// side of the split screen.
+  Widget _header() {
+    const title = Text(
+      'Choose a PDF or PowerPoint',
+      style: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFF202124),
+      ),
+    );
+    final buttons = [
+      FilledButton.icon(
+        key: const ValueKey('pdf-open-file'),
+        onPressed: _pickFile,
+        icon: const SymbolIcon('folder', size: 20, color: Colors.white),
+        label: const Text('Open a file...'),
+      ),
+      const SizedBox(width: 8),
+      IconButton(
+        key: const ValueKey('pdf-names'),
+        tooltip: widget.names ? 'Show pictures' : 'Show names only',
+        onPressed: () => widget.onNames(!widget.names),
+        icon: SymbolIcon(
+          widget.names ? 'grid' : 'list',
+          color: const Color(0xFF202124),
+        ),
+      ),
+      if (widget.onClose != null)
+        IconButton(
+          key: const ValueKey('pdf-picker-close'),
+          tooltip: 'Back to the board',
+          onPressed: widget.onClose,
+          icon: const SymbolIcon('close', color: Color(0xFF202124)),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 430
+          ? Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [title, ...buttons],
+            )
+          : Row(
+              children: [
+                const Expanded(child: title),
+                ...buttons,
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _search.text.trim();
@@ -113,47 +164,7 @@ class _PdfPickerState extends State<PdfPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Choose a PDF or PowerPoint',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF202124),
-                      ),
-                    ),
-                  ),
-                  FilledButton.icon(
-                    key: const ValueKey('pdf-open-file'),
-                    onPressed: _pickFile,
-                    icon: const SymbolIcon(
-                      'folder',
-                      size: 20,
-                      color: Colors.white,
-                    ),
-                    label: const Text('Open a file...'),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    key: const ValueKey('pdf-names'),
-                    tooltip: widget.names ? 'Show pictures' : 'Show names only',
-                    onPressed: () => widget.onNames(!widget.names),
-                    icon: SymbolIcon(
-                      widget.names ? 'grid' : 'list',
-                      color: const Color(0xFF202124),
-                    ),
-                  ),
-                  if (widget.onClose != null)
-                    IconButton(
-                      key: const ValueKey('pdf-picker-close'),
-                      tooltip: 'Back to the board',
-                      onPressed: widget.onClose,
-                      icon: const SymbolIcon('close', color: Color(0xFF202124)),
-                    ),
-                ],
-              ),
+              _header(),
               const SizedBox(height: 12),
               SizedBox(
                 height: 44,

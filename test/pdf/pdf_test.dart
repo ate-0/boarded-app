@@ -242,6 +242,21 @@ void main() {
   });
 
   group('PDF mode', () {
+    testWidgets('on a phone in split screen every button of the file chooser '
+        'can be reached', (tester) async {
+      await pumpApp(tester, size: const Size(400, 800));
+      await action(tester, 'action-split-left');
+      await settle(tester);
+      final side = tester.getRect(find.byKey(const ValueKey('pdf-picker')));
+      for (final key in ['pdf-open-file', 'pdf-names']) {
+        final button = tester.getRect(find.byKey(ValueKey(key)));
+        expect(side.expandToInclude(button), side, reason: key);
+      }
+      await tester.tap(find.byKey(const ValueKey('pdf-names')));
+      await settle(tester);
+      expect(find.byTooltip('Show pictures'), findsOneWidget);
+    });
+
     testWidgets('a file on a stick opens from its copy, once', (tester) async {
       final rig = await pumpApp(tester);
       rig.library.copies = {lesson: worksheet};
