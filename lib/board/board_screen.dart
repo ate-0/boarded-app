@@ -130,7 +130,7 @@ class _BoardScreenState extends State<BoardScreen> {
   final _edits = EditRequests();
 
   /// Open floating windows (calculator, timer...) and where they are; the last is on top.
-  final Map<MoreTool, Offset> _windows = {};
+  final Map<WindowTool, Offset> _windows = {};
   Size _screenSize = Size.zero;
 
   // --- PDF mode and split screen ---------------------------------------------
@@ -695,22 +695,25 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
-  void _openMoreTool(MoreTool tool) {
+  void _openWindow(WindowTool tool) {
+    _closePanels();
+    // Opening an open window brings it to the front.
+    setState(() => _windows[tool] = _windows.remove(tool) ?? _windowSpot());
+  }
+
+  void _addToPage(PageTool tool) {
     _closePanels();
     switch (tool) {
-      case MoreTool.note:
-        _addNote();
-      case MoreTool.image:
-        _insertImage();
-      case MoreTool.time:
+      case PageTool.time:
         _addClock(ClockKind.time);
-      case MoreTool.date:
+      case PageTool.date:
         _addClock(ClockKind.date);
-      case MoreTool.day:
+      case PageTool.day:
         _addClock(ClockKind.day);
-      default:
-        // Opening an open window brings it to the front.
-        setState(() => _windows[tool] = _windows.remove(tool) ?? _windowSpot());
+      case PageTool.note:
+        _addNote();
+      case PageTool.image:
+        _insertImage();
     }
   }
 
@@ -720,7 +723,7 @@ class _BoardScreenState extends State<BoardScreen> {
     return Offset(96 + 28 * n, 24 + 28 * n);
   }
 
-  void _moveWindow(MoreTool tool, Offset delta) {
+  void _moveWindow(WindowTool tool, Offset delta) {
     final at = _windows[tool];
     if (at == null) return;
     setState(
@@ -731,21 +734,20 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
-  void _raiseWindow(MoreTool tool) {
+  void _raiseWindow(WindowTool tool) {
     if (_windows.keys.last == tool) return;
     setState(() => _windows[tool] = _windows.remove(tool)!);
   }
 
-  Widget _windowBody(MoreTool tool) => switch (tool) {
-    MoreTool.calculator => const CalculatorWindow(),
-    MoreTool.timer => const TimerWindow(),
-    MoreTool.stopwatch => const StopwatchWindow(),
-    MoreTool.picker => NamePickerWindow(
+  Widget _windowBody(WindowTool tool) => switch (tool) {
+    WindowTool.calculator => const CalculatorWindow(),
+    WindowTool.timer => const TimerWindow(),
+    WindowTool.stopwatch => const StopwatchWindow(),
+    WindowTool.picker => NamePickerWindow(
       settings: _settings,
       random: widget.random,
     ),
-    MoreTool.dice => DiceWindow(random: widget.random),
-    _ => const SizedBox.shrink(), // the rest lie on the page
+    WindowTool.dice => DiceWindow(random: widget.random),
   };
 
   /// The time, date or day as text in the middle of what is on screen (below
@@ -915,7 +917,8 @@ class _BoardScreenState extends State<BoardScreen> {
     Tool.text => TextPanel(tools: _tools),
     Tool.hand => null,
     Tool.more => MorePanel(
-      onOpen: _openMoreTool,
+      onOpen: _openWindow,
+      onAdd: _addToPage,
       geometry: _activeGeometry,
       onToggleGeometry: _toggleGeometry,
       onExit: isDesktop ? _exit : null,

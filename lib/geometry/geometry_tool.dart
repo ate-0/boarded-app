@@ -3,17 +3,22 @@ import 'dart:ui' show Offset, Path, Rect;
 
 import 'package:flutter/foundation.dart' show immutable;
 
-/// The geometry tools under the ruler button, in the panel's order.
-enum GeometryKind {
-  ruler('Ruler'),
-  protractor('Protractor'),
-  setSquare45('Set square 45°'),
-  setSquare60('Set square 30°/60°'),
-  compass('Compass');
+import '../tools/more_tools.dart';
 
-  const GeometryKind(this.label);
+/// The geometry tools of the 3-dot menu, in its order.
+enum GeometryKind implements MenuTool {
+  ruler('Ruler', 'ruler'),
+  protractor('Protractor', 'protractor'),
+  setSquare45('Set square 45°', 'set_square'),
+  setSquare60('Set square 30°/60°', 'set_square'),
+  compass('Compass', 'compass');
 
+  const GeometryKind(this.label, this.icon);
+
+  @override
   final String label;
+  @override
+  final String icon;
 }
 
 /// A tool lying on the page. Its shape is in centimetres around its own origin

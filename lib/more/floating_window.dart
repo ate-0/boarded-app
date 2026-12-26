@@ -16,7 +16,7 @@ class FloatingWindow extends StatelessWidget {
     this.width = 300,
   });
 
-  final MoreTool tool;
+  final WindowTool tool;
   final ValueChanged<Offset> onDrag;
   final VoidCallback onClose;
   final Widget child;

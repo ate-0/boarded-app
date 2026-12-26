@@ -42,9 +42,9 @@ Future<Rig> pumpApp(WidgetTester tester) async {
 Future<void> openMore(WidgetTester tester, String name) async {
   await tester.tap(find.byKey(const ValueKey('tool-more')));
   await tester.pumpAndSettle();
-  final list = MoreTool.tools.any((t) => t.name == name)
+  final list = WindowTool.values.any((t) => t.name == name)
       ? 'tools'
-      : MoreTool.dateAndTime.any((t) => t.name == name)
+      : PageTool.dateAndTime.any((t) => t.name == name)
       ? 'dateAndTime'
       : null;
   if (list != null) {

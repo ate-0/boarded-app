@@ -25,13 +25,15 @@ class MorePanel extends StatefulWidget {
   const MorePanel({
     super.key,
     required this.onOpen,
+    required this.onAdd,
     required this.geometry,
     required this.onToggleGeometry,
     this.onExit,
     this.onBackground,
   });
 
-  final ValueChanged<MoreTool> onOpen;
+  final ValueChanged<WindowTool> onOpen;
+  final ValueChanged<PageTool> onAdd;
 
   /// The geometry tools on the page in view: a tick marks each one lying there.
   final GeometryTools geometry;
@@ -68,19 +70,13 @@ class _MorePanelState extends State<MorePanel> {
             onTap: () => setState(() => _list = null),
           ),
           ...switch (list) {
-            _List.tools => MoreTool.tools.map(_open),
-            _List.dateAndTime => MoreTool.dateAndTime.map(_open),
+            _List.tools => WindowTool.values.map(_open),
+            _List.dateAndTime => PageTool.dateAndTime.map(_add),
             _List.geometry => [
               for (final kind in GeometryKind.values)
                 _Entry(
                   key: ValueKey('geometry-${kind.name}'),
-                  icon: switch (kind) {
-                    GeometryKind.ruler => 'ruler',
-                    GeometryKind.protractor => 'protractor',
-                    GeometryKind.setSquare45 ||
-                    GeometryKind.setSquare60 => 'set_square',
-                    GeometryKind.compass => 'compass',
-                  },
+                  icon: kind.icon,
                   label: kind.label,
                   ticked: widget.geometry.of(kind) != null,
                   onTap: () => widget.onToggleGeometry(kind),
@@ -96,8 +92,8 @@ class _MorePanelState extends State<MorePanel> {
     _swap(_List.tools, 'tools'),
     _swap(_List.dateAndTime, 'clock'),
     _swap(_List.geometry, 'ruler'),
-    _open(MoreTool.note),
-    _open(MoreTool.image),
+    _add(PageTool.note),
+    _add(PageTool.image),
     if (widget.onBackground case final open?)
       _Entry(
         key: const ValueKey('more-background'),
@@ -118,11 +114,14 @@ class _MorePanelState extends State<MorePanel> {
     onTap: () => setState(() => _list = list),
   );
 
-  Widget _open(MoreTool tool) => _Entry(
+  Widget _open(WindowTool tool) => _tool(tool, () => widget.onOpen(tool));
+  Widget _add(PageTool tool) => _tool(tool, () => widget.onAdd(tool));
+
+  Widget _tool(MenuTool tool, VoidCallback onTap) => _Entry(
     key: ValueKey('more-${tool.name}'),
     icon: tool.icon,
     label: tool.label,
-    onTap: () => widget.onOpen(tool),
+    onTap: onTap,
   );
 }
 
