@@ -188,6 +188,38 @@ void main() {
     },
   );
 
+  testWidgets('a second after the stylus, fingers draw again', (tester) async {
+    final r = await pumpSurface(tester);
+    Future<void> line(int ms, double y, PointerDeviceKind kind) async {
+      final g = await tester.createGesture(kind: kind, pointer: ms);
+      final at = Duration(hours: 1, milliseconds: ms);
+      await g.down(Offset(300, y), timeStamp: at);
+      await g.moveTo(Offset(400, y), timeStamp: at);
+      await g.up(timeStamp: at + const Duration(milliseconds: 200));
+      await tester.pump();
+    }
+
+    await line(1000, 100, PointerDeviceKind.stylus); // lifted at 1200
+    await line(2100, 200, PointerDeviceKind.touch);
+    expect(r.content.items, hasLength(1), reason: 'the hand of the writer');
+    await line(2400, 300, PointerDeviceKind.touch);
+    expect(r.content.items, hasLength(2));
+
+    // Held just above the screen, it is still in use.
+    await line(4000, 100, PointerDeviceKind.stylus);
+    tester.binding.handlePointerEvent(
+      const PointerHoverEvent(
+        kind: PointerDeviceKind.stylus,
+        position: Offset(300, 300),
+        timeStamp: Duration(hours: 1, milliseconds: 6000),
+      ),
+    );
+    await line(6500, 200, PointerDeviceKind.touch);
+    expect(r.content.items, hasLength(3));
+    await line(7100, 200, PointerDeviceKind.touch);
+    expect(r.content.items, hasLength(4));
+  });
+
   testWidgets('the back of a stylus erases', (tester) async {
     final r = Rig();
     r.content.add(hline(100));

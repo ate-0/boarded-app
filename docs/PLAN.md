@@ -101,8 +101,8 @@ Each milestone ends with green CI and installable builds for all six platforms.
 | M8 | Web version (after M7, your request 2026-12-08) | Boarded in a browser, nothing to install, at a free GitHub Pages link (heshamhassan12345678-eng.github.io/boarded-app) that each release updates. Same board, tools, PDFs and PowerPoints as the apps. Boards and notes are kept inside the browser on that computer; PDFs and PowerPoints open with an *Open file* button or by dragging them in, and the recent ones stay listed in the chooser. Works offline once opened and can be added to the home screen or desktop like an app. Stylus pressure, mouse and touch as in the apps. Work: the file and saving code gets a browser version next to today's (21 places use device files), the PDF reader's web build, slides read without a second thread, and a Pages step in the release workflow |
 
 ## 4. Choices I made where the concept is silent (easy to change)
-- Drawing: one finger draws, two fingers zoom and move. **After a stylus is used, fingers only move the board**
-  (palm rejection) until another page or file is opened; there is no setting for it.
+- Drawing: one finger draws, two fingers zoom and move. **While a stylus is in use, and one second after, fingers
+  only move the board** (palm rejection); there is no setting for it.
 - The back end of a stylus erases whole strokes.
 - Erasers: tap the eraser again to open the three types; the panel closes when you draw.
 - Tools not built yet (now only the ruler) say when they arrive, and meanwhile move the board.

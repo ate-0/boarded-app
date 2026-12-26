@@ -59,8 +59,8 @@ icon. The groups go into the code when something reads them (shortcuts).
 
 ## 3. How each part works
 
-**Touch.** One finger, a pen or the left mouse button uses the chosen tool. Two fingers move and zoom. Once a stylus was
-used, fingers only move the board, and touches are ignored while the stylus is down. The back of a stylus erases. The right
+**Touch.** One finger, a pen or the left mouse button uses the chosen tool. Two fingers move and zoom. While a
+stylus is in use, and for one second after, fingers only move the board; touches are ignored while the stylus is down. The back of a stylus erases. The right
 mouse button and the wheel move the board, or turn a geometry tool under them. A touch that closes an open panel does
 nothing else. Two quick taps on one spot (0.6 s, 12 px for a finger, 6 px for a pen) switch to the hand, and from the hand
 back to the tool before it; what the first tap did is taken back.

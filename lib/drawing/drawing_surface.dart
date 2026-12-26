@@ -37,8 +37,8 @@ import 'zoom_pan.dart';
 /// Input:
 ///  * one finger, a stylus or the left mouse button use the chosen tool;
 ///  * two fingers zoom and move (the first finger's line is dropped);
-///  * once a stylus has been used, fingers only move and zoom (palm rejection),
-///    and touches are ignored while the stylus is down;
+///  * while a stylus is in use, and a second after, fingers only move and zoom
+///    (palm rejection); touches are ignored while the stylus is down;
 ///  * the back of a stylus erases whole strokes;
 ///  * two quick taps on one spot switch to the hand, and from the hand back to
 ///    the tool before it (what the first tap drew goes);
@@ -99,6 +99,9 @@ class DrawingSurface extends StatefulWidget {
   /// Two taps on one spot, at most this long between them, switch to the hand.
   static const Duration doubleTapTime = Duration(milliseconds: 600);
 
+  /// This long after a stylus was used, fingers draw again.
+  static const Duration stylusRest = Duration(seconds: 1);
+
   @override
   State<DrawingSurface> createState() => _DrawingSurfaceState();
 }
@@ -106,7 +109,16 @@ class DrawingSurface extends StatefulWidget {
 class _DrawingSurfaceState extends State<DrawingSurface> {
   final Map<int, Offset> _touches = {};
   int? _stylusDown;
-  bool _stylusSeen = false;
+
+  /// When a stylus last touched the screen or came near it.
+  Duration? _stylusAt;
+
+  /// Fingers only move the board at [now]: a stylus is in use, or was a moment
+  /// ago, so a touch may be the hand that holds it.
+  bool _stylusInUse(Duration now) {
+    final at = _stylusAt;
+    return at != null && now - at <= DrawingSurface.stylusRest;
+  }
   _Action? _action;
   int? _actionPointer;
   _Pinch? _pinch;
@@ -500,7 +512,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     final touch = _isTouch(e.kind);
     if (touch && _stylusDown != null) return; // a palm while writing
     if (!touch && e.kind != PointerDeviceKind.mouse) {
-      _stylusSeen = true;
+      _stylusAt = e.timeStamp;
       _stylusDown = e.pointer;
     }
     if (closedPanel) {
@@ -518,7 +530,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     }
     switch (e.kind) {
       case PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus:
-        _stylusSeen = true;
+        _stylusAt = e.timeStamp;
         _stylusDown = e.pointer;
         _endPinch();
         _cancelAction();
@@ -535,7 +547,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
           _cancelAction();
           _pinch = _Pinch(_touches.keys.toList(), _touches);
         } else if (_touches.length == 1 && !_waitForAllUp) {
-          if (_stylusSeen) {
+          if (_stylusInUse(e.timeStamp)) {
             _begin(e.pointer, _PanAction(this, e.localPosition));
           } else {
             _start(e);
@@ -589,7 +601,7 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
         (tool == Tool.pen || tool == Tool.marker) &&
         !turning &&
         e.kind != PointerDeviceKind.invertedStylus &&
-        (!touch || !_stylusSeen);
+        (!touch || !_stylusInUse(e.timeStamp));
     final hold = _hold;
     final under = hitTest(geometry, _view, e.localPosition, mayDraw: mayDraw);
     final hit = turning && under != null ? TurnHit(under.kind) : under;
@@ -870,7 +882,10 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
   }
 
   void _up(PointerEvent e, {required bool cancelled}) {
-    if (e.pointer == _stylusDown) _stylusDown = null;
+    if (e.pointer == _stylusDown) {
+      _stylusDown = null;
+      _stylusAt = e.timeStamp;
+    }
     if (e.pointer == _tapPointer) {
       _tapPointer = null;
       if (!cancelled && e.timeStamp - _tapStamp <= DrawingSurface.tapTime) {
@@ -1321,6 +1336,11 @@ class _DrawingSurfaceState extends State<DrawingSurface> {
     onPointerMove: _move,
     onPointerUp: (e) => _up(e, cancelled: false),
     onPointerCancel: (e) => _up(e, cancelled: true),
+    onPointerHover: (e) {
+      if (!_isTouch(e.kind) && e.kind != PointerDeviceKind.mouse) {
+        _stylusAt = e.timeStamp;
+      }
+    },
     onPointerSignal: _signal,
     onPointerPanZoomStart: (_) {
       widget.onFling?.call(Offset.zero);
