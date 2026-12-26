@@ -2,7 +2,7 @@
 
 A school whiteboard that is easy to use, light on resources, and comes with a main board, a PDF viewer and its own
 PowerPoint reader.
-**Early beta (0.6.3).** Runs on Android, iOS/iPadOS, Windows, macOS and Linux, installed by sideloading (no app stores).
+**Early beta (0.7.0).** Runs on Android, iOS/iPadOS, Windows, macOS and Linux, installed by sideloading (no app stores).
 
 ![The board with the 3-dot menu's tools open: calculator, timer, random name, dice, and a sticky note](docs/screenshots/board-tools.png)
 
@@ -10,7 +10,7 @@ PowerPoint reader.
 
 | | |
 |---|---|
-| Done | **Drawing:** pen (follows stylus pressure), highlighter, the three erasers (part, lasso, pixel), undo/redo, two-finger zoom and move, pages that keep their drawings, autosave. **Tools:** colours, custom colours and an eyedropper, weight, select (move, resize, duplicate, delete), 20 shapes, arrows, text (English, Arabic and more), and the 3-dot menu: scientific calculator, timer, stopwatch, sticky notes, pictures, random name picker, dice. **Computers:** full screen, one copy at a time, red Exit button |
+| Done | **Drawing:** pen (follows stylus pressure), highlighter, the three erasers (part, lasso, pixel), undo/redo, two-finger zoom and move, pages that keep their drawings, autosave. **Tools:** colours, custom colours and an eyedropper, weight, select (move, resize, duplicate, delete), 20 shapes, arrows, text (English, Arabic and more), and the 3-dot menu: scientific calculator, timer, stopwatch, sticky notes, pictures, random name picker, dice. **Computers:** full screen, one copy at a time, Exit button |
 | Also done | **PDF mode and split screen:** a picker with every PDF on the device (thumbnail and name, search by name), notes on PDFs with the same tools (kept per PDF), a page button and a scroll bar, split screen with the board on either side and a draggable divider |
 | Faster (0.4.1) | Writing, moving and zooming a full board, saving, and PDFs use far less time and memory on low-end devices: see [docs/perf.md](docs/perf.md). *Show speed* in the menu shows it on your device |
 | New in 0.4.2 | **Page backgrounds:** each page has its own colour (white, cream, greys, black, chalkboard green, navy, or any colour) and paper (lines, squares, dots, graph paper, handwriting lines, isometric), with *Use on every page*. **Eraser size** for the part and pixel erasers. No tools over the PDF chooser until a PDF is open |
@@ -49,8 +49,7 @@ The full plan, with the reasoning and the decisions, is in [docs/PLAN.md](docs/P
   corner to resize, or use Duplicate / Delete (also Ctrl+D and the Delete key).
 - **Text:** tap the board with the text tool and type; tap elsewhere to finish. Tap text to change it. Arabic is
   written right to left by itself.
-- **Shapes and arrows:** pick one of 73 shapes (groups fold: basic, flowchart, callouts, equations, quadrant chart,
-  containers, connectors) and drag it out. The *Style* tab sets line colour, weight, dashes and fill. The arrow tool
+- **Shapes and arrows:** pick one of 27 shapes (groups fold: basic, equations, connectors) and drag it out. The *Style* tab sets line colour, weight, dashes and fill. The arrow tool
   has a tip for each end (none, open, triangle, dot, diamond, bar) and solid, dashed or dotted lines.
 - **Colours:** every colour can be picked from the board with the eyedropper and made see-through with *Opacity*.
   To change something already drawn, select it and tap the palette button on its bar.
@@ -89,7 +88,7 @@ The full plan, with the reasoning and the decisions, is in [docs/PLAN.md](docs/P
   to go to. Drag the scroll bar on the right to move through the whole PDF (a bubble names the page). Page Up/Down
   and the arrow keys turn pages too, and so do slide clickers.
 - **Show speed** (actions menu, the grey bar on the right): draws frame times at the top of the screen, to check whether the app keeps up.
-- **Computers:** Boarded fills the screen and opens only once. Close it with the red **Exit** button in the 3-dot
+- **Computers:** Boarded fills the screen and opens only once. Close it with the **Exit** button in the 3-dot
   menu (or at the bottom of the actions menu).
 - **Undo / redo:** the pills, or Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac). The bin beside them deletes everything on
   the page (or every note on the PDF) after asking; undo brings it all back.
