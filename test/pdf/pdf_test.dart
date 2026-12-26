@@ -200,8 +200,30 @@ void main() {
       File('${root.path}/Class 7/new.PDF').writeAsStringSync('x');
       File('${root.path}/.cache/hidden.pdf').writeAsStringSync('x');
       File('${root.path}/notes.txt').writeAsStringSync('x');
-      final found = findPdfs([root.path]).map((p) => p.split('/').last);
-      expect(found, ['new.PDF', 'old.pdf']);
+      final found = <String, DateTime>{};
+      findPdfs([root.path]).forEach(found.addAll);
+      expect(newestFirst(found).map((e) => e.name), ['new.PDF', 'old.pdf']);
+    });
+
+    test('the device scan has no limits and reads what WhatsApp keeps', () {
+      final root = Directory('${temp.path}/whole')..createSync();
+      void add(String path) => File('${root.path}/$path')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('x');
+      for (var i = 0; i < 450; i++) {
+        add('Many/$i.pdf');
+      }
+      add('a/b/c/d/e/f/g/h/i/deep.pdf');
+      add('Android/media/com.whatsapp/Documents/homework.pptx');
+      add('Android/data/com.app/hidden.pdf');
+      add('data/mine.pdf'); // an ordinary folder that is only called so
+      final names = [
+        // The same folder twice, as Documents and the home folder are.
+        for (final folder in findPdfs([root.path, '${root.path}/Many']))
+          for (final path in folder.keys) PdfEntry(path).name,
+      ];
+      expect(names, hasLength(453));
+      expect(names, containsAll(['deep.pdf', 'homework.pptx', 'mine.pdf']));
     });
   });
 
@@ -260,6 +282,46 @@ void main() {
         await settle(tester);
         expect(find.byKey(const ValueKey('pdf-picker')), findsOneWidget);
         expect(find.byKey(const ValueKey('tool-pen')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'the chooser shows names instead of pictures, and keeps to it',
+      (tester) async {
+        final settings = MemorySettingsStore();
+        final rig = await pumpApp(tester, settings: settings);
+        await action(tester, 'action-pdf-mode');
+        await settle(tester);
+        final drawn = rig.opened.length;
+        expect(drawn, greaterThan(0), reason: 'pictures are drawn');
+        final button = find.byKey(const ValueKey('pdf-names'));
+        final close = find.byKey(const ValueKey('pdf-picker-close'));
+        expect(
+          tester.getCenter(button).dx,
+          closeTo(tester.getCenter(close).dx - 48, 1),
+        );
+        await tester.tap(button);
+        await settle(tester);
+        expect(find.byType(GridView), findsNothing);
+        expect(find.text('Lesson 4.pdf'), findsOneWidget);
+        expect(settings.values['fileNames'], isTrue);
+
+        // Split screen has no X: the button is in the same corner.
+        await tester.pumpWidget(const SizedBox());
+        final again = await pumpApp(tester, settings: settings);
+        await action(tester, 'action-split-left');
+        await settle(tester);
+        expect(find.byType(GridView), findsNothing, reason: 'kept');
+        expect(
+          again.opened,
+          isEmpty,
+          reason: 'no file is opened for a picture',
+        );
+        expect(close, findsNothing);
+        expect(tester.getRect(button).right, closeTo(1280 - 24, 1));
+        await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+        await settle(tester);
+        expect(find.byKey(const ValueKey('pdf-pane')), findsOneWidget);
       },
     );
 

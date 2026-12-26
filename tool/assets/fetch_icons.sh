@@ -15,7 +15,7 @@ ICONS=(
   keyboard_arrow_up:size_up keyboard_arrow_down:size_down delete:delete content_copy:duplicate edit:edit
   hourglass_top:timer timer:stopwatch sticky_note_2:note add_photo_alternate:image
   person_search:picker casino:dice play_arrow:play pause:pause restart_alt:reset backspace:backspace
-  check:check drag_indicator:drag palette:palette vertical_split:split swap_horiz:swap draw:board folder_open:folder speed:speed search:search grid_on:background
+  check:check drag_indicator:drag palette:palette vertical_split:split swap_horiz:swap draw:board folder_open:folder speed:speed search:search grid_on:background view_list:list grid_view:grid
   straighten:ruler readiness_score:protractor square_foot:set_square architecture:compass
   bug_report:report fullscreen:fullscreen fullscreen_exit:fullscreen_exit
 )

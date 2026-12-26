@@ -474,6 +474,9 @@ class _BoardScreenState extends State<BoardScreen> {
   /// PDFs zoom and move freely, like the board, instead of by their own rules.
   bool _pdfFreeZoom = false;
 
+  /// The file chooser shows names instead of pictures.
+  bool _fileNames = false;
+
   /// Android's older, simpler graphics; null where there is no such switch.
   bool? _safeGraphics;
 
@@ -491,6 +494,7 @@ class _BoardScreenState extends State<BoardScreen> {
     setState(() {
       _bar = BarPlace.values.asNameMap()[values['barPlace']] ?? _bar;
       _pdfFreeZoom = values['pdfFreeZoom'] == true;
+      _fileNames = values['fileNames'] == true;
     });
   }
 
@@ -504,6 +508,11 @@ class _BoardScreenState extends State<BoardScreen> {
     setState(() => _pdfFreeZoom = on);
     if (_pdf case final PdfSession session) session.freeZoom = on;
     _keep('pdfFreeZoom', on);
+  }
+
+  void _setFileNames(bool on) {
+    setState(() => _fileNames = on);
+    _keep('fileNames', on);
   }
 
   Future<void> _setSafeGraphics(bool on) async {
@@ -1070,6 +1079,8 @@ class _BoardScreenState extends State<BoardScreen> {
         library: _pdfLibrary,
         thumbnails: _thumbnails,
         onOpen: _openPdf,
+        names: _fileNames,
+        onNames: _setFileNames,
         onClose: _mode == _Mode.pdf ? () => _setMode(_Mode.board) : null,
       );
     }

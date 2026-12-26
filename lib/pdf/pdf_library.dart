@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -40,8 +42,9 @@ abstract class PdfLibrary {
   /// Puts [path] first in the recent list.
   Future<void> remember(String path);
 
-  /// PDFs found on the device, newest first.
-  Future<List<PdfEntry>> scan();
+  /// Searches the whole device again: the files on it, newest first, each list
+  /// more complete than the one before (the first is the last search's).
+  Stream<List<PdfEntry>> scan();
 
   /// Opens a file dialog; returns a path that stays readable, or null.
   Future<String?> pickFile();
@@ -65,7 +68,9 @@ class DevicePdfLibrary implements PdfLibrary {
     final paths = saved is List ? saved.whereType<String>() : const <String>[];
     return [
       for (final p in paths)
-        if (File(p).existsSync()) PdfEntry(p),
+        // Windows: written as the search writes it, or a file would show twice.
+        if (File(p).existsSync())
+          PdfEntry(Platform.isWindows ? p.replaceAll('/', r'\') : p),
     ];
   }
 
@@ -85,8 +90,52 @@ class DevicePdfLibrary implements PdfLibrary {
   Future<Directory> _library() async =>
       Directory('${(await getApplicationSupportDirectory()).path}/pdfs');
 
+  /// What the searches so far found, with the files' dates.
+  Map<String, DateTime> _known = {};
+
   @override
-  Future<List<PdfEntry>> scan() async {
+  Stream<List<PdfEntry>> scan() async* {
+    if (_known.isNotEmpty) yield newestFirst(_known);
+    final found = <String, DateTime>{};
+    final port = ReceivePort();
+    final search = await Isolate.spawn(_search, (
+      port.sendPort,
+      await _roots(),
+    ), onExit: port.sendPort);
+    try {
+      await for (final batch in port) {
+        if (batch is! Map<String, DateTime>) break; // null: the search ended
+        found.addAll(batch);
+        _known.addAll(batch);
+        yield newestFirst(_known);
+      }
+      _known = found; // without the files deleted since the last search
+      yield newestFirst(_known);
+    } finally {
+      port.close();
+      search.kill();
+    }
+  }
+
+  /// The background search: sends what it found a few times a second.
+  static void _search((SendPort, List<String>) job) {
+    final (port, roots) = job;
+    var batch = <String, DateTime>{};
+    final since = Stopwatch()..start();
+    for (final folder in findPdfs(roots)) {
+      batch.addAll(folder);
+      if (batch.isNotEmpty && since.elapsedMilliseconds > 300) {
+        port.send(batch);
+        batch = {};
+        since.reset();
+      }
+    }
+    port.send(batch);
+  }
+
+  /// Where to search. On computers the usual folders come first, then the rest
+  /// of the home folder (Macs let the app read only the usual ones).
+  Future<List<String>> _roots() async {
     final roots = <String>[(await _library()).path];
     if (Platform.isAndroid) {
       if (!await needsAccess()) roots.add('/storage/emulated/0');
@@ -96,19 +145,13 @@ class DevicePdfLibrary implements PdfLibrary {
       final home =
           Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
       if (home != null) {
-        for (final folder in [
-          'Documents',
-          'Downloads',
-          'Desktop',
-          'OneDrive/Documents',
-          'OneDrive/Desktop',
-        ]) {
-          roots.add('$home/$folder');
+        for (final folder in ['Documents', 'Downloads', 'Desktop']) {
+          roots.add('$home${Platform.pathSeparator}$folder');
         }
+        roots.add(home);
       }
     }
-    final found = await Isolate.run(() => findPdfs(roots));
-    return [for (final p in found) PdfEntry(p)];
+    return roots;
   }
 
   @override
@@ -170,43 +213,47 @@ class DevicePdfLibrary implements PdfLibrary {
   }
 }
 
-/// Every PDF and PowerPoint under [roots] (not in hidden folders or Android's
-/// app data),
-/// newest first, at most [limit]. Runs in a background isolate.
-List<String> findPdfs(List<String> roots, {int depth = 6, int limit = 400}) {
-  final found = <String, DateTime>{};
-  void walk(Directory dir, int level) {
-    if (found.length >= limit || level > depth) return;
-    List<FileSystemEntity> entries;
-    try {
-      entries = dir.listSync(followLinks: false);
-    } catch (_) {
-      return; // no permission
-    }
-    for (final e in entries) {
-      final name =
-          e.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? '';
-      if (name.startsWith('.')) continue;
-      if (e is Directory) {
-        if (level == 0 && name == 'Android') continue;
-        walk(e, level + 1);
-      } else if (e is File && documentKindOf(name) != null) {
-        try {
-          found[e.path] = e.lastModifiedSync();
-        } catch (_) {}
-        if (found.length >= limit) return;
-      }
-    }
-  }
+/// [files] (path to date), the newest first.
+List<PdfEntry> newestFirst(Map<String, DateTime> files) => [
+  for (final file
+      in files.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+    PdfEntry(file.key),
+];
 
-  for (final root in roots) {
-    final dir = Directory(root);
-    if (dir.existsSync()) walk(dir, 0);
+/// The PDFs and PowerPoints under [roots] with their dates, one map for each
+/// folder looked in, the folders nearest a root first. Not in hidden folders or
+/// where other apps keep their own data.
+Iterable<Map<String, DateTime>> findPdfs(List<String> roots) sync* {
+  final folders = Queue.of([for (final root in roots) Directory(root)]);
+  final seen = {...roots};
+  while (folders.isNotEmpty) {
+    final folder = folders.removeFirst();
+    final found = <String, DateTime>{};
+    try {
+      for (final e in folder.listSync(followLinks: false)) {
+        final name = PdfEntry(e.path).name;
+        if (name.startsWith('.')) continue;
+        if (e is Directory) {
+          if (!_appData(name, inside: folder) && seen.add(e.path)) {
+            folders.add(e);
+          }
+        } else if (e is File && documentKindOf(name) != null) {
+          found[e.path] = e.statSync().modified;
+        }
+      }
+    } on FileSystemException {
+      // Not allowed, or gone meanwhile: the rest of it is left out.
+    }
+    yield found;
   }
-  final paths = found.keys.toList()
-    ..sort((a, b) => found[b]!.compareTo(found[a]!));
-  return paths;
 }
+
+/// Folders of the apps' own files: Android/data and Android/obb (WhatsApp and
+/// others keep the user's files in Android/media), Windows' AppData.
+bool _appData(String name, {required Directory inside}) =>
+    ((name == 'data' || name == 'obb') &&
+        inside.path.endsWith('${Platform.pathSeparator}Android')) ||
+    (Platform.isWindows && name == 'AppData');
 
 /// A library for tests: fixed entries, no device access.
 class MemoryPdfLibrary implements PdfLibrary {
@@ -227,9 +274,8 @@ class MemoryPdfLibrary implements PdfLibrary {
     ..insert(0, path);
 
   @override
-  Future<List<PdfEntry>> scan() async => [
-    for (final p in onDevice) PdfEntry(p),
-  ];
+  Stream<List<PdfEntry>> scan() =>
+      Stream.value([for (final p in onDevice) PdfEntry(p)]);
 
   @override
   Future<String?> pickFile() async => picked;

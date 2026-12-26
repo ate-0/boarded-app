@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,12 +19,18 @@ class PdfPicker extends StatefulWidget {
     required this.library,
     required this.thumbnails,
     required this.onOpen,
+    required this.names,
+    required this.onNames,
     this.onClose,
   });
 
   final PdfLibrary library;
   final ThumbnailQueue thumbnails;
   final ValueChanged<String> onOpen;
+
+  /// A list of names instead of pictures (kept in the settings).
+  final bool names;
+  final ValueChanged<bool> onNames;
 
   /// Back to the board (null in split screen, where the board is beside it).
   final VoidCallback? onClose;
@@ -34,6 +41,7 @@ class PdfPicker extends StatefulWidget {
 
 class _PdfPickerState extends State<PdfPicker> {
   List<PdfEntry>? _entries;
+  StreamSubscription<List<PdfEntry>>? _searching;
   bool _needsAccess = false;
   late final AppLifecycleListener _lifecycle;
   final TextEditingController _search = TextEditingController();
@@ -50,6 +58,7 @@ class _PdfPickerState extends State<PdfPicker> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _searching?.cancel();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
@@ -70,13 +79,18 @@ class _PdfPickerState extends State<PdfPicker> {
     final recent = await safely(library.recent, const <PdfEntry>[]);
     final needsAccess = await safely(library.needsAccess, false);
     if (!mounted) return;
+    // The files shown stay until the search has something to say.
     setState(() {
-      _entries = recent;
+      _entries ??= recent;
       _needsAccess = needsAccess;
     });
-    final found = await safely(library.scan, const <PdfEntry>[]);
-    if (!mounted) return;
-    setState(() => _entries = {...recent, ...found}.toList());
+    unawaited(_searching?.cancel());
+    _searching = library.scan().listen(
+      (found) => setState(() => _entries = {...recent, ...found}.toList()),
+      onError: (Object e) =>
+          debugPrint('Boarded: looking for PDFs failed ($e).'),
+      onDone: () => setState(() => _searching = null),
+    );
   }
 
   Future<void> _pickFile() async {
@@ -121,15 +135,23 @@ class _PdfPickerState extends State<PdfPicker> {
                     ),
                     label: const Text('Open a file...'),
                   ),
-                  if (widget.onClose != null) ...[
-                    const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const ValueKey('pdf-names'),
+                    tooltip: widget.names ? 'Show pictures' : 'Show names only',
+                    onPressed: () => widget.onNames(!widget.names),
+                    icon: SymbolIcon(
+                      widget.names ? 'grid' : 'list',
+                      color: const Color(0xFF202124),
+                    ),
+                  ),
+                  if (widget.onClose != null)
                     IconButton(
                       key: const ValueKey('pdf-picker-close'),
                       tooltip: 'Back to the board',
                       onPressed: widget.onClose,
                       icon: const SymbolIcon('close', color: Color(0xFF202124)),
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 12),
@@ -197,10 +219,12 @@ class _PdfPickerState extends State<PdfPicker> {
                     : entries.isEmpty
                     ? Center(
                         child: Text(
-                          query.isEmpty
-                              ? 'Nothing found yet. Use "Open a file..." to choose a PDF or '
-                                    'PowerPoint.'
-                              : 'No files match "$query"',
+                          query.isNotEmpty
+                              ? 'No files match "$query"'
+                              : _searching != null
+                              ? 'Looking for files...'
+                              : 'Nothing found yet. Use "Open a file..." to choose a PDF or '
+                                    'PowerPoint.',
                           style: const TextStyle(color: Color(0xFF5F6368)),
                         ),
                       )
@@ -214,27 +238,9 @@ class _PdfPickerState extends State<PdfPicker> {
                           // One scroll bar on computers too, not two.
                           behavior: ScrollConfiguration.of(context)
                               .copyWith(scrollbars: false),
-                          child: GridView.builder(
-                            controller: _scroll,
-                            padding: const EdgeInsets.only(
-                              bottom: 24,
-                              right: 16,
-                            ),
-                            gridDelegate:
-                                const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 170,
-                                  mainAxisSpacing: 16,
-                                  crossAxisSpacing: 16,
-                                  childAspectRatio: 0.66,
-                                ),
-                            itemCount: entries.length,
-                            itemBuilder: (context, i) => _Tile(
-                              key: ValueKey('pdf-tile-$i'),
-                              entry: entries[i],
-                              thumbnails: widget.thumbnails,
-                              onTap: () => widget.onOpen(entries[i].path),
-                            ),
-                          ),
+                          child: widget.names
+                              ? _nameList(entries)
+                              : _pictures(entries),
                         ),
                       ),
               ),
@@ -244,6 +250,56 @@ class _PdfPickerState extends State<PdfPicker> {
       ),
     );
   }
+
+  static const _listPadding = EdgeInsets.only(bottom: 24, right: 16);
+
+  Widget _pictures(List<PdfEntry> entries) => GridView.builder(
+    controller: _scroll,
+    padding: _listPadding,
+    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 170,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      childAspectRatio: 0.66,
+    ),
+    itemCount: entries.length,
+    itemBuilder: (context, i) => _Tile(
+      key: ValueKey('pdf-tile-$i'),
+      entry: entries[i],
+      thumbnails: widget.thumbnails,
+      onTap: () => widget.onOpen(entries[i].path),
+    ),
+  );
+
+  /// No file is opened to draw its picture, so this is lighter too.
+  Widget _nameList(List<PdfEntry> entries) => ListView.builder(
+    controller: _scroll,
+    padding: _listPadding,
+    itemExtent: 48,
+    itemCount: entries.length,
+    itemBuilder: (context, i) => InkWell(
+      key: ValueKey('pdf-tile-$i'),
+      onTap: () => widget.onOpen(entries[i].path),
+      borderRadius: BorderRadius.circular(8),
+      child: Row(
+        children: [
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 34,
+            child: Center(child: _Badge(entries[i].kind == DocumentKind.pdf)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              entries[i].name,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15, color: Color(0xFF202124)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Tile extends StatelessWidget {
