@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../look/controls.dart';
 import '../../look/look.dart';
 
 /// "+" in the custom colours: pick any colour by hue, then shade.
@@ -33,8 +32,8 @@ class _ColourPickerDialogState extends State<_ColourPickerDialog> {
       '#${_hsv.toColor().toARGB32().toRadixString(16).substring(2).toUpperCase()}';
 
   @override
-  Widget build(BuildContext context) => LookDialog(
-    title: 'New color',
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('New color', style: TextStyle(fontSize: 18)),
     content: SizedBox(
       width: 280,
       child: Column(
@@ -79,7 +78,7 @@ class _ColourPickerDialogState extends State<_ColourPickerDialog> {
         ],
       ),
     ),
-    buttons: [
+    actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),

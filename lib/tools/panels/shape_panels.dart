@@ -31,16 +31,22 @@ class _ShapePanelState extends State<ShapePanel> {
     builder: (context, _) => ToolPanel(
       width: 288,
       children: [
-        DefaultTabController(
-          length: 2,
-          child: LookTabs(
-            tabs: const [
-              ('shape-tab-shapes', 'Shapes'),
-              ('shape-tab-style', 'Style'),
-            ],
-            height: 32,
-            onTap: (i) => setState(() => _styleTab = i == 1),
-          ),
+        Row(
+          children: [
+            _Tab(
+              key: const ValueKey('shape-tab-shapes'),
+              label: 'Shapes',
+              chosen: !_styleTab,
+              onTap: () => setState(() => _styleTab = false),
+            ),
+            const SizedBox(width: 6),
+            _Tab(
+              key: const ValueKey('shape-tab-style'),
+              label: 'Style',
+              chosen: _styleTab,
+              onTap: () => setState(() => _styleTab = true),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         ConstrainedBox(
@@ -142,6 +148,32 @@ class _ShapePanelState extends State<ShapePanel> {
   }
 }
 
+class _Tab extends StatelessWidget {
+  const _Tab({
+    super.key,
+    required this.label,
+    required this.chosen,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Choice(
+      chosen: chosen,
+      onTap: onTap,
+      height: 32,
+      child: (ink) => Text(
+        label,
+        style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+}
+
 class _GroupHeader extends StatelessWidget {
   const _GroupHeader({
     super.key,
@@ -160,7 +192,7 @@ class _GroupHeader extends StatelessWidget {
     expanded: open,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(context.look.choice),
+      borderRadius: BorderRadius.circular(Corners.choice),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
         child: Row(

@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../storage/settings_store.dart';
-import '../look/controls.dart';
 import '../look/look.dart';
 import 'floating_window.dart';
 
@@ -126,7 +125,7 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
           hintText: 'Amira\nBen\nChloe',
           hintStyle: TextStyle(color: context.colors.onSurfaceVariant),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(context.look.choice),
+            borderRadius: BorderRadius.circular(Corners.choice),
             borderSide: BorderSide.none,
           ),
         ),
@@ -203,7 +202,7 @@ class _NamePickerWindowState extends State<NamePickerWindow> {
         const SizedBox(height: 4),
         Row(
           children: [
-            LookSwitch(
+            Switch(
               key: const ValueKey('picker-no-repeat'),
               value: _noRepeats,
               onChanged: (v) => setState(() {

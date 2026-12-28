@@ -106,7 +106,7 @@ class _Option extends StatelessWidget {
           Text(
             mode.detail,
             style: TextStyle(
-              color: chosen ? ink : context.colors.onSurfaceVariant,
+              color: context.colors.onSurfaceVariant,
               fontSize: 12,
             ),
           ),

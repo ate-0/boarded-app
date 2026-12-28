@@ -95,19 +95,24 @@ class ActionsDrawer extends StatelessWidget {
     width: 320,
     shape: RoundedRectangleBorder(
       borderRadius: left
-          ? BorderRadius.horizontal(right: Radius.circular(context.look.window))
-          : BorderRadius.horizontal(left: Radius.circular(context.look.window)),
+          ? BorderRadius.horizontal(right: Radius.circular(Corners.side))
+          : BorderRadius.horizontal(left: Radius.circular(Corners.side)),
     ),
     child: SafeArea(
       child: DefaultTabController(
         length: 3,
         child: Column(
           children: [
-            const LookTabs(
-              tabs: [
-                ('tab-actions', 'Quick actions'),
-                ('tab-debug', 'Debug'),
-                ('tab-settings', 'Settings'),
+            TabBar(
+              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+              labelColor: context.colors.onSurface,
+              unselectedLabelColor: context.colors.onSurfaceVariant,
+              indicatorColor: context.colors.secondary,
+              dividerColor: context.colors.outlineVariant,
+              tabs: const [
+                Tab(key: ValueKey('tab-actions'), text: 'Quick actions'),
+                Tab(key: ValueKey('tab-debug'), text: 'Debug'),
+                Tab(key: ValueKey('tab-settings'), text: 'Settings'),
               ],
             ),
             Expanded(
@@ -241,16 +246,12 @@ class SettingSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-      title: Text(title, style: _titleStyle),
-      subtitle: Text(subtitle, style: _detailStyle),
-      trailing: ExcludeFocus(
-        child: LookSwitch(value: value, onChanged: onChanged),
-      ),
-      onTap: () => onChanged(!value),
-    ),
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+    title: Text(title, style: _titleStyle),
+    subtitle: Text(subtitle, style: _detailStyle),
+    value: value,
+    onChanged: onChanged,
   );
 }
 
@@ -328,7 +329,7 @@ class _ActionTile extends StatelessWidget {
     child: ListTile(
       enabled: onTap != null,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(context.look.choice),
+        borderRadius: BorderRadius.circular(Corners.choice),
       ),
       leading: mirrored
           ? Transform.flip(flipX: true, child: SymbolIcon(icon))

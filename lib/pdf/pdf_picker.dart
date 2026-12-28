@@ -193,7 +193,7 @@ class _PdfPickerState extends State<PdfPicker> {
                     fillColor: context.colors.surfaceContainerHighest,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(context.look.button),
+                      borderRadius: BorderRadius.circular(Corners.button),
                       borderSide: BorderSide.none,
                     ),
                   ),

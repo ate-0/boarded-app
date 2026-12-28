@@ -198,13 +198,13 @@ class _StyleTile extends StatelessWidget {
       excludeFromSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(context.look.choice),
+        borderRadius: BorderRadius.circular(Corners.choice),
         child: Container(
           width: 56,
           height: 42,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(context.look.choice),
+            borderRadius: BorderRadius.circular(Corners.choice),
             border: Border.all(
               color: chosen
                   ? context.colors.secondary
@@ -213,7 +213,7 @@ class _StyleTile extends StatelessWidget {
             ),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(context.look.choice * 2 / 3),
+            borderRadius: BorderRadius.circular(Corners.choice * 2 / 3),
             child: CustomPaint(
               painter: _PaperPreview(
                 PageBackground(

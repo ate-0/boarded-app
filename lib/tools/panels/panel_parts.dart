@@ -42,7 +42,7 @@ class PanelLabel extends StatelessWidget {
   );
 }
 
-/// A colour to choose; the chosen one has a blue ring (as in the concept).
+/// A rounded colour square; the chosen one has an accent ring (as in the concept).
 class Swatch extends StatelessWidget {
   const Swatch({
     super.key,
@@ -69,7 +69,7 @@ class Swatch extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(context.look.swatch),
+          borderRadius: BorderRadius.circular(Corners.swatch),
           border: Border.all(
             color: chosen ? context.colors.secondary : Colors.transparent,
             width: 2,
@@ -78,7 +78,7 @@ class Swatch extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: colour,
-            borderRadius: BorderRadius.circular(context.look.swatch * 2 / 3),
+            borderRadius: BorderRadius.circular(Corners.swatch * 2 / 3),
             border: Border.all(color: context.colors.outlineVariant),
           ),
         ),
@@ -105,13 +105,13 @@ class SquareIconButton extends StatelessWidget {
     message: tooltip,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(context.look.swatch),
+      borderRadius: BorderRadius.circular(Corners.swatch),
       child: Container(
         width: 30,
         height: 30,
         decoration: BoxDecoration(
           color: context.colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(context.look.swatch),
+          borderRadius: BorderRadius.circular(Corners.swatch),
         ),
         child: Center(child: SymbolIcon(icon, size: 18)),
       ),
@@ -119,7 +119,7 @@ class SquareIconButton extends StatelessWidget {
   );
 }
 
-/// A labelled slider (how it looks is in the theme).
+/// A labelled slider in the accent colour.
 class PanelSlider extends StatelessWidget {
   const PanelSlider({
     super.key,
@@ -142,12 +142,21 @@ class PanelSlider extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          onChanged: onChanged,
-          onChangeEnd: onChangeEnd,
+        child: SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: context.colors.primary,
+            inactiveTrackColor: context.colors.surfaceContainerHighest,
+            thumbColor: context.colors.primary,
+            overlayShape: SliderComponentShape.noOverlay,
+            trackHeight: 4,
+          ),
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
+          ),
         ),
       ),
       if (valueLabel != null)

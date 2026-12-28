@@ -6,7 +6,6 @@ import 'board/board_screen.dart';
 import 'health/health.dart';
 import 'drawing/image_library.dart';
 import 'more/insert_image.dart';
-import 'look/look.dart';
 import 'pdf/pdf_library.dart';
 import 'pdf/pdf_notes_store.dart';
 import 'storage/board_store.dart';
@@ -27,7 +26,7 @@ class BoardedApp extends StatefulWidget {
     this.pdfNotes,
     this.random,
     this.health,
-    this.looks,
+    this.dark,
   });
 
   /// Where the board is kept; the app's data folder unless a test passes its own.
@@ -53,7 +52,7 @@ class BoardedApp extends StatefulWidget {
   final Health? health;
 
   /// Read before the first picture, so that a light app does not start dark.
-  final LookSettings? looks;
+  final bool? dark;
 
   @override
   State<BoardedApp> createState() => _BoardedAppState();
@@ -62,28 +61,23 @@ class BoardedApp extends StatefulWidget {
 class _BoardedAppState extends State<BoardedApp> {
   /// "Show speed" in the menu: frame times drawn over the app.
   final ValueNotifier<bool> _speedMeter = ValueNotifier(false);
-  late final ValueNotifier<LookSettings> _looks = ValueNotifier(
-    widget.looks ?? lookSettings(const {}),
-  );
+  late final ValueNotifier<bool> _dark = ValueNotifier(widget.dark ?? true);
 
   @override
   void dispose() {
     _speedMeter.dispose();
-    _looks.dispose();
+    _dark.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_speedMeter, _looks]),
+    listenable: Listenable.merge([_speedMeter, _dark]),
     builder: (context, _) => MaterialApp(
       title: 'Boarded',
       debugShowCheckedModeBanner: false,
       showPerformanceOverlay: _speedMeter.value,
-      theme: boardedTheme(
-        look: _looks.value.look ?? deviceLook,
-        dark: _looks.value.dark,
-      ),
+      theme: boardedTheme(dark: _dark.value),
       home: BoardScreen(
         store: widget.store ?? FileBoardStore(),
         exitApp: widget.exitApp,
@@ -95,7 +89,7 @@ class _BoardedAppState extends State<BoardedApp> {
         pdfNotes: widget.pdfNotes,
         random: widget.random,
         speedMeter: _speedMeter,
-        looks: _looks,
+        dark: _dark,
         health: widget.health,
       ),
     ),

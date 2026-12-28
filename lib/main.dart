@@ -19,7 +19,7 @@ Future<void> main() async {
     BoardedApp(
       health: health,
       settings: settings,
-      looks: lookSettings(await settings.load()),
+      dark: darkMode(await settings.load()),
     ),
   );
 }

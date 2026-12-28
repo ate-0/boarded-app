@@ -134,7 +134,7 @@ class _Entry extends StatelessWidget {
     button: true,
     selected: ticked,
     child: InkWell(
-      borderRadius: BorderRadius.circular(context.look.choice),
+      borderRadius: BorderRadius.circular(Corners.choice),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),

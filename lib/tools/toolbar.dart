@@ -62,7 +62,7 @@ class Toolbar extends StatelessWidget {
       builder: (context, _) => Material(
         color: context.colors.surfaceContainer,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(context.look.bar),
+          borderRadius: BorderRadius.circular(Corners.bar),
           side: edgeOf(context),
         ),
         clipBehavior: Clip.antiAlias,
@@ -117,7 +117,6 @@ class Toolbar extends StatelessWidget {
               chosen: chosen,
               width: 38,
               height: 36,
-              line: _flat ? Alignment.bottomCenter : Alignment.centerLeft,
               child: (ink) => SymbolIcon(icon, size: size, color: ink),
             ),
           ),

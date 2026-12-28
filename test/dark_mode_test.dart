@@ -1,7 +1,6 @@
-// The looks (Settings: "App look" and "Dark mode"). To see every screen in all
-// of them:
+// Dark and light mode. To see every screen in both:
 //
-//   LOOK_PICTURES=<folder> flutter test test/looks_test.dart
+//   LOOK_PICTURES=<folder> flutter test test/dark_mode_test.dart
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -24,18 +23,10 @@ import 'pdf/fake_pdf.dart';
 
 final String? _pictures = Platform.environment['LOOK_PICTURES'];
 
-/// Every look, dark and light.
-final _all = [
-  for (final look in AppLook.values)
-    for (final dark in [true, false]) (look, dark),
-];
+String _name(bool dark) => dark ? 'dark' : 'light';
 
-String _name((AppLook, bool) one) =>
-    '${one.$1.name}-${one.$2 ? 'dark' : 'light'}';
-
-Map<String, Object?> _settings((AppLook, bool) one) => {
-  'look': one.$1.name,
-  'darkMode': one.$2,
+Map<String, Object?> _settings(bool dark) => {
+  'darkMode': dark,
   'slidesNoticeSeen': true,
   'classList': ['Amira', 'Ben', 'Chloe'],
 };
@@ -89,7 +80,7 @@ Future<void> _pump(
     BoardedApp(
       store: MemoryBoardStore(),
       settings: settings,
-      looks: lookSettings(values),
+      dark: darkMode(values),
       pdfLibrary: MemoryPdfLibrary(onDevice: _files),
       pdfNotes: MemoryPdfNotesStore(),
       pdfOpener: (_) async {
@@ -129,9 +120,6 @@ Future<ui.Image> _picture(WidgetTester tester) async {
 ColorScheme _colours(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold))).colorScheme;
 
-AppLook _look(WidgetTester tester) =>
-    tester.element(find.byType(Scaffold)).look.kind;
-
 void main() {
   setUpAll(() async {
     if (_pictures != null) await _fonts();
@@ -143,71 +131,39 @@ void main() {
   });
   tearDownAll(() => _temp.deleteSync(recursive: true));
 
-  testWidgets('both settings change the app at once and are kept', (
-    tester,
-  ) async {
+  testWidgets('dark mode changes the app at once and is kept', (tester) async {
     final settings = MemorySettingsStore({'showSpeed': false});
     await _pump(tester, settings);
-    expect(_colours(tester).brightness, Brightness.dark, reason: 'as before');
-    expect(_look(tester), AppLook.android);
+    expect(_colours(tester).brightness, Brightness.dark);
 
     await _tap(tester, 'actions-handle');
     await _tap(tester, 'tab-settings');
     await _tap(tester, 'dark-mode');
     expect(_colours(tester).brightness, Brightness.light);
-    for (final look in AppLook.values.reversed) {
-      await _tap(tester, 'look-${look.name}');
-      expect(_look(tester), look);
-      expect(_colours(tester).brightness, Brightness.light);
-    }
-    await _tap(tester, 'look-mac');
     expect(settings.values['showSpeed'], false, reason: 'the others stay');
 
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, settings);
-    expect(_look(tester), AppLook.mac);
     expect(_colours(tester).brightness, Brightness.light);
-
-    await _tap(tester, 'actions-handle');
-    await _tap(tester, 'tab-settings');
-    await _tap(tester, 'look-automatic');
-    expect(_look(tester), AppLook.android);
-    expect(lookSettings(settings.values).look, isNull);
   });
 
-  test('settings of older versions, or broken ones, give the start look', () {
+  test('settings of other versions, or broken ones, start dark', () {
     for (final values in [
       <String, Object?>{},
-      {'darkMode': 'yes', 'look': 7},
-      {'darkMode': null, 'look': 'amiga'},
+      {'darkMode': 'yes'},
+      {'darkMode': null, 'look': 'windows'}, // 0.8.0 had three looks
     ]) {
-      expect(lookSettings(values), (dark: true, look: null));
+      expect(darkMode(values), isTrue);
     }
   });
 
-  for (final platform in TargetPlatform.values) {
-    testWidgets('${platform.name} starts in its own look', (tester) async {
-      debugDefaultTargetPlatformOverride = platform;
-      try {
-        await _pump(tester, MemorySettingsStore());
-        expect(_look(tester), switch (platform) {
-          TargetPlatform.windows => AppLook.windows,
-          TargetPlatform.macOS || TargetPlatform.iOS => AppLook.mac,
-          _ => AppLook.android,
-        });
-      } finally {
-        debugDefaultTargetPlatformOverride = null;
-      }
-    });
-  }
-
-  testWidgets('the page is the same in every look, to the last pixel', (
+  testWidgets('the page is the same in dark and light, to the last pixel', (
     tester,
   ) async {
     Uint8List? first;
-    for (final one in _all) {
+    for (final dark in [true, false]) {
       await tester.pumpWidget(const SizedBox());
-      await _pump(tester, MemorySettingsStore(_settings(one)));
+      await _pump(tester, MemorySettingsStore(_settings(dark)));
       final pen = await tester.startGesture(const Offset(400, 300));
       await pen.moveTo(const Offset(600, 380));
       await pen.moveTo(const Offset(800, 300));
@@ -229,12 +185,14 @@ void main() {
       final bytes = page.takeBytes();
       first ??= bytes;
       expect(bytes.any((b) => b == 0), isTrue, reason: 'the line is there');
-      expect(listEquals(bytes, first), isTrue, reason: _name(one));
+      expect(listEquals(bytes, first), isTrue, reason: _name(dark));
     }
   });
 
-  testWidgets('changing the look with panels and windows open', (tester) async {
-    final settings = MemorySettingsStore(_settings(_all.first));
+  testWidgets('changing dark mode with panels and windows open', (
+    tester,
+  ) async {
+    final settings = MemorySettingsStore(_settings(true));
     await _pump(tester, settings);
     for (final window in ['calculator', 'timer', 'picker']) {
       await _tap(tester, 'tool-more');
@@ -243,16 +201,15 @@ void main() {
     }
     await _tap(tester, 'actions-handle');
     await _tap(tester, 'tab-settings');
-    for (final look in AppLook.values) {
-      await _tap(tester, 'look-${look.name}');
+    for (var i = 0; i < 2; i++) {
       await _tap(tester, 'dark-mode');
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('calc-=')), findsOneWidget);
     }
   });
 
-  for (final one in _all) {
-    testWidgets('${_name(one)}: every screen opens', (tester) async {
+  for (final dark in [true, false]) {
+    testWidgets('${_name(dark)}: every screen opens', (tester) async {
       var count = 0;
       Future<void> look(String screen) async {
         await _settle(tester);
@@ -263,7 +220,7 @@ void main() {
           () => image.toByteData(format: ui.ImageByteFormat.png),
         );
         final number = '${++count}'.padLeft(2, '0');
-        File('$_pictures/${_name(one)}-$number-$screen.png')
+        File('$_pictures/${_name(dark)}-$number-$screen.png')
           ..createSync(recursive: true)
           ..writeAsBytesSync(png!.buffer.asUint8List());
       }
@@ -286,7 +243,7 @@ void main() {
         await _tap(tester, entry);
       }
 
-      await _pump(tester, MemorySettingsStore(_settings(one)));
+      await _pump(tester, MemorySettingsStore(_settings(dark)));
       for (final tool in ['pen', 'marker', 'eraser', 'select', 'text']) {
         await panel(tool);
         await look(tool);
@@ -359,7 +316,7 @@ void main() {
       await _tap(tester, 'picker-edit');
       await look('class-list');
       await tester.pumpWidget(const SizedBox());
-      await _pump(tester, MemorySettingsStore(_settings(one)));
+      await _pump(tester, MemorySettingsStore(_settings(dark)));
       await _tap(tester, 'actions-handle');
       await _tap(tester, 'action-pdf-mode');
       await look('files');
@@ -385,7 +342,7 @@ void main() {
       ]) {
         await _pump(
           tester,
-          MemorySettingsStore({..._settings(one), 'barPlace': place}),
+          MemorySettingsStore({..._settings(dark), 'barPlace': place}),
           size: size,
         );
         await panel('pen');
@@ -396,8 +353,8 @@ void main() {
   }
 
   test('all words can be read: 4.5 to 1, the rule for small letters', () {
-    for (final one in _all) {
-      final c = boardedTheme(look: one.$1, dark: one.$2).colorScheme;
+    for (final dark in [true, false]) {
+      final c = boardedTheme(dark: dark).colorScheme;
       for (final (back, words) in [
         for (final back in [
           c.surface,
@@ -416,7 +373,7 @@ void main() {
           expect(
             _contrast(word, back),
             greaterThanOrEqualTo(4.5),
-            reason: '${_name(one)}: $word on $back',
+            reason: '${_name(dark)}: $word on $back',
           );
         }
       }

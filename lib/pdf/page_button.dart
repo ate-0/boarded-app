@@ -137,7 +137,7 @@ class _GoToPageState extends State<_GoToPage> {
                   filled: true,
                   fillColor: context.colors.surfaceContainerHighest,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(context.look.choice),
+                    borderRadius: BorderRadius.circular(Corners.choice),
                   ),
                 ),
               ),

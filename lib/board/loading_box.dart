@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
 import '../widgets/controls.dart';
 
 /// Over everything while a file opens, so that nothing else can be pressed;
@@ -9,7 +8,7 @@ class LoadingBox extends StatelessWidget {
   const LoadingBox({super.key});
 
   @override
-  Widget build(BuildContext context) => LookDialog(
+  Widget build(BuildContext context) => AlertDialog(
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

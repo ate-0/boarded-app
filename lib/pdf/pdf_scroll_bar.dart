@@ -182,7 +182,7 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: context.colors.surfaceContainer,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(context.look.pill),
+      borderRadius: BorderRadius.circular(Corners.pill),
       side: edgeOf(context),
     ),
     child: Padding(

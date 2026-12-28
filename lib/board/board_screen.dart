@@ -28,7 +28,6 @@ import '../pdf/pdf_session.dart';
 import '../storage/settings_store.dart';
 import '../drawing/selection.dart';
 import '../storage/board_store.dart';
-import '../look/controls.dart';
 import '../look/look.dart';
 import '../theme.dart';
 import '../tools/eraser_panel.dart';
@@ -64,7 +63,7 @@ class BoardScreen extends StatefulWidget {
     this.exitApp,
     this.settings,
     this.speedMeter,
-    this.looks,
+    this.dark,
     this.images,
     this.pickImage,
     this.pdfLibrary,
@@ -87,8 +86,8 @@ class BoardScreen extends StatefulWidget {
   /// Whether frame times are drawn over the app ("Show speed" in the menu).
   final ValueNotifier<bool>? speedMeter;
 
-  /// Dark or light, and which look (Settings).
-  final ValueNotifier<LookSettings>? looks;
+  /// Dark mode (Settings).
+  final ValueNotifier<bool>? dark;
 
   /// Pictures on the board; the app's data folder by default.
   final ImageLibrary? images;
@@ -302,15 +301,15 @@ class _BoardScreenState extends State<BoardScreen> {
     if (values['slidesNoticeSeen'] == true || !mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (context) => LookDialog(
+      builder: (context) => AlertDialog(
         key: const ValueKey('slides-notice'),
-        title: 'PowerPoint in Boarded',
+        title: const Text('PowerPoint in Boarded'),
         content: const Text(
           'Boarded draws the slides itself. This is experimental: some slides '
           'may not look exactly as in PowerPoint. Animations, video and sound '
           'are not shown.',
         ),
-        buttons: [
+        actions: [
           FilledButton(
             key: const ValueKey('slides-notice-ok'),
             onPressed: () => Navigator.pop(context),
@@ -717,7 +716,7 @@ class _BoardScreenState extends State<BoardScreen> {
   void _useSettings(Map<String, Object?> values) {
     if (!mounted) return;
     if (values['showSpeed'] == true) widget.speedMeter?.value = true;
-    widget.looks?.value = lookSettings(values);
+    widget.dark?.value = darkMode(values);
     setState(() {
       _bar = BarPlace.values.asNameMap()[values['barPlace']] ?? _bar;
       _pdfFreeZoom = values['pdfFreeZoom'] == true;
@@ -726,11 +725,9 @@ class _BoardScreenState extends State<BoardScreen> {
     });
   }
 
-  void _setLook({bool? dark, required AppLook? look}) {
-    final looks = widget.looks!;
-    looks.value = (dark: dark ?? looks.value.dark, look: look);
-    _keep('darkMode', looks.value.dark);
-    _keep('look', look?.name ?? 'automatic');
+  void _setDark(bool on) {
+    widget.dark!.value = on;
+    _keep('darkMode', on);
   }
 
   void _setBar(BarPlace place) {
@@ -762,25 +759,14 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   List<Widget> get _settingsTab => [
-    if (widget.looks case final looks?) ...[
+    if (widget.dark case final dark?)
       SettingSwitch(
         key: const ValueKey('dark-mode'),
         title: 'Dark mode',
         subtitle: 'Dark bars, menus and windows. Your pages stay as they are.',
-        value: looks.value.dark,
-        onChanged: (on) => _setLook(dark: on, look: looks.value.look),
+        value: dark.value,
+        onChanged: _setDark,
       ),
-      SettingChoice(
-        title: 'App look',
-        options: [
-          (null, 'look-automatic', 'Auto'),
-          for (final look in AppLook.values)
-            (look, 'look-${look.name}', look.label),
-        ],
-        value: looks.value.look,
-        onChanged: (look) => _setLook(look: look),
-      ),
-    ],
     SettingChoice(
       title: 'Main bar place',
       options: [

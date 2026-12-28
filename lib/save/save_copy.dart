@@ -17,7 +17,6 @@ import '../drawing/page_picture.dart';
 import '../pdf/pdf_session.dart';
 import '../pdf/pdf_source.dart';
 import '../slides/slide_session.dart';
-import '../look/controls.dart';
 import 'pdf_writer.dart';
 import 'pptx_writer.dart';
 
@@ -219,7 +218,7 @@ Future<void> saveCopy(
     barrierDismissible: false,
     builder: (context) => const PopScope(
       canPop: false,
-      child: LookDialog(
+      child: AlertDialog(
         key: ValueKey('saving'),
         content: Row(
           mainAxisSize: MainAxisSize.min,

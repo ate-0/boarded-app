@@ -102,7 +102,7 @@ class _CalculatorWindowState extends State<CalculatorWindow> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
           decoration: BoxDecoration(
             color: context.colors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(context.look.panel),
+            borderRadius: BorderRadius.circular(Corners.panel),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,

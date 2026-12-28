@@ -74,7 +74,7 @@ class _PagesPopupState extends State<PagesPopup> {
     key: const ValueKey('pages-popup'),
     insetPadding: const EdgeInsets.all(16),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(context.look.window),
+      borderRadius: BorderRadius.circular(Corners.window),
       side: edgeOf(context),
     ),
     child: ConstrainedBox(

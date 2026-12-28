@@ -46,9 +46,7 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: context.colors.surfaceContainer,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(
-        panel ? context.look.panel : context.look.pill,
-      ),
+      borderRadius: BorderRadius.circular(panel ? Corners.panel : Corners.pill),
       side: edgeOf(context),
     ),
     child: Padding(padding: padding, child: child),
@@ -96,7 +94,7 @@ class ZoomPill extends StatelessWidget {
       label: 'Zoom',
       button: onReset != null,
       child: InkWell(
-        borderRadius: BorderRadius.circular(context.look.pill),
+        borderRadius: BorderRadius.circular(Corners.pill),
         onTap: onReset,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -240,11 +238,11 @@ Future<bool> confirmDelete(
 }) async {
   final yes = await showDialog<bool>(
     context: context,
-    builder: (context) => LookDialog(
+    builder: (context) => AlertDialog(
       key: const ValueKey('clear-all-dialog'),
-      title: question,
+      title: Text(question),
       content: const Text('You can undo this.'),
-      buttons: [
+      actions: [
         TextButton(
           key: const ValueKey('clear-all-cancel'),
           onPressed: () => Navigator.pop(context, false),

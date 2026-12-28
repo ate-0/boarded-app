@@ -27,7 +27,7 @@ class FloatingWindow extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: context.colors.surfaceContainer,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(context.look.window),
+      borderRadius: BorderRadius.circular(Corners.window),
       side: edgeOf(context),
     ),
     clipBehavior: Clip.antiAlias,
@@ -155,18 +155,13 @@ class WindowButton extends StatelessWidget {
     final ink = (textColour ?? words).withValues(
       alpha: onTap == null ? 0.4 : 1,
     );
-    final corners = BorderRadius.circular(context.look.button);
+    final corners = BorderRadius.circular(Corners.button);
     return Semantics(
       button: true,
       enabled: onTap != null,
       child: Material(
         color: fill,
-        shape: RoundedRectangleBorder(
-          borderRadius: corners,
-          side: context.look.kind == AppLook.windows && tone != ButtonTone.main
-              ? edgeOf(context)
-              : BorderSide.none,
-        ),
+        borderRadius: corners,
         child: InkWell(
           onTap: onTap,
           borderRadius: corners,
