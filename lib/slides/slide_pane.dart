@@ -12,15 +12,14 @@ import '../look/look.dart';
 import '../tools/tool.dart';
 import '../widgets/controls.dart';
 import 'slide_session.dart';
-import 'slide_source.dart';
 
 /// A PowerPoint, one slide at a time, fitted on grey, with notes on it: the
-/// same drawing surface and tools as the board and PDFs. `← →` turn the
-/// slides; beside them a button hides every button (the "clean" slide show:
-/// a tap goes to the next slide, the pen writes).
+/// same drawing surface and tools as the board and PDFs. `← →` play the
+/// animations and turn the slides; beside them a button hides every button (the
+/// "clean" slide show: a tap goes on, the pen writes).
 ///
-/// The slide's own buttons and links (PowerPoint's action settings) work
-/// with a tap: always in the clean show, with the hand tool, and with the
+/// The slide's own buttons, links, music and what else a tap starts work with
+/// a tap: always in the clean show, with the hand tool, and with the
 /// select tool where no writing is under the finger.
 class SlidePane extends StatefulWidget {
   const SlidePane({
@@ -71,34 +70,48 @@ class SlidePane extends StatefulWidget {
 }
 
 class SlidePaneState extends State<SlidePane> {
-  late DocumentPagesBackground _background = _backgroundOf(widget.session);
+  late _SlideBackground _background = _SlideBackground(widget.session);
 
-  static DocumentPagesBackground _backgroundOf(SlideSession s) =>
-      DocumentPagesBackground(s.pages, (_) => [(s.current, s.slideRect)]);
+  /// Out of sight, there is silence.
+  late final AppLifecycleListener _outOfSight = AppLifecycleListener(
+    onPause: () => widget.session.player?.stopSounds(),
+  );
 
   @override
   void initState() {
     super.initState();
-    widget.session.addListener(_slideChanged);
+    _outOfSight;
+    _show(widget.session);
+  }
+
+  void _show(SlideSession session) {
+    session
+      ..addListener(_slideChanged)
+      ..player?.show(session.current);
     _fitSoon();
+  }
+
+  void _leave(SlideSession session) {
+    session
+      ..removeListener(_slideChanged)
+      ..player?.stopSounds();
+    _background.dispose();
   }
 
   @override
   void didUpdateWidget(SlidePane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.session != widget.session) {
-      oldWidget.session.removeListener(_slideChanged);
-      widget.session.addListener(_slideChanged);
-      _background.dispose();
-      _background = _backgroundOf(widget.session);
-      _fitSoon();
+      _leave(oldWidget.session);
+      _background = _SlideBackground(widget.session);
+      _show(widget.session);
     }
   }
 
   @override
   void dispose() {
-    widget.session.removeListener(_slideChanged);
-    _background.dispose();
+    _outOfSight.dispose();
+    _leave(widget.session);
     super.dispose();
   }
 
@@ -113,22 +126,18 @@ class SlidePaneState extends State<SlidePane> {
     setState(() {});
   }
 
-  /// The slide [by] slides on (back when negative).
-  void turnSlide(int by) => widget.session.goTo(widget.session.current + by);
+  /// The next animation or slide ([by] 1), or back again ([by] -1).
+  void turnSlide(int by) => widget.session.step(by);
 
-  /// A quick tap on the slide: a link of the slide's, or (clean show) the
-  /// next slide. True when it was used.
+  /// A quick tap on the slide: something of the slide's own, or (clean show)
+  /// the next animation or slide. True when it was used.
   bool _tapped(Offset screen) {
     final tool = widget.tools.tool;
     final mayFollow =
         widget.clean ||
         tool == Tool.hand ||
         (tool == Tool.select && !_onWriting(screen));
-    final link = mayFollow ? linkUnder(screen) : null;
-    if (link != null) {
-      follow(link);
-      return true;
-    }
+    if (mayFollow && _tappedSlide(screen)) return true;
     if (widget.clean) {
       turnSlide(1);
       return true;
@@ -144,25 +153,21 @@ class SlidePaneState extends State<SlidePane> {
     );
   }
 
-  /// The slide's link under [screen] (a point in the pane), if any.
-  SlideLink? linkUnder(Offset screen) {
+  /// Plays or follows what lies under [screen] (a point in the pane), if the
+  /// slide has something there.
+  bool _tappedSlide(Offset screen) {
     final session = widget.session;
-    final source = session.source;
-    if (source is! SlideSource) return null;
-    final deck = source.deck;
-    if (session.current >= deck.slides.length) return null;
-    final slide = deck.slides[session.current];
-    if (!hasLinks(slide)) return null;
+    final player = session.player;
+    if (player == null) return false;
     final view = session.viewport;
     final rect = session.slideRect;
-    final emuPerPage = deck.size.width / rect.width;
-    return linkAt(
-      slide,
-      pageToEmu(view.toPage(screen), rect, deck.size),
+    final (:used, :link) = player.tap(
+      pageToEmu(view.toPage(screen), rect, player.deck.size),
       // About 8 screen pixels of room round each target, for fingers.
-      slop: 8 / view.scale * emuPerPage,
-      fonts: source.fonts,
+      slop: 8 / view.scale * player.deck.size.width / rect.width,
     );
+    if (link != null) follow(link);
+    return used;
   }
 
   /// Does what a slide's [link] does.
@@ -186,6 +191,8 @@ class SlidePaneState extends State<SlidePane> {
         }
       case SlideIndexLink(:final index):
         s.goTo(index);
+      case SoundLink():
+        break; // played already
       case WebLink(:final url):
         final open = widget.openUrl ?? _openInBrowser;
         open(url);
@@ -201,6 +208,8 @@ class SlidePaneState extends State<SlidePane> {
       debugPrint('Boarded: could not open $url ($e).');
     }
   }
+
+  static final _noSteps = ValueNotifier((next: false, back: false));
 
   /// The slide fitted to the pane again.
   void fit() => widget.session.fit();
@@ -234,15 +243,55 @@ class SlidePaneState extends State<SlidePane> {
           bottom: widget.besidePills && !widget.clean ? 76 : 12,
           child: widget.clean
               ? _ShowButtons(onPressed: widget.onToggleClean)
-              : SlideButtons(
-                  first: session.current == 0,
-                  last: session.current >= session.count - 1,
-                  onTurn: turnSlide,
-                  onHide: widget.onToggleClean,
+              : ValueListenableBuilder(
+                  valueListenable: session.player?.steps ?? _noSteps,
+                  builder: (context, steps, _) => SlideButtons(
+                    first: session.current == 0 && !steps.back,
+                    last: session.current >= session.count - 1 && !steps.next,
+                    onTurn: turnSlide,
+                    onHide: widget.onToggleClean,
+                  ),
                 ),
         ),
       ],
     );
+  }
+}
+
+/// The slide in front: one picture, or drawn by its player when it moves.
+class _SlideBackground extends DocumentPagesBackground {
+  _SlideBackground(this.session)
+    : super(session.pages, (_) => [(session.current, session.slideRect)]) {
+    session.player?.addListener(notifyListeners);
+  }
+
+  final SlideSession session;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect visible,
+    double pixelsPerUnit,
+    double devicePixelRatio,
+  ) {
+    final player = session.player;
+    final slide = session.current;
+    if (player == null || !player.performs(slide)) {
+      return super.paint(canvas, visible, pixelsPerUnit, devicePixelRatio);
+    }
+    final rect = session.slideRect;
+    player.paint(canvas, rect, rect.width * pixelsPerUnit);
+    DocumentPagesBackground.paintEdge(canvas, rect, pixelsPerUnit);
+    session.pages.beginFrame();
+    for (final beside in [slide + 1, slide - 1]) {
+      if (!player.performs(beside)) session.pages.prefetch(beside);
+    }
+  }
+
+  @override
+  void dispose() {
+    session.player?.removeListener(notifyListeners);
+    super.dispose();
   }
 }
 

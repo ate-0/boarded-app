@@ -39,10 +39,6 @@ class DocumentPagesBackground extends ChangeNotifier
     double pixelsPerUnit,
     double devicePixelRatio,
   ) {
-    final edge = Paint()
-      ..color = const Color(0x22000000)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1 / pixelsPerUnit.clamp(0.1, 100);
     final white = Paint()..color = const Color(0xFFFFFFFF);
     final smooth = Paint()..filterQuality = FilterQuality.medium;
     pages.beginFrame();
@@ -84,7 +80,7 @@ class DocumentPagesBackground extends ChangeNotifier
           );
         }
       }
-      canvas.drawRect(rect, edge);
+      paintEdge(canvas, rect, pixelsPerUnit);
     }
     if (first != null) {
       pages
@@ -92,6 +88,16 @@ class DocumentPagesBackground extends ChangeNotifier
         ..prefetch(last! + 1);
     }
   }
+
+  /// The soft edge round a page.
+  static void paintEdge(Canvas canvas, Rect page, double pixelsPerUnit) =>
+      canvas.drawRect(
+        page,
+        Paint()
+          ..color = const Color(0x22000000)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 / pixelsPerUnit.clamp(0.1, 100),
+      );
 
   static Rect _all(ui.Image image) =>
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:pptxed/pptxed.dart';
 
 import '../board/board_document.dart';
 import '../document/document_source.dart';
@@ -13,6 +14,7 @@ import '../drawing/zoom_pan.dart';
 import '../pdf/device_memory.dart';
 import '../pdf/pdf_notes_store.dart';
 import '../pdf/pdf_pages.dart';
+import 'slide_source.dart';
 
 /// One open PowerPoint: one slide in front at a time, each with its own notes
 /// and undo, saved a second after each change and when it is closed (one notes
@@ -29,6 +31,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
     required this._notes,
     required this._hadNotes,
     required PdfBudget budget,
+    SlideSounds? sounds,
   }) : pages = PdfPageImages(
          source,
          budgetBytes: budget.bytes,
@@ -40,7 +43,15 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
                ? const Size(960, 540)
                : source.pageSizes.first,
          ),
-       ) {
+       ),
+       player = switch (source) {
+         SlideSource(:final deck, :final fonts) => SlidePlayer(
+           deck,
+           fonts: fonts,
+           sounds: sounds,
+         ),
+         _ => null,
+       } {
     for (final s in _slides) {
       s.addListener(_changed);
     }
@@ -53,6 +64,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
     required DocumentOpener opener,
     required PdfNotesStore notes,
     PdfBudget budget = PdfBudget.unknown,
+    SlideSounds? sounds,
   }) async {
     final id = await pdfFingerprint(path);
     final source = await opener(path);
@@ -95,6 +107,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
       notes: notes,
       hadNotes: saved != null,
       budget: budget,
+      sounds: sounds,
     );
   }
 
@@ -108,6 +121,9 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
   final PdfPageImages pages;
   @override
   final ZoomPan viewport;
+
+  /// Runs its animations, slide changes, sounds and buttons.
+  final SlidePlayer? player;
 
   /// Slides always open fitted.
   @override
@@ -155,13 +171,22 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
   int? get lastViewed => _lastViewed;
   int? _lastViewed;
 
-  /// Shows slide [index] (kept within the deck), fitted.
-  void goTo(int index) {
+  /// The next animation, or the next slide when all were played ([by] 1); or
+  /// the same backwards ([by] -1).
+  void step(int by) {
+    if ((by > 0 ? player?.next() : player?.back()) ?? false) return;
+    goTo(_current + by, back: by < 0);
+  }
+
+  /// Shows slide [index] (kept within the deck), fitted: from its start, or
+  /// with every animation played when coming [back] to it.
+  void goTo(int index, {bool back = false}) {
     if (_slides.isEmpty) return;
     final next = index.clamp(0, _slides.length - 1);
     if (next == _current) return;
     _lastViewed = _current;
     _current = next;
+    player?.show(next, back: back);
     fit();
     notifyListeners();
     _changed(); // which slide was in front is saved too
@@ -209,6 +234,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
       s.removeListener(_changed);
     }
     if (_dirty) await flush();
+    player?.dispose();
     pages.dispose();
     for (final s in _slides) {
       s.dispose();
