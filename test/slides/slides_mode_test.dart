@@ -330,7 +330,7 @@ void main() {
     expect(rig.settings.values['slidesNoticeSeen'], isTrue);
 
     // Another PowerPoint later: no notice.
-    await action(tester, 'action-pdf-other');
+    await action(tester, 'action-pdf-mode');
     await settle(tester);
     await tester.tap(find.text('lesson.pptx'));
     await untilSlides(tester);

@@ -149,6 +149,11 @@ screen, or when it was touched and not even a frame it asked for is drawn, it is
 watches on computers, a thread on Android (`FreezeGuard.kt`). Not within its first minute (it would freeze again and
 again), and not on iPhones and iPads, where an app cannot open itself.
 
+**Opening a file.** In the side panel `OpenRow` has three buttons: the file on the left, on the whole screen, or on the right. The
+blue one is how the file is shown now; pressed again it asks for another file. From the board the file of before comes back.
+*Old PDF buttons* in Settings brings the separate rows back. While a file opens, `LoadingBox` lies over everything, so
+nothing else can be pressed. Its X stops it: the file is let go when it arrives (`_openPdf` in `board_screen.dart`).
+
 **Where you left off.** `place` in `settings.json`: the open file, PDF mode or split screen, and where in the file. While
 that file is opened again the place is forgotten until it has been open for 30 seconds, so a file that freezes Boarded
 does not come back at every start.

@@ -33,8 +33,9 @@ class ChoiceBox extends StatelessWidget {
     final colors = context.colors;
     final kind = context.look.kind;
     final (fill, ink) = switch (kind) {
-      AppLook.android => (colors.primaryContainer, colors.onPrimaryContainer),
-      AppLook.windows => (colors.surfaceContainerHighest, colors.onSurface),
+      // On Windows too: its own light gray cannot be seen from the back row.
+      AppLook.android ||
+      AppLook.windows => (colors.primaryContainer, colors.onPrimaryContainer),
       AppLook.mac => (colors.primary, colors.onPrimary),
     };
     final box = AnimatedContainer(

@@ -5,6 +5,7 @@ import '../look/controls.dart';
 import '../look/look.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
+import 'boarded_logo.dart';
 
 /// The grey bar on the edge of the board; tapping it opens [ActionsDrawer].
 class ActionsHandle extends StatelessWidget {
@@ -77,9 +78,12 @@ class ActionsDrawer extends StatelessWidget {
     required this.actions,
     required this.debug,
     required this.settings,
+    this.open,
     this.left = false,
   });
 
+  /// Above the quick actions: the [OpenRow].
+  final Widget? open;
   final List<BoardAction> actions, debug;
   final List<Widget> settings;
 
@@ -109,12 +113,14 @@ class ActionsDrawer extends StatelessWidget {
             Expanded(
               child: TabBarView(
                 children: [
-                  _page(actions.map(_tile).toList()),
+                  _page([?open, ...actions.map(_tile)]),
                   _page(debug.map(_tile).toList()),
                   _page(settings),
                 ],
               ),
             ),
+            // On a low screen the rows need the room.
+            if (MediaQuery.sizeOf(context).height >= 480) const BoardedLogo(),
           ],
         ),
       ),
@@ -136,6 +142,89 @@ class ActionsDrawer extends StatelessWidget {
 
 const _titleStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
 const _detailStyle = TextStyle(fontSize: 13);
+
+/// Where a file opens: on the whole screen, or on one side of the board.
+enum OpenPlace { left, whole, right }
+
+/// Opens a PDF or a PowerPoint: one row of three buttons. The one chosen is
+/// how the open file is shown now; pressed again, it asks for another file.
+class OpenRow extends StatelessWidget {
+  const OpenRow({
+    super.key,
+    required this.place,
+    required this.fileOpen,
+    required this.onOpen,
+  });
+
+  /// Null while only the board is in view.
+  final OpenPlace? place;
+  final bool fileOpen;
+  final ValueChanged<OpenPlace> onOpen;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('PDF or PPTX', style: _titleStyle),
+        const SizedBox(height: 8),
+        Row(
+          spacing: 6,
+          children: [
+            _button(
+              OpenPlace.left,
+              'action-split-right',
+              'File on the left, board on the right',
+              (ink) => Transform.flip(
+                flipX: true,
+                child: SymbolIcon('split', color: ink),
+              ),
+            ),
+            Expanded(
+              child: _button(
+                OpenPlace.whole,
+                'action-pdf-mode',
+                'Open on the whole screen',
+                (ink) => Text('Open', style: _titleStyle.copyWith(color: ink)),
+              ),
+            ),
+            _button(
+              OpenPlace.right,
+              'action-split-left',
+              'File on the right, board on the left',
+              (ink) => SymbolIcon('split', color: ink),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          fileOpen && place != null
+              ? 'Press the blue one again for another file.'
+              : 'In the middle: the whole screen. At the sides: beside the '
+                    'board.',
+          style: _detailStyle.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+      ],
+    ),
+  );
+
+  Widget _button(
+    OpenPlace to,
+    String key,
+    String name,
+    Widget Function(Color ink) child,
+  ) => Choice(
+    key: ValueKey(key),
+    chosen: to == place,
+    onTap: () => onOpen(to),
+    tooltip: name,
+    width: to == OpenPlace.whole ? null : 64,
+    height: 48,
+    edge: true,
+    child: child,
+  );
+}
 
 /// A switch in the Settings tab.
 class SettingSwitch extends StatelessWidget {

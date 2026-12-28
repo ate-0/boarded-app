@@ -87,6 +87,10 @@ flutter:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
         - asset: assets/fonts/NotoSansArabic-Bold.ttf
           weight: 700
+    # The name in the side panel, as on the app's icon.
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf
     # Slides: drawn in place of PowerPoint's fonts when the device does not
     # have them, each made to the same widths so lines wrap as in PowerPoint
     # (lib/slides/slide_text.dart FontChoice): Carlito for Calibri (and any

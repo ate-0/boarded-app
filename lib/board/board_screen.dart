@@ -45,6 +45,7 @@ import '../health/crash_report.dart';
 import '../health/health.dart';
 import '../save/save_copy.dart';
 import 'actions_menu.dart';
+import 'loading_box.dart';
 import 'background_panel.dart';
 import 'board_document.dart';
 import 'page_inserts.dart';
@@ -200,18 +201,43 @@ class _BoardScreenState extends State<BoardScreen> {
   /// How much memory PDF pages may use on this device (read when the board opens).
   PdfBudget _pdfBudget = PdfBudget.unknown;
 
-  /// A file is being opened: a second tap on a slow one does nothing.
-  bool _opening = false;
+  /// The file being opened, until it is there or the X in the box stops it.
+  Object? _opening;
+
+  /// The last file closed; its writing is saved when this is done.
+  Future<void>? _closing;
 
   /// Opens a PDF or a PowerPoint (an old .ppt only gets told what to do).
   Future<void> _openPdf(String path) async {
-    if (_opening) return;
-    _opening = true;
+    if (_opening != null) return;
+    final mine = _opening = Object();
+    final navigator = Navigator.of(context, rootNavigator: true);
+    void stopped() {
+      if (_opening == mine) _opening = null;
+    }
+
+    // At the start of the app the side of the file shows that it is loading.
+    final box = !_reopening;
+    if (box) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const LoadingBox(key: ValueKey('loading')),
+      ).whenComplete(stopped);
+    }
+    void done() {
+      if (_opening != mine) return;
+      _opening = null;
+      if (box && mounted) navigator.pop();
+    }
+
     final kind = documentKindOf(path);
     try {
       if (kind == DocumentKind.oldPowerPoint) {
         throw const OldPowerPointException();
       }
+      // The same file again: first its writing has to be saved.
+      await _closing;
       final from = await _pdfLibrary.readable(path);
       final OpenDocument session = kind == DocumentKind.slides
           ? await SlideSession.open(
@@ -226,12 +252,13 @@ class _BoardScreenState extends State<BoardScreen> {
               notes: _pdfNotes,
               budget: _pdfBudget,
             );
-      widget.health?.event('opened ${kind?.name ?? 'file'}');
-      await _pdfLibrary.remember(path);
-      if (!mounted) {
+      if (_opening == mine) await _pdfLibrary.remember(path);
+      if (!mounted || _opening != mine) {
         await session.close();
         return;
       }
+      widget.health?.event('opened ${kind?.name ?? 'file'}');
+      done();
       if (session is PdfSession) {
         session.freeZoom = _pdfFreeZoom;
         if (!session.restoredView) PdfPane.fitWidth(session, _pdfRect.width);
@@ -251,7 +278,8 @@ class _BoardScreenState extends State<BoardScreen> {
     } catch (e) {
       debugPrint('Boarded: could not open $path ($e).');
       widget.health?.event('could not open ${kind?.name ?? 'file'}: $e');
-      if (!mounted) return;
+      if (!mounted || _opening != mine) return;
+      done();
       final message = switch (e) {
         OldPowerPointException(:final message) => message,
         SlideFileException(:final message) => message,
@@ -263,7 +291,7 @@ class _BoardScreenState extends State<BoardScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     } finally {
-      _opening = false;
+      done();
     }
   }
 
@@ -358,7 +386,7 @@ class _BoardScreenState extends State<BoardScreen> {
     await _keep('place', null);
     // Gone, or on a stick that was pulled out; or something was opened already.
     if (!mounted || !File(path).existsSync()) return;
-    if (_mode != _Mode.board || _opening) return;
+    if (_mode != _Mode.board || _opening != null) return;
     setState(() {
       _mode = mode;
       _boardLeft = place['boardLeft'] != false;
@@ -388,7 +416,41 @@ class _BoardScreenState extends State<BoardScreen> {
       _pdfActive = false;
     });
     _keepPlace();
-    await old.close();
+    await (_closing = old.close().catchError((Object e) {
+      debugPrint('Boarded: could not close a file well ($e).');
+    }));
+  }
+
+  /// The [OpenRow]: shows the open file there, or, where it is shown already,
+  /// asks for another one. From the board the file of before comes back.
+  void _open(OpenPlace to) {
+    if (to == _openPlace && _pdf != null) {
+      _pdfPath = null;
+      _chooseAnother();
+      return;
+    }
+    final before = _mode == _Mode.board ? _pdfPath : null;
+    switch (to) {
+      case OpenPlace.whole:
+        _setMode(_Mode.pdf);
+      case OpenPlace.left:
+        _setMode(_Mode.split, boardLeft: false);
+      case OpenPlace.right:
+        _setMode(_Mode.split, boardLeft: true);
+    }
+    if (before != null && File(before).existsSync()) _openPdf(before);
+  }
+
+  OpenPlace? get _openPlace => switch (_mode) {
+    _Mode.board => null,
+    _Mode.pdf => OpenPlace.whole,
+    _Mode.split => _boardLeft ? OpenPlace.right : OpenPlace.left,
+  };
+
+  void _chooseAnother() {
+    _closeMenu();
+    _closePanels();
+    _closePdf();
   }
 
   /// The clean slide show: every button hidden (but the one that brings them
@@ -480,11 +542,7 @@ class _BoardScreenState extends State<BoardScreen> {
       icon: 'folder',
       title: 'Another file',
       subtitle: 'Back to the PDF & PowerPoint picker',
-      onTap: () {
-        _closeMenu();
-        _closePanels();
-        _closePdf();
-      },
+      onTap: _chooseAnother,
     );
     final emptyPage = _document.currentPage.content.items.isEmpty;
     final emptyBoard = Iterable<int>.generate(_document.pageCount)
@@ -530,6 +588,14 @@ class _BoardScreenState extends State<BoardScreen> {
       subtitle: 'Everything is saved first',
       onTap: _exit,
     );
+    if (!_oldPdfButtons) {
+      return [
+        if (_mode != _Mode.board) board,
+        ...saveFile,
+        if (_mode != _Mode.pdf) ...saveBoard,
+        exit,
+      ];
+    }
     return switch (_mode) {
       _Mode.board => [pdfMode, splitLeft, splitRight, ...saveBoard, exit],
       _Mode.pdf => [
@@ -631,6 +697,9 @@ class _BoardScreenState extends State<BoardScreen> {
   /// PDFs zoom and move freely, like the board, instead of by their own rules.
   bool _pdfFreeZoom = false;
 
+  /// The rows for PDFs and PowerPoints of before the [OpenRow].
+  bool _oldPdfButtons = false;
+
   /// The file chooser shows names instead of pictures.
   bool _fileNames = false;
 
@@ -653,6 +722,7 @@ class _BoardScreenState extends State<BoardScreen> {
       _bar = BarPlace.values.asNameMap()[values['barPlace']] ?? _bar;
       _pdfFreeZoom = values['pdfFreeZoom'] == true;
       _fileNames = values['fileNames'] == true;
+      _oldPdfButtons = values['oldPdfButtons'] == true;
     });
   }
 
@@ -673,6 +743,11 @@ class _BoardScreenState extends State<BoardScreen> {
     setState(() => _pdfFreeZoom = on);
     if (_pdf case final PdfSession session) session.freeZoom = on;
     _keep('pdfFreeZoom', on);
+  }
+
+  void _setOldPdfButtons(bool on) {
+    setState(() => _oldPdfButtons = on);
+    _keep('oldPdfButtons', on);
   }
 
   void _setFileNames(bool on) {
@@ -720,6 +795,15 @@ class _BoardScreenState extends State<BoardScreen> {
       subtitle: 'Move and zoom PDFs freely. Off: pages stay in the middle.',
       value: _pdfFreeZoom,
       onChanged: _setPdfFreeZoom,
+    ),
+    SettingSwitch(
+      key: const ValueKey('old-pdf-buttons'),
+      title: 'Old PDF buttons',
+      subtitle:
+          'A row for each way to open a file in Quick actions, instead '
+          'of one with three buttons.',
+      value: _oldPdfButtons,
+      onChanged: _setOldPdfButtons,
     ),
     if (_safeGraphics case final safe?)
       SettingSwitch(
@@ -1136,6 +1220,9 @@ class _BoardScreenState extends State<BoardScreen> {
   Widget _sidePanel({required bool left}) => Builder(
     builder: (_) => ActionsDrawer(
       left: left,
+      open: _oldPdfButtons
+          ? null
+          : OpenRow(place: _openPlace, fileOpen: _pdf != null, onOpen: _open),
       actions: _actions,
       debug: _debugActions,
       settings: _settingsTab,

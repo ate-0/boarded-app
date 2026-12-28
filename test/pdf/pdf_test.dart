@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -5,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:boarded/pdf/page_button.dart';
 import 'package:boarded/pdf/pdf_pane.dart';
 import 'package:boarded/app.dart';
+import 'package:boarded/board/actions_menu.dart';
 import 'package:boarded/board/board_document.dart';
 import 'package:boarded/board/page_switcher.dart';
 import 'package:boarded/drawing/items.dart';
@@ -44,6 +46,9 @@ class Rig {
   late final library = MemoryPdfLibrary(onDevice: [lesson, worksheet]);
   final opened = <FakePdf>[];
   final paths = <String>[];
+
+  /// A slow device: files open when this is done.
+  Future<void>? slow;
 }
 
 /// Lets real file work (fingerprints) finish between frames.
@@ -75,6 +80,7 @@ Future<Rig> pumpApp(
         final pdf = FakePdf();
         rig.opened.add(pdf);
         rig.paths.add(path);
+        await rig.slow;
         return pdf;
       },
     ),
@@ -271,6 +277,155 @@ void main() {
       expect(rig.library.recentPaths, [lesson], reason: 'listed as it was');
     });
 
+    testWidgets('a slow file: a box says so and stops every other press; '
+        'its X stops the file, and another one can be opened', (tester) async {
+      final rig = await pumpApp(tester);
+      await action(tester, 'action-pdf-mode');
+      await settle(tester);
+      final box = find.byKey(const ValueKey('loading'));
+      final pane = find.byKey(const ValueKey('pdf-pane'));
+      final first = Completer<void>(), second = Completer<void>();
+      rig.paths.clear(); // the small pictures
+
+      rig.slow = first.future;
+      await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(box, findsOneWidget);
+      expect(find.text('Loading, wait…'), findsOneWidget);
+      await settle(tester);
+      for (final key in ['pdf-tile-1', 'pdf-picker-close', 'actions-handle']) {
+        await tester.tap(find.byKey(ValueKey(key)), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(rig.paths, [lesson]);
+      expect(find.text('Quick actions'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('loading-stop')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(box, findsNothing);
+      final late = rig.opened.last;
+      rig.slow = second.future;
+      await tester.tap(find.byKey(const ValueKey('pdf-tile-1')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
+
+      // The first one arrives after all: it is let go, the box stays.
+      first.complete();
+      await settle(tester);
+      expect(late.disposed, isTrue);
+      expect(box, findsOneWidget);
+      expect(pane, findsNothing);
+
+      second.complete();
+      await settle(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(box, findsNothing);
+      expect(pane, findsOneWidget);
+      expect(rig.paths, [lesson, worksheet]);
+      expect(rig.library.recentPaths, [worksheet]);
+    });
+
+    testWidgets(
+      'a file that cannot be opened: the box goes, a message says so',
+      (tester) async {
+        final rig = await pumpApp(tester);
+        await action(tester, 'action-pdf-mode');
+        await settle(tester);
+        final broken = Completer<void>();
+        rig.slow = broken.future;
+        await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+        await settle(tester);
+        broken.completeError('broken');
+        await settle(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const ValueKey('loading')), findsNothing);
+        expect(find.text('That PDF could not be opened.'), findsOneWidget);
+        expect(find.byKey(const ValueKey('pdf-picker')), findsOneWidget);
+      },
+    );
+
+    testWidgets('the Open row: the same button again asks for another file, '
+        'another button moves the file, and from the board it comes back', (
+      tester,
+    ) async {
+      final rig = await pumpApp(tester);
+      final pane = find.byKey(const ValueKey('pdf-pane'));
+      final picker = find.byKey(const ValueKey('pdf-picker'));
+      await action(tester, 'action-split-right'); // the file on the left
+      await settle(tester);
+      expect(tester.getRect(picker).left, lessThan(100));
+      await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+      await settle(tester);
+      expect(tester.getRect(pane).left, lessThan(100));
+      await drawAt(tester, 300, 300);
+
+      await action(tester, 'action-split-left');
+      await settle(tester);
+      expect(tester.getRect(pane).left, greaterThan(500));
+      await action(tester, 'action-pdf-mode');
+      await settle(tester);
+      expect(tester.getSize(pane).width, 1280);
+
+      // Straight to the board and back: the writing is there.
+      await action(tester, 'action-board');
+      expect(pane, findsNothing);
+      rig.paths.clear();
+      await tester.tap(find.byKey(const ValueKey('actions-handle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('action-pdf-mode')));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(rig.paths, [lesson]);
+      expect(pane, findsOneWidget);
+      expect(
+        tester.widget<PdfPane>(find.byType(PdfPane)).session.content.items,
+        hasLength(1),
+      );
+
+      await action(tester, 'action-pdf-mode');
+      await settle(tester);
+      expect(pane, findsNothing);
+      expect(picker, findsOneWidget);
+      // Another file was asked for: the old one does not come back.
+      await action(tester, 'action-board');
+      await action(tester, 'action-pdf-mode');
+      await settle(tester);
+      expect(picker, findsOneWidget);
+      expect(pane, findsNothing);
+    });
+
+    testWidgets('the old PDF buttons come back in Settings, and are kept', (
+      tester,
+    ) async {
+      final settings = MemorySettingsStore();
+      await pumpApp(tester, settings: settings);
+      await tester.tap(find.byKey(const ValueKey('actions-handle')));
+      await tester.pumpAndSettle();
+      expect(find.byType(OpenRow), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tab-settings')));
+      await tester.pumpAndSettle();
+      final old = find.byKey(const ValueKey('old-pdf-buttons'));
+      await tester.ensureVisible(old);
+      await tester.tap(old);
+      await tester.pumpAndSettle();
+      expect(settings.values['oldPdfButtons'], isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester, settings: settings);
+      await action(tester, 'action-split-left');
+      await settle(tester);
+      expect(find.byType(OpenRow), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('pdf-tile-0')));
+      await settle(tester);
+      final pane = find.byKey(const ValueKey('pdf-pane'));
+      await action(tester, 'action-split-swap');
+      expect(tester.getRect(pane).left, lessThan(100));
+      await action(tester, 'action-pdf-other');
+      await settle(tester);
+      expect(pane, findsNothing);
+    });
+
     testWidgets('the picker shows the PDFs; one opens with the same tools', (
       tester,
     ) async {
@@ -321,7 +476,7 @@ void main() {
         expect(find.byType(ZoomPill), findsOneWidget);
         expect(find.byType(UndoRedoPill), findsOneWidget);
 
-        await action(tester, 'action-pdf-other');
+        await action(tester, 'action-pdf-mode');
         await settle(tester);
         expect(find.byKey(const ValueKey('pdf-picker')), findsOneWidget);
         expect(find.byKey(const ValueKey('tool-pen')), findsNothing);
@@ -601,7 +756,7 @@ void main() {
         expect(view.offset.dx, closeTo(was.dx, 0.5));
         expect(view.offset.dy, closeTo(was.dy + 50, 1));
 
-        await action(tester, 'action-split-swap');
+        await action(tester, 'action-split-right');
         expect(tester.getRect(pane).left, lessThan(100));
       },
     );

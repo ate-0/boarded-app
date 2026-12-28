@@ -2,6 +2,7 @@
 // of them:
 //
 //   LOOK_PICTURES=<folder> flutter test test/looks_test.dart
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -53,6 +54,7 @@ Future<void> _fonts() async {
     ),
     ('MaterialIcons', ['$google/MaterialIcons-Regular.otf']),
     ('Inter', ['assets/fonts/Inter-Regular.ttf']),
+    ('Fredoka', ['assets/fonts/Fredoka.ttf']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {
@@ -71,6 +73,9 @@ double _contrast(Color words, Color back) {
 late Directory _temp;
 late List<String> _files;
 
+/// Files open when this is done, as on a slow device.
+Completer<void>? _slow;
+
 Future<void> _pump(
   WidgetTester tester,
   SettingsStore settings, {
@@ -87,7 +92,10 @@ Future<void> _pump(
       looks: lookSettings(values),
       pdfLibrary: MemoryPdfLibrary(onDevice: _files),
       pdfNotes: MemoryPdfNotesStore(),
-      pdfOpener: (_) async => FakePdf(),
+      pdfOpener: (_) async {
+        await _slow?.future;
+        return FakePdf();
+      },
     ),
   );
   await _settle(tester);
@@ -357,9 +365,14 @@ void main() {
       await look('files');
       await _tap(tester, 'pdf-names');
       await look('files-names');
+      _slow = Completer();
       await _tap(tester, 'pdf-tile-0');
+      await look('loading');
+      _slow!.complete();
+      _slow = null;
       await look('pdf');
       await _tap(tester, 'actions-handle');
+      await look('menu-file');
       await _tap(tester, 'action-split-left');
       await look('split');
 

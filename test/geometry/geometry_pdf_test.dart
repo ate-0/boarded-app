@@ -171,10 +171,10 @@ void main() {
     await tapKey(tester, 'pdf-tile-0');
     await addTool(tester, GeometryKind.setSquare45);
     final first = surfaceOf(tester, pdfSurface).geometry!;
-    await action(tester, 'action-pdf-other');
+    await action(tester, 'action-pdf-mode');
     await tapKey(tester, 'pdf-tile-1');
     expect(surfaceOf(tester, pdfSurface).geometry!.tools, isEmpty);
-    await action(tester, 'action-pdf-other');
+    await action(tester, 'action-pdf-mode');
     // Recent PDFs come first now: find the lesson by its name.
     await tester.tap(find.text('Lesson.pdf').first);
     await settle(tester);

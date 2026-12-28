@@ -64,6 +64,7 @@ Future<void> _loadRoboto() async {
       ['LiberationMono-Regular.ttf', 'LiberationMono-Bold.ttf'],
     ),
     ('Caladea', ['Caladea-Regular.ttf', 'Caladea-Bold.ttf']),
+    ('Fredoka', ['Fredoka.ttf']),
   ]) {
     final bundled = FontLoader(family);
     for (final file in files) {
