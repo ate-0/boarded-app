@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:image_picker/image_picker.dart';
 
+import '../drawing/light_png.dart';
+
 /// A picture the user chose: its bytes and its file name.
 typedef PickedImage = ({Uint8List bytes, String name});
 
@@ -31,10 +33,11 @@ const Set<String> boardImageTypes = {
 Future<({Uint8List bytes, String type})> boardImageFrom(
   PickedImage picked,
 ) async {
+  final bytes = lightPng(picked.bytes);
   final dot = picked.name.lastIndexOf('.');
   final type = dot < 0 ? '' : picked.name.substring(dot + 1).toLowerCase();
-  if (boardImageTypes.contains(type)) return (bytes: picked.bytes, type: type);
-  final codec = await ui.instantiateImageCodec(picked.bytes);
+  if (boardImageTypes.contains(type)) return (bytes: bytes, type: type);
+  final codec = await ui.instantiateImageCodec(bytes);
   final frame = await codec.getNextFrame();
   final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
   frame.image.dispose();

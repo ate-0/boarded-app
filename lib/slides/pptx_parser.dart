@@ -3,6 +3,7 @@ import 'dart:ui' show Offset, Rect;
 
 import 'package:xml/xml.dart';
 
+import '../drawing/light_png.dart';
 import 'drawingml.dart';
 import 'ooxml.dart';
 import 'pptx_package.dart';
@@ -116,7 +117,7 @@ class _DeckReader {
     if (images.containsKey(target)) return target;
     final bytes = p.bytes(target);
     if (bytes == null) return null;
-    images[target] = bytes;
+    images[target] = lightPng(bytes);
     return target;
   }
 

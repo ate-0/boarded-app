@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 
 import 'items.dart';
+import 'light_png.dart';
 
 /// Pictures used on the board: stored as files in the app's data folder, named by
 /// their content, and decoded once (at most [maxSide] px wide) when first drawn.
@@ -59,7 +60,7 @@ class ImageLibrary extends ChangeNotifier {
         bytes = await File('${(await folder()).path}/$id').readAsBytes();
       }
       if (bytes == null) return;
-      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final buffer = await ui.ImmutableBuffer.fromUint8List(lightPng(bytes));
       final descriptor = await ui.ImageDescriptor.encoded(buffer);
       final big = descriptor.width > descriptor.height;
       final codec = await descriptor.instantiateCodec(
