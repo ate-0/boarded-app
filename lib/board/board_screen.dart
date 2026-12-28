@@ -1206,9 +1206,7 @@ class _BoardScreenState extends State<BoardScreen> {
   Widget _sidePanel({required bool left}) => Builder(
     builder: (_) => ActionsDrawer(
       left: left,
-      open: _oldPdfButtons
-          ? null
-          : OpenRow(place: _openPlace, fileOpen: _pdf != null, onOpen: _open),
+      open: _oldPdfButtons ? null : OpenRow(place: _openPlace, onOpen: _open),
       actions: _actions,
       debug: _debugActions,
       settings: _settingsTab,

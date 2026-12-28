@@ -154,16 +154,10 @@ enum OpenPlace { left, whole, right }
 /// Opens a PDF or a PowerPoint: one row of three buttons. The one chosen is
 /// how the open file is shown now; pressed again, it asks for another file.
 class OpenRow extends StatelessWidget {
-  const OpenRow({
-    super.key,
-    required this.place,
-    required this.fileOpen,
-    required this.onOpen,
-  });
+  const OpenRow({super.key, required this.place, required this.onOpen});
 
   /// Null while only the board is in view.
   final OpenPlace? place;
-  final bool fileOpen;
   final ValueChanged<OpenPlace> onOpen;
 
   @override
@@ -201,14 +195,6 @@ class OpenRow extends StatelessWidget {
               (ink) => SymbolIcon('split', color: ink),
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          fileOpen && place != null
-              ? 'Press the blue one again for another file.'
-              : 'In the middle: the whole screen. At the sides: beside the '
-                    'board.',
-          style: _detailStyle.copyWith(color: context.colors.onSurfaceVariant),
         ),
       ],
     ),
