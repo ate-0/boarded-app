@@ -2,8 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:image_picker/image_picker.dart';
-
-import '../drawing/light_png.dart';
+import 'package:pptxed/pptxed.dart' show lightPng;
 
 /// A picture the user chose: its bytes and its file name.
 typedef PickedImage = ({Uint8List bytes, String name});

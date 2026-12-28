@@ -13,7 +13,7 @@ import 'package:boarded/pdf/pdf_notes_store.dart';
 import 'package:boarded/pdf/pdf_session.dart';
 import 'package:boarded/save/pdf_writer.dart';
 import 'package:boarded/save/save_copy.dart';
-import 'package:boarded/slides/slide_deck.dart';
+import 'package:boarded/slides/slide_source.dart';
 import 'package:boarded/slides/slide_session.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
@@ -189,7 +189,7 @@ void main() {
           final before = file.readAsBytesSync();
           final session = await SlideSession.open(
             file.path,
-            opener: SlideDeck.open,
+            opener: SlideSource.open,
             notes: MemoryPdfNotesStore(),
           );
           final last = session.count - 1, rect = session.slideRect;
@@ -210,7 +210,7 @@ void main() {
 
           // And written on a second time, as a lesson used again.
           for (final from in [file.path, copy.path]) {
-            final again = await SlideDeck.open(from);
+            final again = await SlideSource.open(from);
             expect(again.pageSizes, session.source.pageSizes);
             if (from == copy.path) {
               final red = (await redOn(again, last))!;
@@ -242,7 +242,7 @@ void main() {
       Future<File> write(String from, Offset at, String to) async {
         final session = await SlideSession.open(
           from,
-          opener: SlideDeck.open,
+          opener: SlideSource.open,
           notes: MemoryPdfNotesStore(),
         );
         session.content.add(mark(at));
@@ -258,7 +258,7 @@ void main() {
         'one.pptx',
       );
       final two = await write(one.path, const Offset(900, 400), 'two.pptx');
-      final again = await SlideDeck.open(two.path);
+      final again = await SlideSource.open(two.path);
       final red = (await redOn(again, 0))!;
       expect(red.left, lessThan(0.1), reason: 'the first writing stays');
       expect(red.right, greaterThan(0.9));

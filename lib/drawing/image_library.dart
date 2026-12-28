@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:pptxed/pptxed.dart' show lightPng;
 
 import 'items.dart';
-import 'light_png.dart';
 
 /// Pictures used on the board: stored as files in the app's data folder, named by
 /// their content, and decoded once (at most [maxSide] px wide) when first drawn.

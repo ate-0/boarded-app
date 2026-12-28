@@ -6,6 +6,7 @@ import 'dart:ui' show AppExitResponse, AppExitType;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pptxed/pptxed.dart' show SlideFileException;
 import 'package:path_provider/path_provider.dart';
 
 import '../drawing/drawing_surface.dart';
@@ -51,7 +52,6 @@ import 'page_inserts.dart';
 import 'page_switcher.dart';
 import '../document/document_source.dart';
 import '../document/open_document.dart';
-import '../slides/pptx_package.dart';
 import '../slides/slide_pane.dart';
 import '../slides/slide_session.dart';
 

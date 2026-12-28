@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:boarded/board/board_screen.dart';
 import 'package:boarded/pdf/pdf_library.dart';
 import 'package:boarded/pdf/pdf_notes_store.dart';
-import 'package:boarded/slides/slide_deck.dart';
+import 'package:boarded/slides/slide_source.dart';
 import 'package:boarded/storage/board_store.dart';
 import 'package:boarded/storage/settings_store.dart';
 import 'package:flutter/services.dart';
@@ -64,7 +64,7 @@ Future<void> pumpBoard(WidgetTester tester) async {
           onDevice: [File('test/slides/data/text.pptx').absolute.path],
         ),
         pdfNotes: MemoryPdfNotesStore(),
-        pdfOpener: SlideDeck.open,
+        pdfOpener: SlideSource.open,
         keepFile: keep,
       ),
     ),

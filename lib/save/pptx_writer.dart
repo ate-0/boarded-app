@@ -4,10 +4,8 @@ import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
 import 'package:archive/archive.dart';
+import 'package:pptxed/ooxml.dart';
 import 'package:xml/xml.dart';
-
-import '../slides/ooxml.dart';
-import '../slides/pptx_package.dart';
 
 /// A picture (PNG) for a slide, and the part of the slide it covers (in
 /// fractions).

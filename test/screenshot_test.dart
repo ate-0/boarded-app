@@ -16,6 +16,7 @@ import 'package:boarded/pdf/pdf_notes_store.dart';
 import 'package:boarded/pdf/pdf_pane.dart';
 import 'package:boarded/pdf/pdf_source.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:pptxed/pptxed.dart' show FontChoice;
 import 'package:boarded/storage/board_store.dart';
 import 'package:boarded/storage/settings_store.dart';
 import 'package:boarded/tools/tool.dart';
@@ -24,7 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:boarded/document/document_source.dart';
-import 'package:boarded/slides/slide_deck.dart';
+import 'package:boarded/slides/slide_source.dart';
 import 'package:boarded/slides/slide_pane.dart';
 
 final bool _enabled = Platform.environment.containsKey('SCREENSHOT');
@@ -46,24 +47,6 @@ Future<void> _loadRoboto() async {
   // The app's own text fonts (bundled in assets/fonts).
   for (final (family, files) in const [
     ('Inter', ['Inter-Regular.ttf', 'Inter-Bold.ttf']),
-    (
-      'Noto Sans Arabic',
-      ['NotoSansArabic-Regular.ttf', 'NotoSansArabic-Bold.ttf'],
-    ),
-    ('Carlito', ['Carlito-Regular.ttf', 'Carlito-Bold.ttf']),
-    (
-      'Liberation Sans',
-      ['LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf'],
-    ),
-    (
-      'Liberation Serif',
-      ['LiberationSerif-Regular.ttf', 'LiberationSerif-Bold.ttf'],
-    ),
-    (
-      'Liberation Mono',
-      ['LiberationMono-Regular.ttf', 'LiberationMono-Bold.ttf'],
-    ),
-    ('Caladea', ['Caladea-Regular.ttf', 'Caladea-Bold.ttf']),
     ('Fredoka', ['Fredoka.ttf']),
   ]) {
     final bundled = FontLoader(family);
@@ -76,10 +59,35 @@ Future<void> _loadRoboto() async {
     }
     await bundled.load();
   }
+  // Those that come with pptxed, under its name; the Arabic one is the app's
+  // too.
+  for (final (family, file) in const [
+    ('Carlito', 'Carlito'),
+    ('Liberation Sans', 'LiberationSans'),
+    ('Liberation Serif', 'LiberationSerif'),
+    ('Liberation Mono', 'LiberationMono'),
+    ('Caladea', 'Caladea'),
+    ('Noto Sans Arabic', 'NotoSansArabic'),
+  ]) {
+    for (final name in [
+      '${FontChoice.fontPackage}$family',
+      if (file == 'NotoSansArabic') family,
+    ]) {
+      final bundled = FontLoader(name);
+      for (final weight in ['Regular', 'Bold']) {
+        bundled.addFont(
+          rootBundle.load('packages/pptxed/fonts/$file-$weight.ttf'),
+        );
+      }
+      await bundled.load();
+    }
+  }
 }
 
 Future<DocumentSource> _realPdf(String path) async {
-  if (documentKindOf(path) == DocumentKind.slides) return SlideDeck.open(path);
+  if (documentKindOf(path) == DocumentKind.slides) {
+    return SlideSource.open(path);
+  }
   await pdfrxInitialize();
   return pdfSourceOf(await PdfDocument.openFile(path));
 }

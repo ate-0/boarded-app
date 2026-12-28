@@ -6,7 +6,7 @@ import 'package:boarded/document/document_source.dart';
 import 'package:boarded/geometry/geometry_tools.dart';
 import 'package:boarded/pdf/pdf_library.dart';
 import 'package:boarded/pdf/pdf_notes_store.dart';
-import 'package:boarded/slides/slide_deck.dart';
+import 'package:boarded/slides/slide_source.dart';
 import 'package:boarded/slides/slide_pane.dart';
 import 'package:boarded/storage/board_store.dart';
 import 'package:boarded/storage/settings_store.dart';
@@ -72,7 +72,7 @@ Future<Rig> pumpApp(WidgetTester tester, {bool seenNotice = true}) async {
       pdfNotes: rig.notes,
       // PowerPoints are read for real; PDFs are fakes.
       pdfOpener: (path) async => switch (documentKindOf(path)) {
-        DocumentKind.slides => SlideDeck.open(path),
+        DocumentKind.slides => SlideSource.open(path),
         DocumentKind.oldPowerPoint => throw const OldPowerPointException(),
         _ => FakePdf(),
       },

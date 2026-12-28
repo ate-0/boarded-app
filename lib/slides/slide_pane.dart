@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pptxed/pptxed.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../drawing/drawing_surface.dart';
@@ -10,10 +11,8 @@ import '../pdf/pdf_background.dart';
 import '../look/look.dart';
 import '../tools/tool.dart';
 import '../widgets/controls.dart';
-import 'slide_deck.dart';
-import 'slide_links.dart';
-import 'slide_model.dart';
 import 'slide_session.dart';
+import 'slide_source.dart';
 
 /// A PowerPoint, one slide at a time, fitted on grey, with notes on it: the
 /// same drawing surface and tools as the board and PDFs. `← →` turn the
@@ -149,7 +148,7 @@ class SlidePaneState extends State<SlidePane> {
   SlideLink? linkUnder(Offset screen) {
     final session = widget.session;
     final source = session.source;
-    if (source is! SlideDeck) return null;
+    if (source is! SlideSource) return null;
     final deck = source.deck;
     if (session.current >= deck.slides.length) return null;
     final slide = deck.slides[session.current];

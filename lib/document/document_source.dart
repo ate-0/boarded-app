@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import '../pdf/pdf_source.dart';
-import '../slides/slide_deck.dart';
+import '../slides/slide_source.dart';
 
 /// An open document (a PDF, or a PowerPoint's slides): its page sizes, and
 /// pages drawn as pictures on request.
@@ -55,7 +55,7 @@ class OldPowerPointException implements Exception {
 Future<DocumentSource> openDocument(String path) async =>
     switch (documentKindOf(path)) {
       DocumentKind.pdf => openPdfFile(path),
-      DocumentKind.slides => SlideDeck.open(path),
+      DocumentKind.slides => SlideSource.open(path),
       DocumentKind.oldPowerPoint => throw const OldPowerPointException(),
       null => throw ArgumentError.value(path, 'path', 'not a document'),
     };

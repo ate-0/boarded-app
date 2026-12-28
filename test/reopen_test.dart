@@ -6,7 +6,7 @@ import 'package:boarded/pdf/pdf_library.dart';
 import 'package:boarded/pdf/pdf_notes_store.dart';
 import 'package:boarded/pdf/pdf_pane.dart';
 import 'package:boarded/pdf/pdf_picker.dart';
-import 'package:boarded/slides/slide_deck.dart';
+import 'package:boarded/slides/slide_source.dart';
 import 'package:boarded/slides/slide_pane.dart';
 import 'package:boarded/storage/board_store.dart';
 import 'package:boarded/storage/settings_store.dart';
@@ -38,7 +38,7 @@ Future<void> start(WidgetTester tester) async {
       pdfLibrary: MemoryPdfLibrary(onDevice: [lesson, slides]),
       pdfNotes: MemoryPdfNotesStore(),
       pdfOpener: (path) async => documentKindOf(path) == DocumentKind.slides
-          ? SlideDeck.open(path)
+          ? SlideSource.open(path)
           : FakePdf(pages: 20),
     ),
   );

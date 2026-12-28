@@ -26,8 +26,7 @@ import 'package:boarded/drawing/live_stroke.dart';
 import 'package:boarded/drawing/page_content.dart';
 import 'package:boarded/pdf/device_memory.dart';
 import 'package:boarded/pdf/pdf_pages.dart';
-import 'package:boarded/slides/pptx_parser.dart';
-import 'package:boarded/slides/slide_deck.dart';
+import 'package:pptxed/pptxed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../test/pdf/fake_pdf.dart';
