@@ -356,6 +356,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('tab-settings')));
         await tester.pumpAndSettle();
+        // On a low screen it is under the other settings.
+        await tester.drag(
+          find.byKey(const ValueKey('pdf-free-zoom')),
+          const Offset(0, -400),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('safe-graphics')));
         await tester.pumpAndSettle();
         expect(native.safe, isTrue);
