@@ -50,3 +50,6 @@ app.*.map.json
 # Boarded
 .superpowers/
 __pycache__/
+
+# pptxed from a folder beside this one, while working on both.
+pubspec_overrides.yaml

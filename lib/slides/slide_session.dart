@@ -48,6 +48,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
          SlideSource(:final deck, :final fonts) => SlidePlayer(
            deck,
            fonts: fonts,
+           onlyMoving: true,
            sounds: sounds,
          ),
          _ => null,
