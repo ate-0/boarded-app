@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
 import '../look/look.dart';
 import 'controls.dart';
 
@@ -73,10 +72,6 @@ class _PagesPopupState extends State<PagesPopup> {
   Widget build(BuildContext context) => Dialog(
     key: const ValueKey('pages-popup'),
     insetPadding: const EdgeInsets.all(16),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Corners.window),
-      side: edgeOf(context),
-    ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 720),
       child: Padding(

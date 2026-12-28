@@ -33,7 +33,7 @@ class _ColourPickerDialogState extends State<_ColourPickerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('New color', style: TextStyle(fontSize: 18)),
+    title: const Text('New color'),
     content: SizedBox(
       width: 280,
       child: Column(

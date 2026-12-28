@@ -9,6 +9,7 @@ class LoadingBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    contentPadding: const EdgeInsets.all(4),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -27,7 +28,7 @@ class LoadingBox extends StatelessWidget {
           'Loading, wait…',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 24, width: 240),
+        const SizedBox(height: 32, width: 280),
       ],
     ),
   );

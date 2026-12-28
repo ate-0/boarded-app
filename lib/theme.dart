@@ -49,9 +49,11 @@ ThemeData boardedTheme({bool dark = true}) {
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(Corners.button),
   );
-  final windowShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(Corners.window),
-  );
+  final edge = BorderSide(color: colors.outlineVariant);
+  // With its font: a style of our own has none.
+  final words = ThemeData(colorScheme: colors).textTheme.bodyMedium!;
+  final buttonWords = words.copyWith(fontSize: 16, fontWeight: FontWeight.w500);
+  const buttonSize = Size(64, 42);
   return ThemeData(
     colorScheme: colors,
     scaffoldBackgroundColor: BoardedColors.board,
@@ -59,25 +61,55 @@ ThemeData boardedTheme({bool dark = true}) {
       backgroundColor: colors.surfaceContainer,
       scrimColor: const Color(0x8A000000),
     ),
+    // Popups look like Boarded's own windows (the calculator, the timer).
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surfaceContainer,
-      shape: windowShape,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Corners.window),
+        side: edge,
+      ),
+      titleTextStyle: words.copyWith(fontSize: 18, fontWeight: FontWeight.w600),
+      contentTextStyle: words.copyWith(fontSize: 15),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(shape: buttonShape),
+      style: FilledButton.styleFrom(
+        shape: buttonShape,
+        minimumSize: buttonSize,
+        textStyle: buttonWords,
+      ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: colors.secondary,
+        foregroundColor: colors.onSurface,
+        backgroundColor: colors.surfaceContainerHighest,
         shape: buttonShape,
+        minimumSize: buttonSize,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        textStyle: buttonWords,
       ),
     ),
     textSelectionTheme: TextSelectionThemeData(cursorColor: colors.secondary),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: colors.surfaceContainerHighest,
-      contentTextStyle: TextStyle(color: colors.onSurface),
+      backgroundColor: colors.surfaceContainer,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Corners.panel),
+        side: edge,
+      ),
+      contentTextStyle: words.copyWith(fontSize: 15),
       actionTextColor: colors.secondary,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: ShapeDecoration(
+        color: colors.surfaceContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Corners.choice),
+          side: edge,
+        ),
+      ),
+      textStyle: words.copyWith(fontSize: 13),
     ),
   );
 }
