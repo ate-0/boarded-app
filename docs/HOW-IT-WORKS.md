@@ -120,13 +120,18 @@ cards. `pdf/pdf_pages.dart` keeps only a few page pictures in memory. Notes are 
 so a renamed or copied file keeps its notes. On Android a file on a stick opens from a copy. Let go while moving, the pages
 glide on until a touch or the last page (`PdfPaneState._glide`); the board does not.
 
-**PowerPoint.** Boarded reads the file itself (`slides/pptx_parser.dart`) and draws it (`slide_painter.dart`), one slide at
-a time, each with its own notes. No animations, video or sound. Common fonts the device lacks are replaced by ones of the
-same width.
+**PowerPoint.** The reader is a project of its own, *pptxed*: it reads the file and draws it. Boarded shows one slide at a
+time (`slides/slide_pane.dart`), each with its own notes. Common fonts the device lacks are replaced by ones of the same
+width.
 
-Text that must fit its box is made smaller until it does (`slide_text.dart`). Boarded also makes it smaller, down to 40 %,
-when a table or a chart lies on part of it; PowerPoint leaves that part hidden. Pictures do not count: they are often see
-through, like the writing in a saved copy.
+The arrows, the keyboard and a tap in the clean show play the next animation, and turn the slide when all were played
+(`SlideSession.step`). Going back takes one animation away at a time. pptxed's `SlidePlayer` runs the animations, slide
+changes, sounds and buttons; slides without any are drawn once, like PDF pages. Sounds stop when the presentation is closed
+or Boarded is out of sight. Videos are not played.
+
+Text that must fit its box is made smaller until it does. pptxed also makes it smaller, down to 40 %, when a table or a
+chart lies on part of it; PowerPoint leaves that part hidden. Pictures do not count: they are often see through, like
+the writing in a saved copy.
 
 **Messages at the bottom.** Only for trouble: Boarded froze or closed, a file could not be opened or saved, the board is
 not being saved. Two exceptions: *Undo* after deleting pages, and where a copy went when there was no window to choose the

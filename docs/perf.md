@@ -104,17 +104,7 @@ Run: `flutter test tool/perf/bench_test.dart --plain-name geometry`.
 
 ## Slides (PowerPoint)
 
-Boarded draws PowerPoint slides itself. CI checks how close it comes to LibreOffice drawing the same test
-decks (`tool/slides/references.sh`, `tool/slides/fidelity_test.dart`): both pictures are made grey and
-averaged over 4 × 4 blocks at 320 px wide, and the score is 1 − the mean difference.
-
-First run (2026-12-08, CI 48067917477, Carlito for Calibri): every slide 0.987–1.000 (text with bullets
-0.987, Arabic 0.990, tables 0.996, shapes 0.997–0.998). **Minimum: 0.98.** The test decks are mostly white,
-so a slide missing its title would score about 0.99: the minimum catches whole parts gone or misplaced, and
-the side-by-side pictures CI keeps (artifact *slides-fidelity*) show the rest. Known differences: LibreOffice
-does not make a table style's header text bold (PowerPoint and Boarded do).
-
-With Carlito bundled (0.6.0), every test slide scores 0.990 or more (text with bullets 0.994).
+PowerPoint slides are drawn by *pptxed*; how close it comes to LibreOffice is checked there.
 
 **Speed** (dev box, median of 9, `flutter test tool/perf/bench_test.dart --plain-name slides`): reading a test
 deck 22–36 ms (done once, away from the screen's thread); drawing one slide 1920 px wide 4–10 ms (text 7.0,
