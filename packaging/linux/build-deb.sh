@@ -25,13 +25,13 @@ Replaces: boarded-app
 Conflicts: boarded-app
 Version: $version
 Architecture: $arch
-Maintainer: Boarded <heshamhassan12345678-eng@users.noreply.github.com>
+Maintainer: Boarded <ate-0@users.noreply.github.com>
 Installed-Size: $installed_kb
 Depends: libgtk-3-0t64 | libgtk-3-0, libstdc++6, libc6, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0
 Recommends: gstreamer1.0-plugins-good, gstreamer1.0-libav
 Section: education
 Priority: optional
-Homepage: https://github.com/heshamhassan12345678-eng/boarded-app
+Homepage: https://github.com/ate-0/boarded-app
 Description: Light school whiteboard with a PDF viewer
  Boarded is an easy whiteboard for teaching: pens, highlighter,
  erasers, shapes and a PDF mode to write on documents.

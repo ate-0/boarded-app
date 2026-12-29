@@ -47,7 +47,7 @@ dependencies:
   # To work on both at once: a pubspec_overrides.yaml with a path to it.
   pptxed:
     git:
-      url: https://github.com/heshamhassan12345678-eng/pptxed
+      url: https://github.com/ate-0/pptxed
       ref: v0.1.0
   pdfium_dart: ^0.4.4
 

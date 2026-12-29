@@ -699,7 +699,7 @@ packages:
       path: "."
       ref: "v0.1.0"
       resolved-ref: b5b95638f106e014b7f4e3ef78a285413249a32e
-      url: "https://github.com/heshamhassan12345678-eng/pptxed"
+      url: "https://github.com/ate-0/pptxed"
     source: git
     version: "0.1.0"
   process:
