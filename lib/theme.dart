@@ -104,7 +104,9 @@ class PanelColors extends ThemeExtension<PanelColors> {
 }
 
 extension PanelColorsOf on BuildContext {
-  PanelColors get colors => Theme.of(this).extension<PanelColors>()!;
+  /// A control shown on its own, without [boardedTheme], is dark.
+  PanelColors get colors =>
+      Theme.of(this).extension<PanelColors>() ?? PanelColors.dark;
 }
 
 /// The thin line around the controls and windows.
