@@ -697,11 +697,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.1.0"
-      resolved-ref: b5b95638f106e014b7f4e3ef78a285413249a32e
+      ref: "v0.2.0"
+      resolved-ref: a03382cb9f1dd748155d33173b5864362e2f8d29
       url: "https://github.com/ate-0/pptxed"
     source: git
-    version: "0.1.0"
+    version: "0.2.0"
   process:
     dependency: transitive
     description:
