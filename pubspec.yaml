@@ -78,6 +78,9 @@ flutter:
   assets:
     - assets/tools/
     - assets/icons/
+    # Each copy of the app has to bring the licences of its fonts.
+    - assets/fonts/OFL-Fredoka.txt
+    - assets/fonts/OFL-Inter.txt
 
   # Fonts (SIL Open Font License, see assets/fonts/OFL-*.txt; Noto Sans Arabic comes with pptxed).
   # Inter: Latin, Greek, Cyrillic. Noto Sans Arabic: Arabic. Other scripts use the device's fonts.
