@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.10.0+19
+version: 0.11.0+20
 
 environment:
   sdk: ^3.14.0
@@ -48,7 +48,7 @@ dependencies:
   pptxed:
     git:
       url: https://github.com/ate-0/pptxed
-      ref: v0.2.0
+      ref: v0.3.0
   pdfium_dart: ^0.4.4
 
 dev_dependencies:

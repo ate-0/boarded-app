@@ -1,7 +1,7 @@
-**Beta 0.10.0**
+**Beta 0.11.0**
 
-- **PowerPoint: 3-D slide changes and Morph** now play.
-- **Slides with a set time** go on by themselves in the clean show.
-- The word at the logo moves.
+- **PowerPoint: videos now play,** and you can write on them. On Linux they stay a picture.
+- The logo is in the middle of the side panel.
+- New **Credits** row in the Debug tab.
 
-Videos in PowerPoints still show only their picture.
+Please report anything that doesn't work as intended.
