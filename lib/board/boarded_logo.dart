@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// The name as on the app's icon, with a word that lies across its upper right
-/// corner and grows and shrinks a little, as in Minecraft: another word each
+/// The name as on the app's icon, with a word that lies across its last letter
+/// and grows and shrinks a little, as in Minecraft: another word each
 /// time the side panel opens.
 class BoardedLogo extends StatefulWidget {
   const BoardedLogo({super.key});
@@ -53,8 +53,8 @@ class _BoardedLogoState extends State<BoardedLogo>
 
   @override
   Widget build(BuildContext context) => Padding(
-    // Above the name there is room for the longest word.
-    padding: const EdgeInsets.fromLTRB(20, 44, 20, 16),
+    // Above and below the name there is room for the longest word.
+    padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
     child: Center(
       heightFactor: 1,
       child: Stack(
@@ -62,10 +62,11 @@ class _BoardedLogoState extends State<BoardedLogo>
         children: [
           Text('Boarded', style: _letters(40, 650, context.colors.accent)),
           Positioned.fill(
-            top: 4,
+            // The middle of the "d"; the middle of the word goes there.
+            top: 23,
+            right: 11,
             child: Align(
               alignment: Alignment.topRight,
-              // The middle of the word on the corner of the name.
               child: FractionalTranslation(
                 translation: const Offset(0.5, -0.5),
                 child: Transform.rotate(

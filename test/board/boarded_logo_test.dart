@@ -51,7 +51,7 @@ void main() {
     expect(size(tester), 1);
   });
 
-  testWidgets('the name is in the middle and the word lies over its end', (
+  testWidgets('the name is in the middle and the word lies on its d', (
     tester,
   ) async {
     final font = FontLoader('Fredoka')
@@ -69,8 +69,9 @@ void main() {
     final name = tester.getRect(find.text('Boarded'));
     final word = tester.getRect(find.byType(ScaleTransition).last);
     expect(name.center.dx, moreOrLessEquals(160));
-    expect(word.center.dx, moreOrLessEquals(name.right));
-    expect(word.overlaps(name), isTrue);
+    expect(word.center.dx, inInclusiveRange(name.right - 20, name.right - 5));
+    expect(word.center.dy, moreOrLessEquals(name.center.dy, epsilon: 4));
     expect(word.right, lessThan(320));
+    expect(word.bottom, lessThan(600));
   });
 }
