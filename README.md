@@ -2,7 +2,7 @@
 
 An open source school whiteboard app that is designed to be easy to use pretty light on resources and has many handy features like it's own PowerPoint and pdf reader for teaching your students in every OS possible, except apple it isn't even tested and needs to be sideloaded.
 
-**Beta (0.8.0).** Runs on Android, iOS/iPadOS, Windows, macOS and Linux, installed by sideloading (no app stores).
+**Beta (0.9.0).** Runs on Android, iOS/iPadOS, Windows, macOS and Linux, installed by sideloading (no app stores).
 
 ## Status
 
@@ -10,7 +10,7 @@ Currently in Beta looking for beta testers features are listed below.
 
 ## Using it
 
-First is the pen bar it has most of the needed tools like a pen with writing types changing color opacity and thickness a marker with the same settings and eraser with three types part lasso and pixel with changeable thickness, text with changing style color and opacity shapes with fill or no changing style color and tickness and lines with changing color type tip and thickness many tools like geometric tools a calculator name picker and dice a sticky note date and time and a changeable background you can split screen with a pdf or PowerPoint or open them independently and a pages system for the board you can change the main pen bar place and change the style to android macos or windows like (not very much).
+First is the pen bar it has most of the needed tools like a pen with writing types changing color opacity and thickness a marker with the same settings and eraser with three types part lasso and pixel with changeable thickness, text with changing style color and opacity shapes with fill or no changing style color and tickness and lines with changing color type tip and thickness many tools like geometric tools a calculator name picker and dice a sticky note date and time and a changeable background you can split screen with a pdf or PowerPoint or open them independently and a pages system for the board you can change the main pen bar place and turn dark mode on or off.
 
 ## Download
 
