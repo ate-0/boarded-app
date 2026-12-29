@@ -1,5 +1,6 @@
 import 'package:boarded/board/boarded_logo.dart';
 import 'package:boarded/theme.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,5 +49,28 @@ void main() {
     await tester.pumpWidget(logo(still: true));
     await tester.pumpAndSettle();
     expect(size(tester), 1);
+  });
+
+  testWidgets('the name is in the middle and the word lies over its end', (
+    tester,
+  ) async {
+    final font = FontLoader('Fredoka')
+      ..addFont(rootBundle.load('assets/fonts/Fredoka.ttf'));
+    await tester.runAsync(font.load);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: boardedTheme(),
+        home: const Align(
+          alignment: Alignment.bottomLeft,
+          child: SizedBox(width: 320, child: Material(child: BoardedLogo())),
+        ),
+      ),
+    );
+    final name = tester.getRect(find.text('Boarded'));
+    final word = tester.getRect(find.byType(ScaleTransition).last);
+    expect(name.center.dx, moreOrLessEquals(160));
+    expect(word.center.dx, moreOrLessEquals(name.right));
+    expect(word.overlaps(name), isTrue);
+    expect(word.right, lessThan(320));
   });
 }

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// The name as on the app's icon, with a word that rises from its upper right
+/// The name as on the app's icon, with a word that lies across its upper right
 /// corner and grows and shrinks a little, as in Minecraft: another word each
 /// time the side panel opens.
 class BoardedLogo extends StatefulWidget {
@@ -54,24 +54,38 @@ class _BoardedLogoState extends State<BoardedLogo>
   @override
   Widget build(BuildContext context) => Padding(
     // Above the name there is room for the longest word.
-    padding: const EdgeInsets.fromLTRB(20, 60, 20, 16),
-    child: Align(
-      alignment: Alignment.centerLeft,
+    padding: const EdgeInsets.fromLTRB(20, 44, 20, 16),
+    child: Center(
+      heightFactor: 1,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Text('Boarded', style: _letters(40, 650, context.colors.accent)),
-          Positioned(
-            left: 142,
-            top: -8,
-            child: Transform.rotate(
-              alignment: Alignment.centerLeft,
-              angle: -pi / 4,
-              child: ScaleTransition(
-                scale: _size,
-                child: Text(
-                  _splash,
-                  style: _letters(18, 600, context.colors.onPanel),
+          Positioned.fill(
+            top: 4,
+            child: Align(
+              alignment: Alignment.topRight,
+              // The middle of the word on the corner of the name.
+              child: FractionalTranslation(
+                translation: const Offset(0.5, -0.5),
+                child: Transform.rotate(
+                  angle: -pi / 4,
+                  child: ScaleTransition(
+                    scale: _size,
+                    child: Text(
+                      _splash,
+                      style: _letters(18, 600, context.colors.onPanel).copyWith(
+                        // An edge, to read it on the letters under it.
+                        shadows: [
+                          for (var i = 0; i < 8; i++)
+                            Shadow(
+                              color: context.colors.panel,
+                              offset: Offset.fromDirection(i * pi / 4, 2),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
