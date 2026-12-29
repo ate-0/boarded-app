@@ -129,6 +129,9 @@ The arrows, the keyboard and a tap in the clean show play the next animation, an
 changes, sounds and buttons; slides without any are drawn once, like PDF pages. Sounds stop when the presentation is closed
 or Boarded is out of sight. Videos are not played.
 
+Slides with a set time go on by themselves in the clean show only (`SlidePaneState._byThemselves`). A touch, to write or to zoom,
+holds the slide; the next tap or click on the clicker sets the show going again.
+
 Text that must fit its box is made smaller until it does. pptxed also makes it smaller, down to 40 %, when a table or a
 chart lies on part of it; PowerPoint leaves that part hidden. Pictures do not count: they are often see through, like
 the writing in a saved copy.

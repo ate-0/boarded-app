@@ -103,6 +103,8 @@ void main() {
   Future<(SlideSession, _Heard)> pump(
     WidgetTester tester, {
     bool clean = false,
+    Deck? deck,
+    Tool tool = Tool.hand,
   }) async {
     final heard = _Heard();
     final session = (await tester.runAsync(() async {
@@ -112,7 +114,7 @@ void main() {
       await File(path).writeAsBytes(List.generate(100, (i) => i));
       return SlideSession.open(
         path,
-        opener: (_) async => SlideSource.of(_deck),
+        opener: (_) async => SlideSource.of(deck ?? _deck),
         notes: MemoryPdfNotesStore(),
         sounds: heard,
       );
@@ -125,7 +127,7 @@ void main() {
         home: Scaffold(
           body: SlidePane(
             session: session,
-            tools: ToolController()..choose(Tool.hand),
+            tools: ToolController()..choose(tool),
             selection: Selection(),
             edits: EditRequests(),
             clean: clean,
@@ -187,6 +189,67 @@ void main() {
     await tester.pumpAndSettle();
     expect((session.current, await blue(tester, 2)), (0, 0));
     await tester.runAsync(session.close);
+  });
+
+  group('slides with a set time', () {
+    final timed = Deck(
+      size: _deck.size,
+      images: const {},
+      loops: true,
+      slides: const [
+        SlideModel(elements: [], after: 1000),
+        SlideModel(elements: [], after: 1000),
+      ],
+    );
+    const second = Duration(milliseconds: 1010);
+
+    /// Closed, it stays where it is.
+    Future<void> close(WidgetTester tester, SlideSession session) async {
+      final last = session.current;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(second * 3);
+      expect(session.current, last);
+    }
+
+    testWidgets('go on by themselves in the clean show, and start again', (
+      tester,
+    ) async {
+      final (session, _) = await pump(tester, clean: true, deck: timed);
+      await tester.pump(second);
+      expect(session.current, 1);
+      await tester.pump(second);
+      expect(session.current, 0);
+      await close(tester, session);
+    });
+
+    testWidgets('wait for a tap while the buttons are there', (tester) async {
+      final (session, _) = await pump(tester, deck: timed);
+      await tester.pump(second * 3);
+      expect(session.current, 0);
+    });
+
+    testWidgets('stay where someone writes, until a tap', (tester) async {
+      final (session, _) = await pump(
+        tester,
+        clean: true,
+        deck: timed,
+        tool: Tool.pen,
+      );
+      final pen = await tester.startGesture(const ui.Offset(200, 300));
+      await pen.moveBy(const ui.Offset(150, 0));
+      await tester.pump(second * 2);
+      expect(session.current, 0);
+      await pen.moveBy(const ui.Offset(150, 0));
+      await pen.up();
+      await tester.pump(second * 3);
+      expect((session.current, session.itemsOn(0).length), (0, 1));
+      await tester.tapAt(const ui.Offset(400, 400));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(session.current, 1);
+      await tester.pump(second);
+      expect(session.current, 0);
+      await close(tester, session);
+    });
   });
 
   testWidgets('clean show: taps play triggers, sounds and music, or go on', (

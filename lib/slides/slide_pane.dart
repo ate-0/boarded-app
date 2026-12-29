@@ -72,10 +72,29 @@ class SlidePane extends StatefulWidget {
 class SlidePaneState extends State<SlidePane> {
   late _SlideBackground _background = _SlideBackground(widget.session);
 
-  /// Out of sight, there is silence.
+  /// Out of sight, there is silence, and the slides wait.
   late final AppLifecycleListener _outOfSight = AppLifecycleListener(
-    onPause: () => widget.session.player?.stopSounds(),
+    onPause: () {
+      widget.session.player?.stopSounds();
+      _byThemselves(false);
+    },
+    onRestart: () => _byThemselves(true),
   );
+
+  /// Whether slides with a set time go on by themselves: only in the clean
+  /// show, and not from a slide someone touched, to write on it say. A tap or
+  /// a clicker sets the show going again.
+  void _byThemselves(bool on) =>
+      widget.session.player?.onTimeUp = on && widget.clean ? _timeUp : null;
+
+  void _timeUp() {
+    final s = widget.session;
+    if (s.current < s.count - 1) {
+      s.goTo(s.current + 1);
+    } else if (s.player!.deck.loops) {
+      s.goTo(0);
+    }
+  }
 
   @override
   void initState() {
@@ -88,13 +107,15 @@ class SlidePaneState extends State<SlidePane> {
     session
       ..addListener(_slideChanged)
       ..player?.show(session.current);
+    _byThemselves(true);
     _fitSoon();
   }
 
   void _leave(SlideSession session) {
     session
       ..removeListener(_slideChanged)
-      ..player?.stopSounds();
+      ..player?.stopSounds()
+      ..player?.onTimeUp = null;
     _background.dispose();
   }
 
@@ -105,6 +126,8 @@ class SlidePaneState extends State<SlidePane> {
       _leave(oldWidget.session);
       _background = _SlideBackground(widget.session);
       _show(widget.session);
+    } else if (oldWidget.clean != widget.clean) {
+      _byThemselves(true);
     }
   }
 
@@ -123,11 +146,15 @@ class SlidePaneState extends State<SlidePane> {
   void _slideChanged() {
     // What was chosen lies on the slide just left.
     widget.selection.clear();
+    _byThemselves(true);
     setState(() {});
   }
 
   /// The next animation or slide ([by] 1), or back again ([by] -1).
-  void turnSlide(int by) => widget.session.step(by);
+  void turnSlide(int by) {
+    widget.session.step(by);
+    _byThemselves(true);
+  }
 
   /// A quick tap on the slide: something of the slide's own, or (clean show)
   /// the next animation or slide. True when it was used.
@@ -137,7 +164,10 @@ class SlidePaneState extends State<SlidePane> {
         widget.clean ||
         tool == Tool.hand ||
         (tool == Tool.select && !_onWriting(screen));
-    if (mayFollow && _tappedSlide(screen)) return true;
+    if (mayFollow && _tappedSlide(screen)) {
+      _byThemselves(true);
+      return true;
+    }
     if (widget.clean) {
       turnSlide(1);
       return true;
@@ -229,7 +259,10 @@ class SlidePaneState extends State<SlidePane> {
               viewport: session.viewport,
               tools: widget.tools,
               images: widget.images,
-              onTouched: widget.onTouched,
+              onTouched: () {
+                _byThemselves(false);
+                return widget.onTouched?.call() ?? false;
+              },
               selection: widget.selection,
               edits: widget.edits,
               background: _background,
