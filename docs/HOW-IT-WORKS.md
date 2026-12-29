@@ -126,8 +126,9 @@ width.
 
 The arrows, the keyboard and a tap in the clean show play the next animation, and turn the slide when all were played
 (`SlideSession.step`). Going back takes one animation away at a time. pptxed's `SlidePlayer` runs the animations, slide
-changes, sounds and buttons; slides without any are drawn once, like PDF pages. Sounds stop when the presentation is closed
-or Boarded is out of sight. Videos are not played.
+changes, sounds, videos and buttons; slides without any are drawn once, like PDF pages. Sounds and videos stop when the
+presentation is closed or Boarded is out of sight. A video plays under the slide (`SlideVideoLayer`), which is left open there,
+so writing on it stays on top.
 
 Slides with a set time go on by themselves in the clean show only (`SlidePaneState._byThemselves`). A touch, to write or to zoom,
 holds the slide; the next tap or click on the clicker sets the show going again.

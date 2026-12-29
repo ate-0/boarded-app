@@ -13,6 +13,8 @@ class SlideSource extends SlideDeck implements DocumentSource {
   /// Throws a `SlideFileException` when it cannot be shown.
   static Future<SlideSource> open(String path) async {
     final bytes = await File(path).readAsBytes();
-    return SlideSource.of(await Isolate.run(() => parsePptx(bytes)));
+    return SlideSource.of(
+      await Isolate.run(() => parsePptx(bytes, path: path)),
+    );
   }
 }

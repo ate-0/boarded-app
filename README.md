@@ -72,7 +72,8 @@ PowerPoint shapes: the ECMA-376 preset shape definitions as shipped by [Apache P
 (Apache License 2.0). Slide fonts the device does not have are drawn with free fonts made to the same widths
 (SIL Open Font License): [Carlito](https://github.com/googlefonts/carlito) for Calibri,
 [Liberation](https://github.com/liberationfonts/liberation-fonts) Sans, Serif and Mono for Arial, Times New Roman and
-Courier New, [Caladea](https://github.com/huertatipografica/Caladea) for Cambria. Reading `.pptx`: [archive](https://pub.dev/packages/archive) and [xml](https://pub.dev/packages/xml).
+Courier New, [Caladea](https://github.com/huertatipografica/Caladea) for Cambria. Videos in slides:
+[video_player](https://pub.dev/packages/video_player) and [video_player_win](https://pub.dev/packages/video_player_win), BSD License. Reading `.pptx`: [archive](https://pub.dev/packages/archive) and [xml](https://pub.dev/packages/xml).
 
 
 ## Trivia

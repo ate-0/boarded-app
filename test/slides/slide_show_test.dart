@@ -41,6 +41,45 @@ class _Heard implements SlideSounds, SlideSound {
   Future<void> dispose() async {}
 }
 
+/// Plays nothing: a video whose picture is gray, from when it is told.
+class _Film implements SlideVideos, SlideVideo {
+  final List<String> log = [];
+  late VoidCallback _onShow;
+
+  void show() {
+    picture = const ColoredBox(color: Color(0xFF808080));
+    _onShow();
+  }
+
+  @override
+  Widget? picture;
+  @override
+  double get aspectRatio => 1;
+  @override
+  void prepare(Deck deck, SlideMedia media) {}
+  @override
+  SlideVideo start(
+    Deck deck,
+    SlideMedia media, {
+    Duration from = Duration.zero,
+    VoidCallback? onShow,
+    VoidCallback? onEnd,
+  }) {
+    log.add(media.sound);
+    _onShow = onShow!;
+    return this;
+  }
+
+  @override
+  void pause() => log.add('paused');
+  @override
+  void resume() => log.add('on');
+  @override
+  void stop() => log.add('stopped');
+  @override
+  Future<void> dispose() async {}
+}
+
 const _emu = 914400.0; // an inch
 
 SlideElement _square(int id, {SlideLink? link}) => ShapeElement(
@@ -105,6 +144,7 @@ void main() {
     bool clean = false,
     Deck? deck,
     Tool tool = Tool.hand,
+    SlideVideos? videos,
   }) async {
     final heard = _Heard();
     final session = (await tester.runAsync(() async {
@@ -117,6 +157,7 @@ void main() {
         opener: (_) async => SlideSource.of(deck ?? _deck),
         notes: MemoryPdfNotesStore(),
         sounds: heard,
+        videos: videos ?? _Film(),
       );
     }))!;
     tester.view.physicalSize = const ui.Size(800, 600);
@@ -188,6 +229,60 @@ void main() {
     await tester.tap(button('prev'));
     await tester.pumpAndSettle();
     expect((session.current, await blue(tester, 2)), (0, 0));
+    await tester.runAsync(session.close);
+  });
+
+  testWidgets('a video plays in its place, under the writing', (tester) async {
+    final film = _Film();
+    final (session, _) = await pump(
+      tester,
+      clean: true,
+      tool: Tool.pen,
+      videos: film,
+      deck: Deck(
+        size: _deck.size,
+        images: const {},
+        slides: [
+          SlideModel(
+            elements: [
+              _square(5),
+              const PictureElement(
+                id: 6,
+                box: ui.Rect.fromLTWH(6 * _emu, 0, _emu, _emu),
+                image: '',
+              ),
+            ],
+            media: const {6: SlideMedia('film', video: true)},
+          ),
+          const SlideModel(elements: []),
+        ],
+      ),
+    );
+    expect(await blue(tester, 6), 0);
+    await tester.tapAt(_at(6));
+    await tester.pumpAndSettle();
+    expect(film.log, ['film']);
+    expect(session.current, 0);
+    film.show();
+    await tester.pumpAndSettle();
+    expect(await blue(tester, 6), closeTo(0.5, 0.01)); // gray
+    expect(await blue(tester, 5), 1);
+
+    // A line of the pen right across it.
+    final pen = await tester.startGesture(_at(6) - const ui.Offset(20, 0));
+    for (var i = 0; i < 8; i++) {
+      await pen.moveBy(const ui.Offset(5, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await pen.up();
+    await tester.pumpAndSettle();
+    expect(session.content.items, hasLength(1));
+    expect(await blue(tester, 6), greaterThan(0.8)); // the ink
+
+    await tester.tap(find.byKey(const ValueKey('slides-show-buttons')));
+    session.goTo(1);
+    await tester.pumpAndSettle();
+    expect(film.log.last, 'stopped');
     await tester.runAsync(session.close);
   });
 

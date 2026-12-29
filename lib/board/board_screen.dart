@@ -306,7 +306,7 @@ class _BoardScreenState extends State<BoardScreen> {
         title: const Text('PowerPoint in Boarded'),
         content: const Text(
           'Boarded draws the slides itself. This is experimental: some slides '
-          'may not look exactly as in PowerPoint. Videos are not played.',
+          'may not look exactly as in PowerPoint.',
         ),
         actions: [
           FilledButton(

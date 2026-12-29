@@ -242,21 +242,48 @@ class SlidePaneState extends State<SlidePane> {
           child: ColoredBox(
             key: const ValueKey('slide-pane'),
             color: BoardedColors.aroundPages,
-            child: DrawingSurface(
-              key: ObjectKey(session.content),
-              content: session.content,
-              viewport: session.viewport,
-              tools: widget.tools,
-              images: widget.images,
-              onTouched: () {
-                _byThemselves(false);
-                return widget.onTouched?.call() ?? false;
-              },
-              selection: widget.selection,
-              edits: widget.edits,
-              background: _background,
-              geometry: widget.geometry,
-              onTap: _tapped,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Under the slide, which is open where one plays: writing on a
+                // video stays on it.
+                if (session.player case final player?)
+                  ListenableBuilder(
+                    listenable: session.viewport,
+                    builder: (context, video) => Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: Rect.fromPoints(
+                            session.viewport.toScreen(
+                              session.slideRect.topLeft,
+                            ),
+                            session.viewport.toScreen(
+                              session.slideRect.bottomRight,
+                            ),
+                          ),
+                          child: video!,
+                        ),
+                      ],
+                    ),
+                    child: SlideVideoLayer(player: player),
+                  ),
+                DrawingSurface(
+                  key: ObjectKey(session.content),
+                  content: session.content,
+                  viewport: session.viewport,
+                  tools: widget.tools,
+                  images: widget.images,
+                  onTouched: () {
+                    _byThemselves(false);
+                    return widget.onTouched?.call() ?? false;
+                  },
+                  selection: widget.selection,
+                  edits: widget.edits,
+                  background: _background,
+                  geometry: widget.geometry,
+                  onTap: _tapped,
+                ),
+              ],
             ),
           ),
         ),

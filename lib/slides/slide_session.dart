@@ -32,6 +32,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
     required this._hadNotes,
     required PdfBudget budget,
     SlideSounds? sounds,
+    SlideVideos? videos,
   }) : pages = PdfPageImages(
          source,
          budgetBytes: budget.bytes,
@@ -50,6 +51,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
            fonts: fonts,
            onlyMoving: true,
            sounds: sounds,
+           videos: videos,
          ),
          _ => null,
        } {
@@ -66,6 +68,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
     required PdfNotesStore notes,
     PdfBudget budget = PdfBudget.unknown,
     SlideSounds? sounds,
+    SlideVideos? videos,
   }) async {
     final id = await pdfFingerprint(path);
     final source = await opener(path);
@@ -109,6 +112,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
       hadNotes: saved != null,
       budget: budget,
       sounds: sounds,
+      videos: videos,
     );
   }
 
@@ -123,7 +127,7 @@ class SlideSession extends ChangeNotifier implements OpenDocument {
   @override
   final ZoomPan viewport;
 
-  /// Runs its animations, slide changes, sounds and buttons.
+  /// Runs its animations, slide changes, sounds, videos and buttons.
   final SlidePlayer? player;
 
   /// Slides always open fitted.

@@ -6,6 +6,7 @@ import '../widgets/controls.dart';
 typedef Credit = ({String name, String what, String licence, String url});
 
 const _mit = 'MIT License';
+const _bsd = 'BSD 3-Clause License';
 const _apache = 'Apache License 2.0';
 const _openFont = 'SIL Open Font License 1.1';
 
@@ -44,7 +45,7 @@ const List<Credit> credits = [
   (
     name: 'PDFium',
     what: 'Draws PDFs',
-    licence: 'BSD 3-Clause License, $_apache',
+    licence: '$_bsd, $_apache',
     url: 'https://pdfium.googlesource.com/pdfium/',
   ),
   (
@@ -82,6 +83,18 @@ const List<Credit> credits = [
     what: 'Slide letters in place of Cambria',
     licence: _openFont,
     url: 'https://github.com/huertatipografica/Caladea',
+  ),
+  (
+    name: 'video_player',
+    what: 'Plays the videos in PowerPoints',
+    licence: _bsd,
+    url: 'https://pub.dev/packages/video_player',
+  ),
+  (
+    name: 'video_player_win',
+    what: 'The same on Windows',
+    licence: _bsd,
+    url: 'https://pub.dev/packages/video_player_win',
   ),
   (
     name: 'archive',
