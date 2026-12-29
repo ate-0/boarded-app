@@ -25,26 +25,51 @@ class SymbolIcon extends StatelessWidget {
   );
 }
 
-/// The dark rounded container used for every floating control.
+/// What every bar of buttons lies on: the main bar and the small ones.
+class BarSurface extends StatelessWidget {
+  const BarSurface({super.key, required this.child});
+
+  static final corners = BorderRadius.circular(14);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.panel,
+    elevation: 3,
+    shadowColor: BoardedColors.barShadow,
+    borderRadius: corners,
+    child: child,
+  );
+}
+
+/// A small bar of buttons (zoom, undo, pages), or with [panel] the card of a
+/// tool's settings.
 class Pill extends StatelessWidget {
   const Pill({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    this.panel = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final bool panel;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.panel,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: thinEdge(context),
-    ),
-    child: Padding(padding: padding, child: child),
-  );
+  Widget build(BuildContext context) {
+    final inside = Padding(padding: padding, child: child);
+    if (!panel) return BarSurface(child: inside);
+    return Material(
+      color: context.colors.panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: thinEdge(context),
+      ),
+      child: inside,
+    );
+  }
 }
 
 /// An icon button for the dark controls; dimmed when [onPressed] is null.
@@ -88,7 +113,7 @@ class ZoomPill extends StatelessWidget {
       label: 'Zoom',
       button: onReset != null,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BarSurface.corners,
         onTap: onReset,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),

@@ -59,11 +59,7 @@ class Toolbar extends StatelessWidget {
         ToolTint(colour.withValues(alpha: 1), shading, onLight: onLight);
     return ListenableBuilder(
       listenable: tools,
-      builder: (context, _) => Material(
-        color: context.colors.panel,
-        elevation: 3,
-        shadowColor: BoardedColors.barShadow,
-        borderRadius: BorderRadius.circular(14),
+      builder: (context, _) => BarSurface(
         child: SizedBox(
           width: _flat ? null : width,
           height: _flat ? width : null,

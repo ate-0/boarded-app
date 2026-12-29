@@ -12,6 +12,7 @@ class ToolPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pill(
+    panel: true,
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     child: SizedBox(
       width: width,

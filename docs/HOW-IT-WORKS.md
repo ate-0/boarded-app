@@ -177,7 +177,7 @@ also saves a picture of each. Version 0.8.0 also had an Android, a Windows and a
 | Drawing surface | Board, PDF, PowerPoint | Good |
 | Tool window frame | The five windows | Good |
 | Card of the panels (`panel_parts.dart`), colour rows (`style_controls.dart`) | All tool panels | Good |
-| Button strip (`Pill` in `widgets/controls.dart`) | Zoom, undo, page buttons | Good |
+| What bars of buttons lie on (`BarSurface`, `Pill` in `widgets/controls.dart`) | Main bar, zoom, undo, page buttons | Good. One colour and shadow; the tool panels have a thin line instead |
 | Open file (`OpenDocument`) | PDF and PowerPoint | Good |
 | Look of the page button (`PagePill`) and its popup (`PagesPopup`) | Board and PDF | Good. What the arrows and a tap on a picture do differs, and stays apart |
 | Colours (`theme.dart`) | All controls | Good. Buttons are blue and white; red only confirms a deletion (`confirmDelete`) |

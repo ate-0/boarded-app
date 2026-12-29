@@ -20,6 +20,7 @@ class EraserPanel extends StatelessWidget {
     builder: (context, _) {
       final mode = tools.eraserMode, size = tools.eraserSizeOf(mode);
       return Pill(
+        panel: true,
         padding: const EdgeInsets.all(6),
         child: IntrinsicWidth(
           child: Column(
@@ -129,6 +130,7 @@ class SelectPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pill(
+    panel: true,
     padding: const EdgeInsets.all(6),
     child: Row(
       mainAxisSize: MainAxisSize.min,
