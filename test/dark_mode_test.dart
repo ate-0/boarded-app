@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:boarded/app.dart';
-import 'package:boarded/look/look.dart';
 import 'package:boarded/pdf/pdf_library.dart';
 import 'package:boarded/pdf/pdf_notes_store.dart';
 import 'package:boarded/storage/board_store.dart';
@@ -117,8 +116,8 @@ Future<ui.Image> _picture(WidgetTester tester) async {
   ))!;
 }
 
-ColorScheme _colours(WidgetTester tester) =>
-    Theme.of(tester.element(find.byType(Scaffold))).colorScheme;
+PanelColors _colours(WidgetTester tester) =>
+    tester.element(find.byType(Scaffold)).colors;
 
 void main() {
   setUpAll(() async {
@@ -134,17 +133,17 @@ void main() {
   testWidgets('dark mode changes the app at once and is kept', (tester) async {
     final settings = MemorySettingsStore({'showSpeed': false});
     await _pump(tester, settings);
-    expect(_colours(tester).brightness, Brightness.dark);
+    expect(_colours(tester), PanelColors.dark);
 
     await _tap(tester, 'actions-handle');
     await _tap(tester, 'tab-settings');
     await _tap(tester, 'dark-mode');
-    expect(_colours(tester).brightness, Brightness.light);
+    expect(_colours(tester), PanelColors.light);
     expect(settings.values['showSpeed'], false, reason: 'the others stay');
 
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, settings);
-    expect(_colours(tester).brightness, Brightness.light);
+    expect(_colours(tester), PanelColors.light);
   });
 
   test('settings of other versions, or broken ones, start dark', () {
@@ -352,44 +351,41 @@ void main() {
     });
   }
 
-  test('all words can be read: 4.5 to 1, the rule for small letters', () {
-    for (final dark in [true, false]) {
-      final c = boardedTheme(dark: dark).colorScheme;
+  // The dark colours are Boarded's own from the concept; the owner chose them.
+  test(
+    'light: all words can be read, 4.5 to 1, the rule for small letters',
+    () {
+      const c = PanelColors.light;
       for (final (back, words) in [
-        for (final back in [
-          c.surface,
-          c.surfaceContainerLowest,
-          c.surfaceContainer,
-          c.surfaceContainerHighest,
-        ])
-          (back, [c.onSurface, c.onSurfaceVariant, c.secondary, c.error]),
-        (c.primary, [c.onPrimary]),
-        (c.primaryContainer, [c.onPrimaryContainer]),
-        (c.secondaryContainer, [c.onSecondaryContainer, c.error]),
-        (c.inverseSurface, [c.onInverseSurface, c.inversePrimary]),
-        (deleteRed, [c.onPrimary]),
+        for (final back in [c.panel, c.panelRaised, c.panelSunken])
+          (back, [c.onPanel, c.onPanelMuted, c.accent, c.alert, c.alertText]),
+        (c.chosenShape, [c.onPanel]),
+        (c.operatorKey, [c.onPanel, c.alert]),
+        (c.accent, [Colors.white]),
+        (BoardedColors.button, [Colors.white]),
+        (deleteRed, [Colors.white]),
       ]) {
         for (final word in words) {
           expect(
             _contrast(word, back),
             greaterThanOrEqualTo(4.5),
-            reason: '${_name(dark)}: $word on $back',
+            reason: '$word on $back',
           );
         }
       }
-    }
-  });
+    },
+  );
 
-  test('controls take their colors from the look, not fixed ones', () {
+  test('controls take their colors from the theme, not fixed ones', () {
     // What lies on the page, or is a thing of its own (a die, a PDF badge).
     const allowed = [
       'lib/theme.dart',
-      'lib/look/',
       'lib/drawing/',
       'lib/geometry/',
       'lib/slides/',
       'lib/pdf/pdf_background.dart',
       'lib/pdf/pdf_picker.dart',
+      'lib/pdf/pdf_scroll_bar.dart',
       'lib/pdf/pdf_source.dart',
       'lib/board/background_panel.dart',
       'lib/board/page_background.dart',
@@ -399,7 +395,9 @@ void main() {
       'lib/tools/panels/colour_picker.dart',
       'lib/more/dice_window.dart',
     ];
-    final fixed = RegExp(r'Color\(0x|(?<!Boarded)Colors\.(?!transparent)');
+    final fixed = RegExp(
+      r'Color\(0x|(?<!Boarded)Colors\.(?!transparent|white)',
+    );
     for (final file in Directory('lib').listSync(recursive: true)) {
       final path = file.path.replaceAll(r'\', '/');
       // Not the copies a folder sync leaves ("theme (conflict ...).dart").

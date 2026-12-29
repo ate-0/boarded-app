@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/items.dart';
 import '../../drawing/solids.dart';
-import '../../look/controls.dart';
-import '../../look/look.dart';
+import '../../theme.dart';
 import '../../widgets/controls.dart';
 import '../tool.dart';
 import 'panel_parts.dart';
@@ -162,13 +161,28 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Choice(
-      chosen: chosen,
-      onTap: onTap,
-      height: 32,
-      child: (ink) => Text(
-        label,
-        style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w600),
+    child: Semantics(
+      button: true,
+      selected: chosen,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: chosen ? context.colors.panelRaised : null,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: chosen ? context.colors.accent : context.colors.onPanel,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -192,7 +206,7 @@ class _GroupHeader extends StatelessWidget {
     expanded: open,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Corners.choice),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
         child: Row(
@@ -200,7 +214,8 @@ class _GroupHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 group.label,
-                style: const TextStyle(
+                style: TextStyle(
+                  color: context.colors.onPanel,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -231,15 +246,31 @@ class _ShapeCell extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Choice(
-    chosen: chosen,
-    onTap: onTap,
-    tooltip: shape.label,
-    width: 44,
-    height: 40,
-    child: (ink) => CustomPaint(
-      size: const Size(28, 24),
-      painter: ItemPicture(shapeIcon(shape, ink)),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: chosen,
+    label: shape.label,
+    child: Tooltip(
+      message: shape.label,
+      excludeFromSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 44,
+          height: 40,
+          decoration: BoxDecoration(
+            color: chosen ? context.colors.chosenShape : null,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Center(
+            child: CustomPaint(
+              size: const Size(28, 24),
+              painter: ItemPicture(shapeIcon(shape, context.colors.onPanel)),
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

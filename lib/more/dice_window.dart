@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../look/look.dart';
+import '../theme.dart';
 import 'floating_window.dart';
 
 /// One to three dice, rolled with a short tumble, and their total.
@@ -60,10 +60,7 @@ class _DiceWindowState extends State<DiceWindow> {
         children: [
           Text(
             'Dice',
-            style: TextStyle(
-              color: context.colors.onSurfaceVariant,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: context.colors.onPanelMuted, fontSize: 13),
           ),
           const SizedBox(width: 10),
           for (var n = 1; n <= 3; n++)
@@ -76,9 +73,12 @@ class _DiceWindowState extends State<DiceWindow> {
                   label: '$n',
                   height: 32,
                   fontSize: 15,
-                  tone: _values.length == n
-                      ? ButtonTone.main
-                      : ButtonTone.plain,
+                  colour: _values.length == n
+                      ? context.colors.accent
+                      : context.colors.panelRaised,
+                  textColour: _values.length == n
+                      ? Colors.white
+                      : context.colors.onPanel,
                   onTap: () => _count(n),
                 ),
               ),
@@ -107,7 +107,8 @@ class _DiceWindowState extends State<DiceWindow> {
               ? Text(
                   'Total ${_values.reduce((a, b) => a + b)}',
                   key: const ValueKey('dice-total'),
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: context.colors.onPanel,
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                   ),
@@ -118,7 +119,8 @@ class _DiceWindowState extends State<DiceWindow> {
       WindowButton(
         key: const ValueKey('dice-roll'),
         label: 'Roll',
-        tone: ButtonTone.main,
+        colour: context.colors.accent,
+        textColour: Colors.white,
         onTap: _rolling ? null : _roll,
       ),
     ],

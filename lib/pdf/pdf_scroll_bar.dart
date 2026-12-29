@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'pdf_session.dart';
-import '../look/controls.dart';
-import '../look/look.dart';
 
 /// A scroll bar for a PDF's pages (the pane zooms and moves freely, so it is
 /// not a list with a built-in one). Drag the thumb to move through the PDF; a
@@ -142,10 +140,7 @@ class _PdfScrollBarState extends State<PdfScrollBar> {
                       width: thick,
                       margin: const EdgeInsets.only(right: 4),
                       decoration: BoxDecoration(
-                        // Seen on the gray around the pages and on a page.
-                        color: context.colors.outline.withValues(
-                          alpha: _dragging ? 1 : 0.75,
-                        ),
+                        color: Color(_dragging ? 0xB3202124 : 0x73202124),
                         borderRadius: BorderRadius.circular(5),
                       ),
                     ),
@@ -180,16 +175,17 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainer,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Corners.pill),
-      side: edgeOf(context),
-    ),
+    color: const Color(0xE6202124),
+    borderRadius: BorderRadius.circular(18),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );

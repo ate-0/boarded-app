@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../platform.dart';
-import '../look/look.dart';
+import '../theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/pages_popup.dart';
 
@@ -110,7 +110,7 @@ class _GoToPageState extends State<_GoToPage> {
 
   @override
   Widget build(BuildContext context) {
-    const words = TextStyle(fontSize: 15);
+    final words = TextStyle(color: context.colors.onPanel, fontSize: 15);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -119,7 +119,7 @@ class _GoToPageState extends State<_GoToPage> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text('Go to page', style: words),
+            Text('Go to page', style: words),
             SizedBox(
               width: 80,
               child: TextField(
@@ -135,9 +135,9 @@ class _GoToPageState extends State<_GoToPage> {
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
-                  fillColor: context.colors.surfaceContainerHighest,
+                  fillColor: context.colors.panelRaised,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Corners.choice),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
@@ -155,7 +155,7 @@ class _GoToPageState extends State<_GoToPage> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               _problem!,
-              style: TextStyle(color: context.colors.error, fontSize: 13),
+              style: TextStyle(color: context.colors.alertText, fontSize: 13),
             ),
           ),
       ],

@@ -1,9 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
-import '../look/look.dart';
 import '../theme.dart';
+import '../tools/toolbar.dart';
 import '../widgets/controls.dart';
 import 'boarded_logo.dart';
 
@@ -90,13 +89,15 @@ class ActionsDrawer extends StatelessWidget {
   /// Slides in from the left (the main bar is on the right).
   final bool left;
 
+  static const _corner = Radius.circular(18);
+
   @override
   Widget build(BuildContext context) => Drawer(
     width: 320,
     shape: RoundedRectangleBorder(
       borderRadius: left
-          ? BorderRadius.horizontal(right: Radius.circular(Corners.side))
-          : BorderRadius.horizontal(left: Radius.circular(Corners.side)),
+          ? const BorderRadius.horizontal(right: _corner)
+          : const BorderRadius.horizontal(left: _corner),
     ),
     child: SafeArea(
       child: DefaultTabController(
@@ -104,12 +105,12 @@ class ActionsDrawer extends StatelessWidget {
         child: Column(
           children: [
             TabBar(
-              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-              labelColor: context.colors.onSurface,
-              unselectedLabelColor: context.colors.onSurfaceVariant,
-              indicatorColor: context.colors.secondary,
-              dividerColor: context.colors.outlineVariant,
-              tabs: const [
+              labelPadding: EdgeInsets.symmetric(horizontal: 4),
+              labelColor: context.colors.onPanel,
+              unselectedLabelColor: context.colors.onPanelMuted,
+              indicatorColor: context.colors.accent,
+              dividerColor: context.colors.panelRaised,
+              tabs: [
                 Tab(key: ValueKey('tab-actions'), text: 'Quick actions'),
                 Tab(key: ValueKey('tab-debug'), text: 'Debug'),
                 Tab(key: ValueKey('tab-settings'), text: 'Settings'),
@@ -145,8 +146,13 @@ class ActionsDrawer extends StatelessWidget {
   );
 }
 
-const _titleStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
-const _detailStyle = TextStyle(fontSize: 13);
+TextStyle _titleStyle(BuildContext context) => TextStyle(
+  color: context.colors.onPanel,
+  fontSize: 16,
+  fontWeight: FontWeight.w600,
+);
+TextStyle _detailStyle(BuildContext context) =>
+    TextStyle(color: context.colors.onPanelMuted, fontSize: 13);
 
 /// Where a file opens: on the whole screen, or on one side of the board.
 enum OpenPlace { left, whole, right }
@@ -166,12 +172,13 @@ class OpenRow extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('PDF or PPTX', style: _titleStyle),
+        Text('PDF or PPTX', style: _titleStyle(context)),
         const SizedBox(height: 8),
         Row(
           spacing: 6,
           children: [
             _button(
+              context,
               OpenPlace.left,
               'action-split-right',
               'File on the left, board on the right',
@@ -182,13 +189,18 @@ class OpenRow extends StatelessWidget {
             ),
             Expanded(
               child: _button(
+                context,
                 OpenPlace.whole,
                 'action-pdf-mode',
                 'Open on the whole screen',
-                (ink) => Text('Open', style: _titleStyle.copyWith(color: ink)),
+                (ink) => Text(
+                  'Open',
+                  style: _titleStyle(context).copyWith(color: ink),
+                ),
               ),
             ),
             _button(
+              context,
               OpenPlace.right,
               'action-split-left',
               'File on the right, board on the left',
@@ -201,20 +213,40 @@ class OpenRow extends StatelessWidget {
   );
 
   Widget _button(
+    BuildContext context,
     OpenPlace to,
     String key,
     String name,
     Widget Function(Color ink) child,
-  ) => Choice(
-    key: ValueKey(key),
-    chosen: to == place,
-    onTap: () => onOpen(to),
-    tooltip: name,
-    width: to == OpenPlace.whole ? null : 64,
-    height: 48,
-    edge: true,
-    child: child,
-  );
+  ) {
+    final chosen = to == place;
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      selected: chosen,
+      label: name,
+      child: Tooltip(
+        message: name,
+        excludeFromSemantics: true,
+        child: InkWell(
+          key: ValueKey(key),
+          onTap: () => onOpen(to),
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            width: to == OpenPlace.whole ? null : 64,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: chosen ? colors.panelRaised : null,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: chosen ? colors.accent : colors.line),
+            ),
+            child: child(chosen ? colors.accent : colors.onPanel),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A switch in the Settings tab.
@@ -234,61 +266,40 @@ class SettingSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SwitchListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-    title: Text(title, style: _titleStyle),
-    subtitle: Text(subtitle, style: _detailStyle),
+    title: Text(title, style: _titleStyle(context)),
+    subtitle: Text(subtitle, style: _detailStyle(context)),
     value: value,
     onChanged: onChanged,
   );
 }
 
-/// One of a few options in the Settings tab, all of them in view.
-class SettingChoice<T> extends StatelessWidget {
-  const SettingChoice({
+/// Settings: "Main bar place", left, right or bottom.
+class BarPlaceSetting extends StatelessWidget {
+  const BarPlaceSetting({
     super.key,
-    required this.title,
-    required this.options,
-    required this.value,
+    required this.place,
     required this.onChanged,
   });
 
-  final String title;
-
-  /// Of each option: its value, its key and its name.
-  final List<(T, String, String)> options;
-  final T value;
-  final ValueChanged<T> onChanged;
+  final BarPlace place;
+  final ValueChanged<BarPlace> onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: _titleStyle),
-        const SizedBox(height: 8),
-        Row(
-          spacing: 6,
-          children: [
-            for (final (option, key, name) in options)
-              Expanded(
-                child: Choice(
-                  key: ValueKey(key),
-                  chosen: option == value,
-                  onTap: () => onChanged(option),
-                  height: 40,
-                  edge: true,
-                  child: (ink) => FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      name,
-                      style: TextStyle(color: ink, fontSize: 13),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+    title: Text('Main bar place', style: _titleStyle(context)),
+    trailing: DropdownButton<BarPlace>(
+      key: const ValueKey('bar-place'),
+      value: place,
+      dropdownColor: context.colors.panelRaised,
+      iconEnabledColor: context.colors.onPanel,
+      style: Theme.of(context).textTheme.bodyLarge!
+          .copyWith(color: context.colors.onPanel),
+      items: [
+        for (final p in BarPlace.values)
+          DropdownMenuItem(value: p, child: Text(p.label)),
       ],
+      onChanged: (p) => onChanged(p!),
     ),
   );
 }
@@ -314,14 +325,12 @@ class _ActionTile extends StatelessWidget {
     opacity: onTap == null ? 0.5 : 1,
     child: ListTile(
       enabled: onTap != null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Corners.choice),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       leading: mirrored
           ? Transform.flip(flipX: true, child: SymbolIcon(icon))
           : SymbolIcon(icon),
-      title: Text(title, style: _titleStyle),
-      subtitle: Text(subtitle, style: _detailStyle),
+      title: Text(title, style: _titleStyle(context)),
+      subtitle: Text(subtitle, style: _detailStyle(context)),
       onTap: onTap,
     ),
   );
@@ -369,13 +378,13 @@ class _SplitDividerState extends State<SplitDivider> {
         },
         child: Container(
           width: widget.width,
-          color: context.colors.surfaceContainerHighest,
+          color: BoardedColors.divider,
           alignment: Alignment.center,
           child: Container(
             width: 4,
             height: 56,
             decoration: BoxDecoration(
-              color: context.colors.outline,
+              color: BoardedColors.handle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),

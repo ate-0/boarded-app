@@ -17,6 +17,7 @@ import '../drawing/page_picture.dart';
 import '../pdf/pdf_session.dart';
 import '../pdf/pdf_source.dart';
 import '../slides/slide_session.dart';
+import '../theme.dart';
 import 'pdf_writer.dart';
 import 'pptx_writer.dart';
 
@@ -213,10 +214,10 @@ Future<void> saveCopy(
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
-  showDialog<void>(
-    context: context,
+  showPopup<void>(
+    context,
     barrierDismissible: false,
-    builder: (context) => const PopScope(
+    (context) => const PopScope(
       canPop: false,
       child: AlertDialog(
         key: ValueKey('saving'),

@@ -1,8 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
-import '../look/look.dart';
+import '../theme.dart';
 import '../widgets/controls.dart';
 import 'tool.dart';
 import 'tool_tint.dart';
@@ -54,18 +53,17 @@ class Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The white pen would not be seen on a light bar.
-    final onLight = context.colors.brightness == Brightness.light;
+    final colors = context.colors;
+    final onLight = !colors.isDark;
     ToolTint tint(Color colour, Map<String, double> shading) =>
         ToolTint(colour.withValues(alpha: 1), shading, onLight: onLight);
     return ListenableBuilder(
       listenable: tools,
       builder: (context, _) => Material(
-        color: context.colors.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Corners.bar),
-          side: edgeOf(context),
-        ),
-        clipBehavior: Clip.antiAlias,
+        color: context.colors.panel,
+        elevation: 3,
+        shadowColor: BoardedColors.barShadow,
+        borderRadius: BorderRadius.circular(14),
         child: SizedBox(
           width: _flat ? null : width,
           height: _flat ? width : null,
@@ -78,8 +76,8 @@ class Toolbar extends StatelessWidget {
               direction: _flat ? Axis.horizontal : Axis.vertical,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _iconTool(Tool.select, 'select', size: selectIconSize),
-                _iconTool(Tool.hand, 'hand'),
+                _iconTool(colors, Tool.select, 'select', size: selectIconSize),
+                _iconTool(colors, Tool.hand, 'hand'),
                 _Rule(flat: _flat),
                 _artTool(Tool.pen, 'pen', tint(tools.penColor, penShading)),
                 _artTool(
@@ -88,11 +86,11 @@ class Toolbar extends StatelessWidget {
                   tint(tools.markerColor, markerShading),
                 ),
                 _artTool(Tool.eraser, 'eraser', null),
-                _iconTool(Tool.text, 'text'),
-                _iconTool(Tool.shapes, 'shapes'),
-                _iconTool(Tool.arrow, 'arrow'),
+                _iconTool(colors, Tool.text, 'text'),
+                _iconTool(colors, Tool.shapes, 'shapes'),
+                _iconTool(colors, Tool.arrow, 'arrow'),
                 _Rule(flat: _flat),
-                _iconTool(Tool.more, 'more'),
+                _iconTool(colors, Tool.more, 'more'),
               ],
             ),
           ),
@@ -101,7 +99,12 @@ class Toolbar extends StatelessWidget {
     );
   }
 
-  Widget _iconTool(Tool tool, String icon, {double size = 24}) {
+  Widget _iconTool(
+    PanelColors colors,
+    Tool tool,
+    String icon, {
+    double size = 24,
+  }) {
     final chosen = tools.tool == tool;
     return _anchored(
       tool,
@@ -113,11 +116,21 @@ class Toolbar extends StatelessWidget {
           width: _flat ? 44 : null,
           height: _flat ? null : 40,
           child: Center(
-            child: ChoiceBox(
-              chosen: chosen,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
               width: 38,
               height: 36,
-              child: (ink) => SymbolIcon(icon, size: size, color: ink),
+              decoration: BoxDecoration(
+                color: chosen ? colors.panelRaised : null,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: SymbolIcon(
+                  icon,
+                  size: size,
+                  color: chosen ? colors.accent : colors.onPanel,
+                ),
+              ),
             ),
           ),
         ),
@@ -216,6 +229,6 @@ class _Rule extends StatelessWidget {
     margin: flat
         ? const EdgeInsets.symmetric(horizontal: 4, vertical: 10)
         : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    color: context.colors.outlineVariant,
+    color: context.colors.line,
   );
 }

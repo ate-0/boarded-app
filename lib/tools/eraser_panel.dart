@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
-import '../look/look.dart';
+import '../theme.dart';
 import '../widgets/controls.dart';
 import 'panels/panel_parts.dart';
 import 'tool.dart';
@@ -21,7 +20,6 @@ class EraserPanel extends StatelessWidget {
     builder: (context, _) {
       final mode = tools.eraserMode, size = tools.eraserSizeOf(mode);
       return Pill(
-        panel: true,
         padding: const EdgeInsets.all(6),
         child: IntrinsicWidth(
           child: Column(
@@ -87,30 +85,36 @@ class _Option extends StatelessWidget {
     selected: chosen,
     label: mode.label,
     excludeSemantics: true,
-    child: Choice(
-      chosen: chosen,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(9),
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: (ink) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            mode.label,
-            style: TextStyle(
-              color: ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: chosen ? context.colors.panelRaised : null,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              mode.label,
+              style: TextStyle(
+                color: chosen ? context.colors.accent : context.colors.onPanel,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            mode.detail,
-            style: TextStyle(
-              color: context.colors.onSurfaceVariant,
-              fontSize: 12,
+            const SizedBox(height: 2),
+            Text(
+              mode.detail,
+              style: TextStyle(
+                color: context.colors.onPanelMuted,
+                fontSize: 12,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -125,7 +129,6 @@ class SelectPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pill(
-    panel: true,
     padding: const EdgeInsets.all(6),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -136,17 +139,38 @@ class SelectPanel extends StatelessWidget {
         ])
           Padding(
             padding: const EdgeInsets.all(2),
-            child: Choice(
-              key: ValueKey('select-mode-${mode.name}'),
-              chosen: tools.selectMode == mode,
-              onTap: () {
-                tools.selectMode = mode;
-                onChosen();
-              },
-              tooltip: mode.label,
-              width: 42,
-              height: 38,
-              child: (ink) => SymbolIcon(icon, color: ink),
+            child: Semantics(
+              button: true,
+              selected: tools.selectMode == mode,
+              child: Tooltip(
+                message: mode.label,
+                child: InkWell(
+                  key: ValueKey('select-mode-${mode.name}'),
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () {
+                    tools.selectMode = mode;
+                    onChosen();
+                  },
+                  child: Container(
+                    width: 42,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: tools.selectMode == mode
+                          ? context.colors.panelRaised
+                          : null,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Center(
+                      child: SymbolIcon(
+                        icon,
+                        color: tools.selectMode == mode
+                            ? context.colors.accent
+                            : context.colors.onPanel,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
       ],

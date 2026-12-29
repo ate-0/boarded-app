@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/item_painter.dart';
 import '../../drawing/items.dart';
-import '../../look/controls.dart';
-import '../../look/look.dart';
+import '../../theme.dart';
 import '../tool.dart';
 import 'colour_picker.dart';
 import 'panel_parts.dart';
@@ -112,7 +111,7 @@ class ColourEditor extends StatelessWidget {
             Text(
               'Opacity',
               style: TextStyle(
-                color: context.colors.onSurfaceVariant,
+                color: context.colors.onPanelMuted,
                 fontSize: 12,
               ),
             ),
@@ -152,6 +151,7 @@ class InkTypeChoice extends StatelessWidget {
   ];
 
   Widget _box(
+    BuildContext context,
     Enum type,
     String label, {
     required bool chosen,
@@ -164,10 +164,10 @@ class InkTypeChoice extends StatelessWidget {
     tooltip: label,
     chosen: chosen,
     onTap: onTap,
-    child: (ink) => _Preview(
+    child: _Preview(
       Stroke(
         kind: StrokeKind.pen,
-        color: ink,
+        color: context.colors.onPanel,
         width: width,
         points: _wave,
         pressures: brush
@@ -186,6 +186,7 @@ class InkTypeChoice extends StatelessWidget {
       if (tool == Tool.pen)
         for (final type in PenType.values)
           _box(
+            context,
             type,
             type.label,
             chosen: tools.penType == type,
@@ -197,6 +198,7 @@ class InkTypeChoice extends StatelessWidget {
       else
         for (final type in MarkerType.values)
           _box(
+            context,
             type,
             type.label,
             chosen: tools.markerType == type,
@@ -230,11 +232,11 @@ class LineStyleChoice extends StatelessWidget {
           tooltip: style.label,
           chosen: value == style,
           onTap: () => onPick(style),
-          child: (ink) => _Preview(
+          child: _Preview(
             LineItem(
               a: const Offset(3, 9),
               b: const Offset(33, 9),
-              color: ink,
+              color: context.colors.onPanel,
               width: 2,
               line: style,
             ),
@@ -271,11 +273,11 @@ class TipChoice extends StatelessWidget {
           tooltip: tip.label,
           chosen: value == tip,
           onTap: () => onPick(tip),
-          child: (ink) => _Preview(
+          child: _Preview(
             LineItem(
               a: const Offset(5, 9),
               b: const Offset(31, 9),
-              color: ink,
+              color: context.colors.onPanel,
               width: 2,
               start: atStart ? tip : TipStyle.none,
               end: atStart ? TipStyle.none : tip,
@@ -299,17 +301,33 @@ class OptionBox extends StatelessWidget {
   final String tooltip;
   final bool chosen;
   final VoidCallback onTap;
-  final Widget Function(Color ink) child;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Choice(
-    chosen: chosen,
-    onTap: onTap,
-    tooltip: tooltip,
-    width: 40,
-    height: 32,
-    edge: true,
-    child: child,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: chosen,
+    label: tooltip,
+    child: Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          width: 40,
+          height: 32,
+          decoration: BoxDecoration(
+            color: chosen ? context.colors.panelRaised : null,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: chosen ? context.colors.accent : context.colors.line,
+            ),
+          ),
+          child: Center(child: child),
+        ),
+      ),
+    ),
   );
 }
 
@@ -361,7 +379,10 @@ class FillToggle extends StatelessWidget {
         onTap: onTap,
       ),
       const SizedBox(width: 10),
-      Text(on ? 'Filled' : 'No fill', style: const TextStyle(fontSize: 14)),
+      Text(
+        on ? 'Filled' : 'No fill',
+        style: TextStyle(color: context.colors.onPanel, fontSize: 14),
+      ),
     ],
   );
 }

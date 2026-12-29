@@ -164,8 +164,9 @@ that file is opened again the place is forgotten until it has been open for 30 s
 does not come back at every start.
 
 **Dark mode.** In Settings, on at the start. Only the bars, menus and windows change; the page never does. The colours of both
-are the `ColorScheme` in `theme.dart` (Boarded's own dark grays); how round the corners are is in `Corners`
-(`look/look.dart`). A new control takes its colours from `context.colors`, never fixed ones. `test/dark_mode_test.dart`
+are the two `PanelColors` in `theme.dart`: dark is Boarded's look from before 0.8.0, to the last pixel. The file chooser and
+the gray around a PDF are light in both. A new control takes its colours from `context.colors`, never fixed ones; a question
+or message box opens with `showPopup`, which gives it the look of Boarded's own windows. `test/dark_mode_test.dart`
 opens every screen in both, checks that the words can be read, and stops fixed colours. With `LOOK_PICTURES=<folder>` it
 also saves a picture of each. Version 0.8.0 also had an Android, a Windows and a macOS look; the owner took them out.
 
@@ -180,7 +181,6 @@ also saves a picture of each. Version 0.8.0 also had an Android, a Windows and a
 | Open file (`OpenDocument`) | PDF and PowerPoint | Good |
 | Look of the page button (`PagePill`) and its popup (`PagesPopup`) | Board and PDF | Good. What the arrows and a tap on a picture do differs, and stays apart |
 | Colours (`theme.dart`) | All controls | Good. Buttons are blue and white; red only confirms a deletion (`confirmDelete`) |
-| An option to choose (`Choice`, `look/controls.dart`) | Main bar, panels, Settings | Good |
 | Name and icon of the menu's tools (`MenuTool`) | `WindowTool`, `PageTool`, `GeometryKind` | Good |
 | Rows of the 3-dot menu and of the side panel | | Two designs on purpose (owner, 26 Dec 2026) |
 | PowerPoint's page arrows (`SlideButtons`) | | Apart on purpose: no number, and a button for the clean show |

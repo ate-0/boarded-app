@@ -29,7 +29,6 @@ import '../pdf/pdf_session.dart';
 import '../storage/settings_store.dart';
 import '../drawing/selection.dart';
 import '../storage/board_store.dart';
-import '../look/look.dart';
 import '../theme.dart';
 import '../tools/eraser_panel.dart';
 import '../tools/panels/ink_panel.dart';
@@ -218,10 +217,10 @@ class _BoardScreenState extends State<BoardScreen> {
     // At the start of the app the side of the file shows that it is loading.
     final box = !_reopening;
     if (box) {
-      showDialog<void>(
-        context: context,
+      showPopup<void>(
+        context,
+        (_) => const LoadingBox(key: ValueKey('loading')),
         barrierDismissible: false,
-        builder: (_) => const LoadingBox(key: ValueKey('loading')),
       ).whenComplete(stopped);
     }
     void done() {
@@ -299,9 +298,9 @@ class _BoardScreenState extends State<BoardScreen> {
   Future<void> _slidesNotice() async {
     final values = await _settings.load();
     if (values['slidesNoticeSeen'] == true || !mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
+    await showPopup<void>(
+      context,
+      (context) => AlertDialog(
         key: const ValueKey('slides-notice'),
         title: const Text('PowerPoint in Boarded'),
         content: const Text(
@@ -766,14 +765,7 @@ class _BoardScreenState extends State<BoardScreen> {
         value: dark.value,
         onChanged: _setDark,
       ),
-    SettingChoice(
-      title: 'Main bar place',
-      options: [
-        for (final p in BarPlace.values) (p, 'bar-place-${p.name}', p.label),
-      ],
-      value: _bar,
-      onChanged: _setBar,
-    ),
+    BarPlaceSetting(place: _bar, onChanged: _setBar),
     SettingSwitch(
       key: const ValueKey('pdf-free-zoom'),
       title: 'PDF zooms like the board',
@@ -1165,15 +1157,9 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // The strip behind the clock and the battery goes on from what is under it.
-    final strip = _mode != _Mode.pdf
-        ? BoardedColors.board
-        : _pdf == null
-        ? context.colors.surface
-        : context.colors.surfaceDim;
-    final screen = Scaffold(
+    return Scaffold(
       key: _scaffold,
-      backgroundColor: strip,
+      backgroundColor: BoardedColors.board,
       // One on each side: the handle opens the one opposite the main bar.
       drawer: _sidePanel(left: true),
       endDrawer: _sidePanel(left: false),
@@ -1191,12 +1177,6 @@ class _BoardScreenState extends State<BoardScreen> {
           ),
         ),
       ),
-    );
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: ThemeData.estimateBrightnessForColor(strip) == Brightness.dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: screen,
     );
   }
 
@@ -1264,10 +1244,10 @@ class _BoardScreenState extends State<BoardScreen> {
   Widget _pdfSide() {
     final session = _pdf;
     if (session == null && _reopening) {
-      return ColoredBox(
-        key: const ValueKey('reopening'),
-        color: context.colors.surfaceDim,
-        child: const Center(child: CircularProgressIndicator()),
+      return const ColoredBox(
+        key: ValueKey('reopening'),
+        color: BoardedColors.aroundPages,
+        child: Center(child: CircularProgressIndicator()),
       );
     }
     if (session == null) {

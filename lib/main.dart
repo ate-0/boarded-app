@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'health/health.dart';
-import 'look/look.dart';
 import 'storage/settings_store.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -1,8 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
-import '../look/look.dart';
 import '../theme.dart';
 
 /// A Material Symbols icon from assets/icons, drawn in one colour.
@@ -12,7 +10,7 @@ class SymbolIcon extends StatelessWidget {
   final String name;
   final double size;
 
-  /// Null: the colour of the words around it.
+  /// Null: that of the words on a panel.
   final Color? color;
 
   @override
@@ -21,39 +19,35 @@ class SymbolIcon extends StatelessWidget {
     width: size,
     height: size,
     colorFilter: ColorFilter.mode(
-      color ?? context.colors.onSurface,
+      color ?? context.colors.onPanel,
       BlendMode.srcIn,
     ),
   );
 }
 
-/// The rounded container used for every floating control.
+/// The dark rounded container used for every floating control.
 class Pill extends StatelessWidget {
   const Pill({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-    this.panel = false,
   });
 
   final Widget child;
-
-  /// A panel with settings, not a bar with a row of buttons.
-  final bool panel;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainer,
+    color: context.colors.panel,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(panel ? Corners.panel : Corners.pill),
-      side: edgeOf(context),
+      borderRadius: BorderRadius.circular(12),
+      side: thinEdge(context),
     ),
     child: Padding(padding: padding, child: child),
   );
 }
 
-/// An icon button for the floating controls; dimmed when [onPressed] is null.
+/// An icon button for the dark controls; dimmed when [onPressed] is null.
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -73,9 +67,9 @@ class PillButton extends StatelessWidget {
     icon: SymbolIcon(
       icon,
       size: 22,
-      color: context.colors.onSurface.withValues(
-        alpha: onPressed == null ? 0.38 : 1,
-      ),
+      color: onPressed == null
+          ? context.colors.onPanelMuted
+          : context.colors.onPanel,
     ),
   );
 }
@@ -94,14 +88,18 @@ class ZoomPill extends StatelessWidget {
       label: 'Zoom',
       button: onReset != null,
       child: InkWell(
-        borderRadius: BorderRadius.circular(Corners.pill),
+        borderRadius: BorderRadius.circular(12),
         onTap: onReset,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Text(
             '${(zoom * 100).round()}%',
             key: const ValueKey('zoom-label'),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: context.colors.onPanel,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ),
@@ -148,7 +146,11 @@ class PagePill extends StatelessWidget {
     final number = Text(
       '$page / $count',
       key: tappable ? null : ValueKey(numberKey),
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      style: TextStyle(
+        color: context.colors.onPanel,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
     );
     return Pill(
       child: Row(
@@ -236,9 +238,9 @@ Future<bool> confirmDelete(
   required String question,
   required String answer,
 }) async {
-  final yes = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
+  final yes = await showPopup<bool>(
+    context,
+    (context) => AlertDialog(
       key: const ValueKey('clear-all-dialog'),
       title: Text(question),
       content: const Text('You can undo this.'),

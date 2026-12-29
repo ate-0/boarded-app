@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../look/controls.dart';
-import '../look/look.dart';
+import '../theme.dart';
 import '../tools/more_tools.dart';
 import '../widgets/controls.dart';
 
@@ -25,10 +24,10 @@ class FloatingWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainer,
+    color: context.colors.panel,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Corners.window),
-      side: edgeOf(context),
+      borderRadius: BorderRadius.circular(16),
+      side: thinEdge(context),
     ),
     clipBehavior: Clip.antiAlias,
     child: SizedBox(
@@ -49,14 +48,15 @@ class FloatingWindow extends StatelessWidget {
                     SymbolIcon(
                       tool.icon,
                       size: 18,
-                      color: context.colors.onSurfaceVariant,
+                      color: context.colors.onPanelMuted,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         tool.label,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
+                          color: context.colors.onPanel,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -113,9 +113,6 @@ class _DragAreaState extends State<_DragArea> {
   );
 }
 
-/// How much a [WindowButton] stands out.
-enum ButtonTone { plain, soft, main }
-
 /// A rounded button inside a floating window.
 class WindowButton extends StatelessWidget {
   const WindowButton({
@@ -123,7 +120,7 @@ class WindowButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
-    this.tone = ButtonTone.plain,
+    this.colour,
     this.textColour,
     this.fontSize = 17,
     this.height = 42,
@@ -134,37 +131,24 @@ class WindowButton extends StatelessWidget {
 
   /// Shown instead of the label (which then only names the button for screen readers).
   final String? icon;
-  final ButtonTone tone;
 
-  /// Null: the one that goes with [tone].
-  final Color? textColour;
+  /// Null: raised on the window, with the words of the window.
+  final Color? colour, textColour;
   final double fontSize;
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final (fill, words) = switch (tone) {
-      ButtonTone.plain => (colors.surfaceContainerHighest, colors.onSurface),
-      ButtonTone.soft => (
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
-      ),
-      ButtonTone.main => (colors.primary, colors.onPrimary),
-    };
-    final ink = (textColour ?? words).withValues(
-      alpha: onTap == null ? 0.4 : 1,
-    );
-    final corners = BorderRadius.circular(Corners.button);
+    final words = textColour ?? context.colors.onPanel;
     return Semantics(
       button: true,
       enabled: onTap != null,
       child: Material(
-        color: fill,
-        borderRadius: corners,
+        color: colour ?? context.colors.panelRaised,
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
-          borderRadius: corners,
+          borderRadius: BorderRadius.circular(10),
           child: SizedBox(
             height: height,
             child: Center(
@@ -173,7 +157,7 @@ class WindowButton extends StatelessWidget {
                 child: icon != null
                     ? Semantics(
                         label: label,
-                        child: SymbolIcon(icon!, size: 22, color: ink),
+                        child: SymbolIcon(icon!, size: 22, color: words),
                       )
                     : FittedBox(
                         fit: BoxFit.scaleDown,
@@ -181,7 +165,9 @@ class WindowButton extends StatelessWidget {
                           label,
                           maxLines: 1,
                           style: TextStyle(
-                            color: ink,
+                            color: onTap == null
+                                ? words.withValues(alpha: 0.4)
+                                : words,
                             fontSize: fontSize,
                             fontWeight: FontWeight.w500,
                           ),
@@ -197,9 +183,10 @@ class WindowButton extends StatelessWidget {
 }
 
 /// Big digits for times and answers (every digit the same width, so they don't jump).
-TextStyle bigDigits({double size = 48, Color? colour}) => TextStyle(
-  color: colour,
-  fontSize: size,
-  fontWeight: FontWeight.w500,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
+TextStyle bigDigits(BuildContext context, {double size = 48, Color? colour}) =>
+    TextStyle(
+      color: colour ?? context.colors.onPanel,
+      fontSize: size,
+      fontWeight: FontWeight.w500,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );

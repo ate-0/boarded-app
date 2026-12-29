@@ -9,8 +9,8 @@ import '../drawing/edit_requests.dart';
 import '../drawing/image_library.dart';
 import '../drawing/page_picture.dart';
 import '../drawing/selection.dart';
+import '../theme.dart';
 import '../tools/tool.dart';
-import '../look/look.dart';
 import 'page_button.dart';
 import 'pdf_background.dart';
 import 'pdf_scroll_bar.dart';
@@ -218,7 +218,7 @@ class PdfPaneState extends State<PdfPane> with SingleTickerProviderStateMixin {
           Positioned.fill(
             child: ColoredBox(
               key: const ValueKey('pdf-pane'),
-              color: context.colors.surfaceDim,
+              color: BoardedColors.aroundPages,
               child: DrawingSurface(
                 key: ObjectKey(session),
                 content: session.content,

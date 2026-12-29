@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../look/look.dart';
+import '../theme.dart';
 
 /// The name as on the app's icon, with a word under it that is another one
 /// each time the side panel opens.
@@ -25,8 +25,8 @@ class _BoardedLogoState extends State<BoardedLogo> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Boarded', style: _letters(36, 650, context.colors.secondary)),
-        Text(_splash, style: _letters(18, 500, context.colors.onSurface)),
+        Text('Boarded', style: _letters(36, 650, context.colors.accent)),
+        Text(_splash, style: _letters(18, 500, context.colors.onPanel)),
       ],
     ),
   );

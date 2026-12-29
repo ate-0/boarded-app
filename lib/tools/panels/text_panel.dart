@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../drawing/items.dart';
-import '../../look/controls.dart';
+import '../../theme.dart';
 import '../tool.dart';
 import 'panel_parts.dart';
 import 'style_controls.dart';
@@ -65,7 +65,8 @@ class TextPanel extends StatelessWidget {
                 child: Text(
                   style.size.round().toString(),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: context.colors.onPanel,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -165,14 +166,31 @@ class _FontButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Choice(
-    chosen: chosen,
-    onTap: onTap,
-    height: 34,
-    edge: true,
-    child: (ink) => Text(
-      label,
-      style: TextStyle(fontFamily: family, color: ink, fontSize: 14),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: chosen,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: chosen ? context.colors.panelRaised : null,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: chosen ? context.colors.accent : context.colors.line,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: family,
+            color: chosen ? context.colors.accent : context.colors.onPanel,
+            fontSize: 14,
+          ),
+        ),
+      ),
     ),
   );
 }

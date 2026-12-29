@@ -8,7 +8,7 @@ import '../drawing/image_library.dart';
 import '../drawing/selection.dart';
 import '../geometry/geometry_tools.dart';
 import '../pdf/pdf_background.dart';
-import '../look/look.dart';
+import '../theme.dart';
 import '../tools/tool.dart';
 import '../widgets/controls.dart';
 import 'slide_session.dart';
@@ -222,7 +222,7 @@ class SlidePaneState extends State<SlidePane> {
         Positioned.fill(
           child: ColoredBox(
             key: const ValueKey('slide-pane'),
-            color: context.colors.surfaceDim,
+            color: BoardedColors.aroundPages,
             child: DrawingSurface(
               key: ObjectKey(session.content),
               content: session.content,
@@ -331,7 +331,7 @@ class SlideButtons extends StatelessWidget {
             width: 1,
             height: 24,
             margin: const EdgeInsets.symmetric(horizontal: 4),
-            color: context.colors.outlineVariant,
+            color: context.colors.onPanelMuted,
           ),
           PillButton(
             key: const ValueKey('slides-hide-buttons'),
