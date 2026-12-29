@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pptxed/pptxed.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../drawing/drawing_surface.dart';
 import '../drawing/edit_requests.dart';
@@ -224,18 +223,8 @@ class SlidePaneState extends State<SlidePane> {
       case SoundLink():
         break; // played already
       case WebLink(:final url):
-        final open = widget.openUrl ?? _openInBrowser;
+        final open = widget.openUrl ?? openInBrowser;
         open(url);
-    }
-  }
-
-  static Future<void> _openInBrowser(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      debugPrint('Boarded: could not open $url ($e).');
     }
   }
 

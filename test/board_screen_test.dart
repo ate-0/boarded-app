@@ -392,6 +392,18 @@ void main() {
     expect(settings.values['showSpeed'], isFalse);
   });
 
+  testWidgets('Credits in the Debug tab opens the list', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('actions-handle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tab-debug')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('action-credits')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('credits')), findsOneWidget);
+    expect(find.text('Show speed'), findsNothing); // the side panel is closed
+  });
+
   testWidgets('delete everything asks first, and undo brings it back', (
     tester,
   ) async {

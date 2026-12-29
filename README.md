@@ -64,8 +64,8 @@ See [design/README.md](design/README.md) for what each step does and how it was 
 ## Credits
 
 Icons: [Material Symbols](https://fonts.google.com/icons) by Google, Apache License 2.0.
-Fonts: [Fredoka](https://github.com/hafontia/Fredoka-One) (the logo) and [Inter](https://github.com/rsms/inter),
-SIL Open Font License.
+Fonts: [Fredoka](https://github.com/hafontia/Fredoka-One) (the logo), [Inter](https://github.com/rsms/inter) and
+[Noto Sans Arabic](https://github.com/notofonts/arabic), SIL Open Font License.
 PDF rendering: [pdfrx](https://pub.dev/packages/pdfrx) (PDFium). SVG: [flutter_svg](https://pub.dev/packages/flutter_svg).
 PowerPoint: [pptxed](https://github.com/ate-0/pptxed), MIT License.
 PowerPoint shapes: the ECMA-376 preset shape definitions as shipped by [Apache POI](https://poi.apache.org/)

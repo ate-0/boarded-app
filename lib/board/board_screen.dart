@@ -47,6 +47,7 @@ import 'actions_menu.dart';
 import 'loading_box.dart';
 import 'background_panel.dart';
 import 'board_document.dart';
+import 'credits.dart';
 import 'page_inserts.dart';
 import 'page_switcher.dart';
 import '../document/document_source.dart';
@@ -678,6 +679,16 @@ class _BoardScreenState extends State<BoardScreen> {
           copyCrashReport(widget.health!);
         },
       ),
+    BoardAction(
+      key: 'action-credits',
+      icon: 'list',
+      title: 'Credits',
+      subtitle: 'What Boarded is made with, and the licenses',
+      onTap: () {
+        _closeMenu();
+        showCredits(context);
+      },
+    ),
   ];
 
   void _toggleSpeed() {

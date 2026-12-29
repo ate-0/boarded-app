@@ -143,7 +143,8 @@ place. What cannot be done yet is grey in the side panel, with the reason under 
 **Split screen.** Board on one side, file on the other, with a divider to drag. Each side has its own zoom button. While no
 file is open, all the tools lie on the board's side.
 
-**Side panel and settings.** Quick actions, Debug and Settings. At the bottom `BoardedLogo`, with a random word across its last
+**Side panel and settings.** Quick actions, Debug (speed, crash log, credits: the
+README's list, `credits.dart`) and Settings. At the bottom `BoardedLogo`, with a random word across its last
 letter that pulses as in Minecraft. Settings are one small file; `SettingsStore.change` makes
 one change at a time.
 

@@ -1,5 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
 
@@ -254,6 +255,17 @@ class UndoRedoPill extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Opens a web page outside Boarded.
+Future<void> openInBrowser(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null) return;
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint('Boarded: could not open $url ($e).');
+  }
 }
 
 /// Asks [question] before drawings or pages are deleted; the button that does
