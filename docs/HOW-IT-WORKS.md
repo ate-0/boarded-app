@@ -143,7 +143,8 @@ place. What cannot be done yet is grey in the side panel, with the reason under 
 **Split screen.** Board on one side, file on the other, with a divider to drag. Each side has its own zoom button. While no
 file is open, all the tools lie on the board's side.
 
-**Side panel and settings.** Quick actions, Debug and Settings. Settings are one small file; `SettingsStore.change` makes
+**Side panel and settings.** Quick actions, Debug and Settings. At the bottom `BoardedLogo`, with a random word at its corner that
+pulses as in Minecraft. Settings are one small file; `SettingsStore.change` makes
 one change at a time.
 
 **Saving.** The board is saved one second after a change, and when the app goes to the background. It is written to a second

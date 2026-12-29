@@ -239,7 +239,7 @@ class OpenRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: chosen ? colors.panelRaised : null,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: chosen ? colors.accent : colors.line),
+              border: chosen ? Border.all(color: colors.accent) : null,
             ),
             child: child(chosen ? colors.accent : colors.onPanel),
           ),
