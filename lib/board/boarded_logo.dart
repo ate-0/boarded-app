@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// The name as on the app's icon, with a word across its corner that grows and
-/// shrinks a little, as in Minecraft: another word each time the side panel
-/// opens.
+/// The name as on the app's icon, with a word that rises from its upper right
+/// corner and grows and shrinks a little, as in Minecraft: another word each
+/// time the side panel opens.
 class BoardedLogo extends StatefulWidget {
   const BoardedLogo({super.key});
 
@@ -53,27 +53,25 @@ class _BoardedLogoState extends State<BoardedLogo>
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+    // Above the name there is room for the longest word.
+    padding: const EdgeInsets.fromLTRB(20, 60, 20, 16),
     child: Align(
       alignment: Alignment.centerLeft,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Text('Boarded', style: _letters(40, 650, context.colors.accent)),
-          // Its middle is at the name's lower right corner.
           Positioned(
-            right: 0,
-            bottom: 4,
-            child: FractionalTranslation(
-              translation: const Offset(0.5, 0.5),
-              child: Transform.rotate(
-                angle: -pi / 9,
-                child: ScaleTransition(
-                  scale: _size,
-                  child: Text(
-                    _splash,
-                    style: _letters(20, 600, context.colors.onPanel),
-                  ),
+            left: 142,
+            top: -8,
+            child: Transform.rotate(
+              alignment: Alignment.centerLeft,
+              angle: -pi / 4,
+              child: ScaleTransition(
+                scale: _size,
+                child: Text(
+                  _splash,
+                  style: _letters(18, 600, context.colors.onPanel),
                 ),
               ),
             ),
